@@ -65,11 +65,11 @@ pub fn robots_dir() -> Option<PathBuf> {
     tries.into_iter().find(|p| has(p))
 }
 
-/// The loaded parts: each one mesh per material, and once the world has
-/// them, a LOD model per mesh that every robot's copy shares (meshes and
-/// maps uploaded once, however many robots walk about).
+/// The loaded parts: per-part LOD levels built on the `hw-robots` worker
+/// thread, and once uploaded to the world, one shared `LodId` per mesh so
+/// every robot shares the GPU buffers and textures.
 struct Kit {
-    parts: HashMap<&'static str, Vec<Mesh>>,
+    pending: HashMap<&'static str, Vec<Vec<LodLevel>>>,
     models: HashMap<&'static str, Vec<LodId>>,
 }
 
@@ -83,53 +83,91 @@ fn lod_ends(name: &str) -> [f32; 3] {
     }
 }
 
-/// Shares of the close level's triangles at the middle and far levels.
+/// Shares of the close level's triangles at the middle and far levels when
+/// baked `_lod1.glb` / `_lod2.glb` files are not present on disk.
 const LOD_SHARE: [f32; 2] = [0.22, 0.05];
 
+/// Resolves `[lod0, optional _lod1, optional _lod2]` file paths for a robot part.
+pub fn lod_paths(base: &Path, name: &str) -> (PathBuf, Option<PathBuf>, Option<PathBuf>) {
+    let lod0 = base.join(format!("{name}.glb"));
+    let lod1 = base.join(format!("{name}_lod1.glb"));
+    let lod2 = base.join(format!("{name}_lod2.glb"));
+    (
+        lod0,
+        lod1.is_file().then_some(lod1),
+        lod2.is_file().then_some(lod2),
+    )
+}
+
+/// Loads one robot part's three LOD levels from `base`, using authored baked
+/// `<name>_lod1.glb` / `<name>_lod2.glb` when present with matching mesh
+/// counts, and falling back to [`Mesh::simplified`] otherwise.
+pub fn load_part_lods(base: &Path, name: &str, ends: [f32; 3]) -> Option<Vec<Vec<LodLevel>>> {
+    let limits = EngineLimits::default();
+    let (p0, p1, p2) = lod_paths(base, name);
+    let lod0 = match Model::load_scene_with(&p0, base, &limits) {
+        Ok(scene) => scene.parts,
+        Err(e) => {
+            eprintln!("robot part {name}: {e}");
+            return None;
+        }
+    };
+    let mut baked1 = p1
+        .as_deref()
+        .and_then(|p| Model::load_scene_with(p, base, &limits).ok())
+        .map(|s| s.parts)
+        .filter(|parts| parts.len() == lod0.len());
+    let mut baked2 = p2
+        .as_deref()
+        .and_then(|p| Model::load_scene_with(p, base, &limits).ok())
+        .map(|s| s.parts)
+        .filter(|parts| parts.len() == lod0.len());
+    let mut out = Vec::with_capacity(lod0.len());
+    for (idx, m0) in lod0.into_iter().enumerate() {
+        let m1 = baked1
+            .as_mut()
+            .map(|v| std::mem::replace(&mut v[idx], Mesh::new()))
+            .unwrap_or_else(|| m0.simplified(LOD_SHARE[0]));
+        let m2 = baked2
+            .as_mut()
+            .map(|v| std::mem::replace(&mut v[idx], Mesh::new()))
+            .unwrap_or_else(|| m0.simplified(LOD_SHARE[1]));
+        out.push(vec![
+            LodLevel::new(m0, ends[0]),
+            LodLevel::new(m1, ends[1]),
+            LodLevel::new(m2, ends[2]),
+        ]);
+    }
+    Some(out)
+}
+
 impl Kit {
-    /// The LOD models of every part, made the first time.
+    /// Uploads the prebuilt LOD models to the world the first time (no disk
+    /// I/O or simplification on the main thread).
     fn ensure_models(&mut self, world: &mut World) -> EngineResult<()> {
         if !self.models.is_empty() {
             return Ok(());
         }
-        for (name, meshes) in &self.parts {
-            let ends = lod_ends(name);
-            let mut ids = Vec::new();
-            for m in meshes {
-                let levels = vec![
-                    LodLevel::new(m.clone(), ends[0]),
-                    LodLevel::new(m.simplified(LOD_SHARE[0]), ends[1]),
-                    LodLevel::new(m.simplified(LOD_SHARE[1]), ends[2]),
-                ];
+        for (name, sets) in std::mem::take(&mut self.pending) {
+            let mut ids = Vec::with_capacity(sets.len());
+            for levels in sets {
                 ids.push(world.spawn_lod(levels)?);
             }
             self.models.insert(name, ids);
         }
-        // The meshes now live in the world.
-        self.parts.values_mut().for_each(Vec::clear);
         Ok(())
     }
-}
 
-impl Kit {
     fn load() -> Option<Kit> {
         let dir = robots_dir()?;
         let base = dir.canonicalize().ok()?;
-        let mut parts = HashMap::new();
+        let mut pending = HashMap::new();
         for name in PARTS {
-            let path = base.join(format!("{name}.glb"));
-            match Model::load_scene_with(&path, &base, &EngineLimits::default()) {
-                Ok(scene) => {
-                    parts.insert(name, scene.parts);
-                }
-                Err(e) => {
-                    eprintln!("robot part {name}: {e}");
-                    return None;
-                }
-            }
+            let sets = load_part_lods(&base, name, lod_ends(name))?;
+            pending.insert(name, sets);
         }
         Some(Kit {
-            parts,
+            pending,
             models: HashMap::new(),
         })
     }
@@ -208,7 +246,8 @@ struct Sounds {
 #[derive(Default)]
 pub struct RobotView {
     kit: Option<Kit>,
-    tried: bool,
+    loading: Option<std::sync::mpsc::Receiver<(Option<Kit>, Option<Sounds>)>>,
+    failed: bool,
     drawn: BTreeMap<NetId, Drawn>,
     shells: Vec<Shell>,
     rakes: Vec<Rake>,
@@ -262,6 +301,60 @@ impl RobotView {
         Self::default()
     }
 
+    /// Starts the `hw-robots` worker thread once and checks whether its parts
+    /// have arrived. Returns `false` while the worker is still loading so
+    /// robots wait briefly instead of flashing as placeholder boxes; returns
+    /// `true` once loaded or if loading failed (box fallback). In headless
+    /// `ENGINE_SCREENSHOT` mode, waits synchronously so frame 1 renders full
+    /// robots deterministically.
+    fn ready(&mut self) -> EngineResult<bool> {
+        if self.kit.is_some() || self.failed {
+            return Ok(true);
+        }
+        if self.loading.is_none() {
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::Builder::new()
+                .name("hw-robots".into())
+                .spawn(move || {
+                    engine::parallel::background_thread();
+                    let kit = Kit::load();
+                    let sounds = make_sounds();
+                    let _ = tx.send((kit, sounds));
+                })
+                .map_err(|e| EngineError::InvalidValue(format!("hw-robots thread: {e}")))?;
+            self.loading = Some(rx);
+        }
+        let Some(rx) = self.loading.as_ref() else {
+            return Ok(true);
+        };
+        let done = if std::env::var_os("ENGINE_SCREENSHOT").is_some() {
+            rx.recv().ok()
+        } else {
+            match rx.try_recv() {
+                Ok(v) => Some(v),
+                Err(std::sync::mpsc::TryRecvError::Empty) => return Ok(false),
+                Err(std::sync::mpsc::TryRecvError::Disconnected) => Some((None, None)),
+            }
+        };
+        self.loading = None;
+        match done {
+            Some((Some(kit), sounds)) => {
+                self.kit = Some(kit);
+                self.sounds = sounds;
+            }
+            Some((None, sounds)) => {
+                self.failed = true;
+                self.sounds = sounds;
+                eprintln!("robot parts not found (assets/robots); robots are drawn as boxes");
+            }
+            None => {
+                self.failed = true;
+                eprintln!("hw-robots worker stopped early; robots are drawn as boxes");
+            }
+        }
+        Ok(true)
+    }
+
     /// Where a robot's gun is (ray beams start there).
     pub fn muzzles(&self, world: &World) -> BTreeMap<NetId, Vec3> {
         let mut out = BTreeMap::new();
@@ -286,14 +379,7 @@ impl RobotView {
     /// Draws every robot in `all` where the server has it, and forgets the
     /// ones that are gone. Call once a frame after the fight's effects.
     pub fn update(&mut self, world: &mut World, all: &[EntityState], dt: f32) -> EngineResult<()> {
-        if !self.tried {
-            self.tried = true;
-            self.kit = Kit::load();
-            if self.kit.is_none() {
-                eprintln!("robot parts not found (assets/robots); robots are drawn as boxes");
-            }
-            self.sounds = make_sounds();
-        }
+        let ready = self.ready()?;
         let robots: Vec<&EntityState> = all
             .iter()
             .filter(|e| matches!(e.kind, EntityKind::Sentry | EntityKind::Colossus))
@@ -313,28 +399,30 @@ impl RobotView {
                 world.despawn(d.root);
             }
         }
-        for r in robots {
-            if !self.drawn.contains_key(&r.id) {
-                let d = self.build(world, r)?;
-                self.drawn.insert(r.id, d);
-            }
-            // Which of its parts are broken (their weak points are down).
-            let mut broken = 0u8;
-            for w in all.iter().filter(|w| w.kind == EntityKind::WeakPoint) {
-                if let (Some((on, part)), Some(c)) = (w.mount, w.combat) {
-                    if on == r.id && c.status == Status::Down {
-                        broken |= 1 << part;
+        if ready {
+            for r in robots {
+                if !self.drawn.contains_key(&r.id) {
+                    let d = self.build(world, r)?;
+                    self.drawn.insert(r.id, d);
+                }
+                // Which of its parts are broken (their weak points are down).
+                let mut broken = 0u8;
+                for w in all.iter().filter(|w| w.kind == EntityKind::WeakPoint) {
+                    if let (Some((on, part)), Some(c)) = (w.mount, w.combat) {
+                        if on == r.id && c.status == Status::Down {
+                            broken |= 1 << part;
+                        }
                     }
                 }
-            }
-            let foe = r
-                .combat
-                .and_then(|c| c.target)
-                .and_then(|t| all.iter().find(|e| e.id == t))
-                .map(pos);
-            match r.kind {
-                EntityKind::Sentry => self.pose_sentry(world, r, foe, broken, dt)?,
-                _ => self.pose_colossus(world, r, foe, broken, dt)?,
+                let foe = r
+                    .combat
+                    .and_then(|c| c.target)
+                    .and_then(|t| all.iter().find(|e| e.id == t))
+                    .map(pos);
+                match r.kind {
+                    EntityKind::Sentry => self.pose_sentry(world, r, foe, broken, dt)?,
+                    _ => self.pose_colossus(world, r, foe, broken, dt)?,
+                }
             }
         }
         // Shells in the air leave a glowing trail.
@@ -1536,4 +1624,58 @@ fn make_sounds() -> Option<Sounds> {
         )?,
         collapse: load("collapse", include_bytes!("../assets/robots/collapse.ogg"))?,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lod_paths_detects_optional_baked_lods() {
+        let dir = std::env::temp_dir().join(format!("hw-robot-lods-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        std::fs::write(dir.join("sentry_dish.glb"), b"").expect("lod0");
+
+        let (p0, p1, p2) = lod_paths(&dir, "sentry_dish");
+        assert_eq!(p0, dir.join("sentry_dish.glb"));
+        assert_eq!(p1, None);
+        assert_eq!(p2, None);
+
+        std::fs::write(dir.join("sentry_dish_lod1.glb"), b"").expect("lod1");
+        std::fs::write(dir.join("sentry_dish_lod2.glb"), b"").expect("lod2");
+        let (_, p1, p2) = lod_paths(&dir, "sentry_dish");
+        assert_eq!(p1, Some(dir.join("sentry_dish_lod1.glb")));
+        assert_eq!(p2, Some(dir.join("sentry_dish_lod2.glb")));
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn load_part_lods_builds_three_levels_with_fallback() {
+        let Some(dir) = robots_dir() else {
+            return;
+        };
+        let base = dir.canonicalize().expect("robots dir");
+        let ends = lod_ends("sentry_dish");
+        let sets = load_part_lods(&base, "sentry_dish", ends).expect("sentry_dish loads");
+        assert!(
+            !sets.is_empty(),
+            "sentry_dish has at least one material mesh"
+        );
+        for levels in &sets {
+            assert_eq!(levels.len(), 3, "each material mesh has 3 LOD levels");
+            assert_eq!(levels[0].max_distance, ends[0]);
+            assert_eq!(levels[1].max_distance, ends[1]);
+            assert_eq!(levels[2].max_distance, ends[2]);
+            let t0 = levels[0].mesh.face_count();
+            let t1 = levels[1].mesh.face_count();
+            let t2 = levels[2].mesh.face_count();
+            assert!(t0 > 0 && t1 > 0 && t2 > 0, "all LOD levels keep geometry");
+            assert!(
+                t2 <= t1 && t1 <= t0,
+                "LOD triangle counts shrink: {t0} -> {t1} -> {t2}"
+            );
+        }
+    }
 }

@@ -21,19 +21,20 @@ fn styled() -> bool {
     *ON.get_or_init(|| std::env::var("HW_LOOK").map_or(true, |v| !v.eq_ignore_ascii_case("plain")))
 }
 
-/// Sun shadows for a town seen from street level and from the air. Engine's
-/// default ends at 120 m, so from a rooftop or in flight whole blocks stand
-/// unshadowed and the town looks like a model; these reach a few hundred
-/// metres, with bigger maps so the near cascade stays as sharp.
+/// Sun shadows for a town seen from street level and from the air. Three near
+/// cascades keep nearby blocks and streets sharp, and Engine's far cascade
+/// (`far_end_m`, off on Low) extends big casters out to 600–2000 m so rooftops
+/// and flight views keep shadows across the skyline.
 pub fn shadows(q: Quality) -> ShadowSettings {
-    let (ends, size) = match q {
-        Quality::Low => ([10.0, 35.0, 140.0], 1024),
-        Quality::Medium => ([14.0, 60.0, 300.0], 2048),
-        Quality::High => ([16.0, 80.0, 500.0], 2048),
-        Quality::Ultra => ([20.0, 100.0, 700.0], 4096),
+    let (ends, far, size) = match q {
+        Quality::Low => ([10.0, 35.0, 140.0], 0.0, 1024),
+        Quality::Medium => ([14.0, 60.0, 300.0], 600.0, 2048),
+        Quality::High => ([16.0, 80.0, 500.0], 1500.0, 2048),
+        Quality::Ultra => ([20.0, 100.0, 700.0], 2000.0, 4096),
     };
     ShadowSettings {
         cascade_end_m: ends,
+        far_end_m: far,
         map_size: size,
         ..ShadowSettings::default()
     }
@@ -55,6 +56,80 @@ fn occlusion() -> AmbientOcclusion {
     AmbientOcclusion::new(1.6, 1.15).unwrap_or_default()
 }
 
+/// Physically based atmosphere for the golden-age skyline: warm aerial
+/// perspective scaled so city distances read with depth.
+pub fn atmosphere() -> Atmosphere {
+    Atmosphere::earth().haze(4.0).distance_scale(3.0)
+}
+
+/// Volumetric cumulus clouds per quality level (off on Low, which keeps the
+/// physical sky's flat layer).
+pub fn clouds(q: Quality) -> Option<VolumetricClouds> {
+    match q {
+        Quality::Low => None,
+        Quality::Medium => Some(VolumetricClouds::cumulus().steps(24).shadows(0.6)),
+        Quality::High => Some(VolumetricClouds::cumulus().steps(36).shadows(0.75)),
+        Quality::Ultra => Some(VolumetricClouds::cumulus().steps(48).shadows(0.85)),
+    }
+}
+
+/// Sunbeam / moonlight shaft strength per quality level, gently boosted during
+/// golden hour when low sun angles slice between buildings.
+pub fn light_shafts(q: Quality, hour: f32) -> f32 {
+    let base = match q {
+        Quality::Low => 0.0,
+        Quality::Medium => 1.5,
+        Quality::High => 2.5,
+        Quality::Ultra => 3.5,
+    };
+    base * (1.0 + 0.35 * golden(hour))
+}
+
+/// Subtle edge wear and cavity grime derived from the depth buffer (active
+/// whenever ambient occlusion is on).
+pub fn weathering() -> Weathering {
+    Weathering::new(0.18, 0.25)
+        .and_then(|w| w.edge_width(0.04))
+        .unwrap_or(Weathering::NONE)
+}
+
+/// Restrained auto exposure: opens gently indoors and at night without
+/// flattening the mood of dusk, dawn, or bright golden-age daylight.
+pub fn eye_adaptation() -> EyeAdaptation {
+    EyeAdaptation::default()
+        .range(0.8, 2.0)
+        .and_then(|e| e.strength(0.42))
+        .unwrap_or_default()
+}
+
+/// Camera motion blur for fast flight and the title-to-street swoop (off on
+/// Low, when reduced motion is enabled, in headless screenshot mode, and while
+/// walking or standing).
+pub fn flight_motion_blur(
+    q: Quality,
+    speed: f32,
+    swooping: bool,
+    reduced_motion: bool,
+    shooting: bool,
+) -> Option<MotionBlur> {
+    if q == Quality::Low || reduced_motion || shooting {
+        return None;
+    }
+    if !swooping && speed < 12.0 {
+        return None;
+    }
+    let t = if swooping {
+        0.7
+    } else {
+        ((speed - 12.0) / 30.0).clamp(0.0, 1.0)
+    };
+    Some(
+        MotionBlur::default()
+            .shutter(0.25 + 0.35 * t)
+            .max(10.0 + 10.0 * t),
+    )
+}
+
 /// Sets what the quality level allows (after `World::set_quality`).
 pub fn apply_quality(world: &mut World, q: Quality) {
     if !styled() {
@@ -62,8 +137,16 @@ pub fn apply_quality(world: &mut World, q: Quality) {
     }
     world.set_shadows(Some(shadows(q)));
     world.set_lamp_shadow_budget(lamp_shadows(q));
+    let _ = world.set_atmosphere(Some(atmosphere()));
+    let _ = world.set_volumetric_clouds(clouds(q));
+    let _ = world.set_light_shafts(light_shafts(q, 12.0));
+    let _ = world.set_air_glow(1.2);
+    world.set_eye_adaptation(Some(eye_adaptation()));
     if world.ambient_occlusion().is_some() {
         world.set_ambient_occlusion(Some(occlusion()));
+        world.set_weathering(weathering());
+    } else {
+        world.set_weathering(Weathering::NONE);
     }
 }
 
@@ -182,11 +265,18 @@ pub fn set_sky_wet(world: &mut World, hour: f32, wet: f32) {
             density: mix(SkyWeather::CLEAR.density, 0.9),
             dark: mix(0.0, 0.45),
             sun: mix(1.0, 0.22),
-            fog: mix(0.0, 0.15),
+            // Keep a light clear-weather fog baseline (0.07 -> 0.0062*0.07^2.2 > 1e-5)
+            // so Engine's `tick_atmosphere` keeps `world.screen_haze()` non-empty and
+            // `light_shafts` / `air_glow` remain active without washing out the skyline.
+            fog: mix(0.07, 0.18),
             rain: mix(0.0, 0.6),
         },
         ..PhysicalSky::at_hour(hour)
     };
+    // Localized rain drops and shelter checks live in `weatherview.rs`; keep
+    // Engine's `SkyWeather::rain` for sky/fog darkening and wet surfaces/puddles,
+    // without spawning a second falling-rain emitter around the camera.
+    world.set_rain_particles(false);
     world.set_physical_sky(Some(if styled() {
         sky
     } else {
@@ -196,6 +286,7 @@ pub fn set_sky_wet(world: &mut World, hour: f32, wet: f32) {
     if !styled() {
         return;
     }
+    let _ = world.set_light_shafts(light_shafts(world.quality(), hour));
     let _ = world.set_color_grade(grade(hour));
     let b = bloom(world, hour);
     world.set_bloom(b);
@@ -226,6 +317,26 @@ mod tests {
     }
 
     #[test]
+    fn atmosphere_clouds_shafts_and_lens_validate() {
+        atmosphere().validate().unwrap();
+        assert!(clouds(Quality::Low).is_none());
+        for q in [Quality::Medium, Quality::High, Quality::Ultra] {
+            clouds(q).expect("clouds on Medium+").validate().unwrap();
+        }
+        assert_eq!(light_shafts(Quality::Low, 12.0), 0.0);
+        assert!(light_shafts(Quality::High, 18.0) > light_shafts(Quality::High, 12.0));
+        assert!(weathering().edge_wear() > 0.0 && weathering().cavity_dirt() > 0.0);
+        let (lo, hi) = eye_adaptation().range_stops();
+        assert!(lo < 0.0 && hi > 0.0);
+        assert!(flight_motion_blur(Quality::Low, 40.0, true, false, false).is_none());
+        assert!(flight_motion_blur(Quality::High, 40.0, false, true, false).is_none());
+        assert!(flight_motion_blur(Quality::High, 40.0, false, false, true).is_none());
+        assert!(flight_motion_blur(Quality::High, 5.0, false, false, false).is_none());
+        assert!(flight_motion_blur(Quality::High, 20.0, false, false, false).is_some());
+        assert!(flight_motion_blur(Quality::High, 0.0, true, false, false).is_some());
+    }
+
+    #[test]
     #[ignore = "daily (gameplay): scripts/check.sh --daily, and CI's first run of the day"]
     fn night_and_day() {
         assert_eq!(night(12.0), 0.0);
@@ -243,6 +354,12 @@ mod tests {
             .map(|q| shadows(*q).cascade_end_m[2])
             .collect();
         assert!(ends.windows(2).all(|w| w[0] < w[1]));
+        let far: Vec<f32> = Quality::ALL
+            .iter()
+            .map(|q| shadows(*q).far_reach())
+            .collect();
+        assert_eq!(far[0], 0.0, "Low keeps the far cascade off");
+        assert!(far.windows(2).all(|w| w[0] < w[1]));
         assert!(Quality::ALL.iter().all(|q| lamp_shadows(*q) <= 8));
     }
 }

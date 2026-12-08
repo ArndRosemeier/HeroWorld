@@ -66,6 +66,9 @@ pub struct HeroAnim {
     flight: f32,
     /// The clip shown last, to restart one-shot clips only on change.
     pub shown: &'static str,
+    /// Last action sequence triggered on the upper-body animation layer, so
+    /// each cast/punch triggers once without re-firing every frame.
+    pub upper_seq: u64,
 }
 
 impl Default for HeroAnim {
@@ -80,6 +83,7 @@ impl Default for HeroAnim {
             last_vy: None,
             flight: 0.0,
             shown: "",
+            upper_seq: 0,
         }
     }
 }

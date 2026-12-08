@@ -1,5 +1,5 @@
 //! What stands in the town besides its roads and buildings: props,
-//! landmarks, grass, the pirates' roost and the streamed ground and woods;
+//! landmarks, the pirates' roost and the streamed ground, grass and woods;
 //! and the views that stream on their own (the underground's layers).
 //!
 //! Behind the title these load without stopping the window: a worker thread
@@ -10,13 +10,12 @@
 //! 1. the worker's parts arrive (the only hand-over between the threads: one
 //!    message on a channel; the worker never touches the `World`);
 //! 2. the steps run strictly in the order queued: props, landmarks,
-//!    grass, roost, then the ground stream, which draws the woods
+//!    roost, then the ground stream, which draws the woods
 //!    with the props' tree sets (asserted to be in by then);
 //! 3. [`TownExtras`] is handed out only once every step is done and the
 //!    ground around the camera is loaded.
 
 use crate::factionview::{self, RoostParts};
-use crate::grassview::GrassView;
 use crate::landmarkview::LandmarkView;
 use crate::propview::{self, PropView};
 use crate::townmesh::TownGround;
@@ -75,7 +74,6 @@ pub struct TownExtras {
     pub drill: Option<crate::drillview::DrillView>,
     /// The weather tower's cloud, rain and rainbow.
     pub weather: Option<crate::weatherview::WeatherView>,
-    pub grass: Option<GrassView>,
     pub waterfront: Option<crate::waterfrontview::WaterfrontView>,
     /// The sights: springs, waystones, wisps and the courses' gates.
     pub explore: Option<crate::exploreview::ExploreView>,
@@ -133,9 +131,6 @@ impl TownExtras {
         if let Some(mut w) = self.weather.take() {
             w.clear(world);
         }
-        if let Some(g) = self.grass.take() {
-            g.despawn(world);
-        }
     }
 }
 
@@ -144,7 +139,6 @@ pub struct ExtrasParts {
     /// One per kind of [`PropKind::all`], in that order.
     props: Vec<Vec<LodLevel>>,
     landmarks: Vec<(Vec<LodLevel>, Place)>,
-    grass: Vec<Vec<LodLevel>>,
     /// The furniture of the Comet buildings: a model per look and where
     /// each stands.
     furniture: Vec<(Vec<LodLevel>, Vec<Place>)>,
@@ -156,11 +150,10 @@ pub struct ExtrasParts {
 impl ExtrasParts {
     /// Makes the meshes on `threads` threads (the main thread keeps a core
     /// of its own while the title shows).
-    pub fn build(town: &TownWorld, green: &Greenery, threads: usize) -> EngineResult<Self> {
+    pub fn build(town: &TownWorld, threads: usize) -> EngineResult<Self> {
         Ok(Self {
             props: PropView::models(threads)?,
             landmarks: LandmarkView::models(town),
-            grass: GrassView::models(green)?,
             furniture: crate::cometmesh::furniture_models(town),
             roost: factionview::roost_parts(town),
             harbour: crate::harbourview::models(town),
@@ -172,7 +165,6 @@ impl ExtrasParts {
 enum Step {
     Prop(Vec<LodLevel>),
     Landmark(Vec<LodLevel>, Place),
-    Grass(Vec<LodLevel>),
     Furniture(Vec<LodLevel>, Vec<Place>),
     Roost(Box<RoostParts>),
     /// The ground stream (needs every prop set: the woods use the trees').
@@ -186,7 +178,6 @@ impl Step {
         match self {
             Step::Prop(_) => "a prop model",
             Step::Landmark(..) => "a landmark",
-            Step::Grass(_) => "a grass clump",
             Step::Furniture(..) => "a piece of furniture",
             Step::Roost(_) => "the roost",
             Step::Stream => "the ground stream",
@@ -213,7 +204,6 @@ pub struct ExtrasLoad {
     prop_sets: Vec<LodId>,
     prop_bounds: Vec<(Vec3, Vec3)>,
     landmark_sets: Vec<LodId>,
-    grass_sets: Vec<LodId>,
     roost_lods: Vec<LodId>,
     roost_entities: Vec<EntityId>,
     streamed: bool,
@@ -224,13 +214,13 @@ impl ExtrasLoad {
     /// Starts making the meshes on a worker thread.
     pub fn start(town: Arc<TownWorld>, green: Arc<Greenery>) -> Self {
         let (tx, rx) = channel();
-        let (t, g) = (town.clone(), green.clone());
+        let t = town.clone();
         std::thread::Builder::new()
             .name("town extras".into())
             .spawn(move || {
                 engine::parallel::background_thread();
                 // Nobody waiting any more (the title switched worlds): fine.
-                let _ = tx.send(ExtrasParts::build(&t, &g, background_threads()));
+                let _ = tx.send(ExtrasParts::build(&t, background_threads()));
             })
             .expect("town extras worker");
         Self {
@@ -315,7 +305,6 @@ impl ExtrasLoad {
         self.steps.extend(p.props.into_iter().map(Step::Prop));
         self.steps
             .extend(p.landmarks.into_iter().map(|(l, at)| Step::Landmark(l, at)));
-        self.steps.extend(p.grass.into_iter().map(Step::Grass));
         self.steps.extend(
             p.furniture
                 .into_iter()
@@ -339,7 +328,6 @@ impl ExtrasLoad {
             Step::Landmark(levels, at) => {
                 self.landmark_sets.push(world.spawn_lod_at(levels, &[at])?)
             }
-            Step::Grass(levels) => self.grass_sets.push(GrassView::install(world, levels)?),
             Step::Furniture(levels, at) => {
                 self.landmark_sets.push(world.spawn_lod_at(levels, &at)?)
             }
@@ -385,16 +373,11 @@ impl ExtrasLoad {
             std::mem::take(&mut self.prop_bounds),
         );
         let landmark_sets = std::mem::take(&mut self.landmark_sets);
-        let grass = GrassView::with_sets(
-            self.town.clone(),
-            self.green.clone(),
-            std::mem::take(&mut self.grass_sets),
-        );
         let mut lods: Vec<LodId> = props.sets.iter().copied().chain(landmark_sets).collect();
         lods.append(&mut self.roost_lods);
         let entities = std::mem::take(&mut self.roost_entities);
         self.streamed = false;
-        assemble(&self.town, props, grass, lods, entities)
+        assemble(&self.town, props, lods, entities)
     }
 
     /// Takes out what is already in (the title switched worlds).
@@ -406,7 +389,6 @@ impl ExtrasLoad {
             .prop_sets
             .drain(..)
             .chain(self.landmark_sets.drain(..))
-            .chain(self.grass_sets.drain(..))
             .chain(self.roost_lods.drain(..));
         for id in lods.collect::<Vec<_>>() {
             world.despawn_lod(id);
@@ -421,12 +403,10 @@ impl ExtrasLoad {
 fn assemble(
     town: &Arc<TownWorld>,
     props: PropView,
-    grass: GrassView,
     lods: Vec<LodId>,
     entities: Vec<EntityId>,
 ) -> TownExtras {
     TownExtras {
-        grass: Some(grass),
         lods,
         entities,
         waterfront: Some(crate::waterfrontview::WaterfrontView::new(town.clone())),
@@ -467,7 +447,7 @@ pub fn spawn_now(
 ) -> EngineResult<TownExtras> {
     let t = Instant::now();
     let all = std::thread::available_parallelism().map_or(4, |n| n.get());
-    let parts = ExtrasParts::build(&town, &green, all)?;
+    let parts = ExtrasParts::build(&town, all)?;
     let mut load = ExtrasLoad::empty(town.clone(), green);
     load.queue(parts);
     let mut extras = loop {
@@ -501,7 +481,6 @@ impl ExtrasLoad {
             prop_sets: Vec::new(),
             prop_bounds: Vec::new(),
             landmark_sets: Vec::new(),
-            grass_sets: Vec::new(),
             roost_lods: Vec::new(),
             roost_entities: Vec::new(),
             streamed: false,
@@ -553,12 +532,18 @@ pub fn set_town_stream(
     };
     let stream = WorldStream::new(ground, settings)
         // Colourful country (Arnd 2026-11-14): wildflower fields on the
-        // grass, and the cliffs banded red, ochre and cream.
+        // grass, and the cliffs banded red, ochre and cream. GPU grass blades
+        // grow on the streamed ground where TownGround::ground_cover is green.
         .with_terrain(|t| {
             t.with_beach(1.8)
                 .with_dry_ground(scree())
                 .with_flowers(0.9)
                 .with_painted_rock(1.0)
+                .with_grass(Some(engine::proc_terrain::Grass {
+                    height: 0.28,
+                    density: 2.2,
+                    distance: 55.0,
+                }))
         });
     world.set_stream(Some(stream))
 }
@@ -577,13 +562,12 @@ mod tests {
         let g = hw_sim::GeneratedTown::generate(hw_core::Seed(1), 20_000.0);
         let green = Arc::new(Greenery::new(&g.world));
         let t = Instant::now();
-        let p = ExtrasParts::build(&g.world, &green, background_threads()).expect("parts");
+        let p = ExtrasParts::build(&g.world, background_threads()).expect("parts");
         eprintln!(
-            "extras parts in {:.2} s: {} prop models, {} landmark sets, {} grass clumps",
+            "extras parts in {:.2} s: {} prop models, {} landmark sets",
             t.elapsed().as_secs_f64(),
             p.props.len(),
             p.landmarks.len(),
-            p.grass.len()
         );
         assert_eq!(p.props.len(), PropKind::all().len());
         // The queue puts the stream after every prop set, and the ground last.

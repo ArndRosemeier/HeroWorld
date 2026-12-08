@@ -144,7 +144,38 @@
        "scale": 0.7,
        "coverage": 0.4,
        "contrast": 1.5,
-       "amount": 0.6
+       "amount": 0.6,
+       "relief": -0.0015
+      }
+     },
+     {
+      "cells": {
+       "color": [
+        0.015,
+        0.045,
+        0.025
+       ],
+       "size": 2.2,
+       "width": 0.055,
+       "amount": 0.55,
+       "roughness": 0.72,
+       "relief": -0.007
+      }
+     },
+     {
+      "spots": {
+       "color": [
+        0.06,
+        0.14,
+        0.08
+       ],
+       "size": 0.13,
+       "spacing": 0.38,
+       "density": 0.6,
+       "softness": 0.25,
+       "amount": 0.5,
+       "relief": 0.005,
+       "seed": 9
       }
      },
      {
@@ -179,7 +210,8 @@
        "breakup": 0.6,
        "scale": 2,
        "amount": 0.55,
-       "roughness": 0.85
+       "roughness": 0.85,
+       "relief": 0.002
       }
      },
      {
@@ -220,7 +252,8 @@
        "coverage": 0.2,
        "contrast": 2,
        "amount": 0.5,
-       "roughness": 0.25
+       "roughness": 0.25,
+       "relief": 0.0002
       }
      }
     ]
@@ -247,7 +280,8 @@
        "scale": 12,
        "coverage": 0.3,
        "contrast": 2,
-       "roughness": 0.55
+       "roughness": 0.55,
+       "relief": -0.0004
       }
      }
     ]
@@ -270,5 +304,21 @@
   "require_manifold": true,
   "require_origin_at_base": false,
   "max_dimension_m": 8.0
- }
+ },
+ "lods": [
+  {
+   "max_triangles": 26666,
+   "params": {
+    "detail": 0.5,
+    "bevel": 0
+   }
+  },
+  {
+   "max_triangles": 13333,
+   "params": {
+    "detail": 0.25,
+    "bevel": 0
+   }
+  }
+ ]
 }

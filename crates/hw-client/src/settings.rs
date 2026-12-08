@@ -19,7 +19,8 @@ pub fn quality(p: &Profile) -> Quality {
 
 /// What a quality level shows, in a line for the settings card.
 pub fn quality_hint(q: Quality) -> String {
-    let reach = crate::lighting::shadows(q).cascade_end_m[2];
+    let s = crate::lighting::shadows(q);
+    let reach = s.far_reach().max(s.cascade_end_m[2]);
     let rest = match q {
         Quality::Low => "no soft shading or bounced light, detail swaps close",
         Quality::Medium => "soft shading in corners, reflections",

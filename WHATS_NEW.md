@@ -3,6 +3,13 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.335 (2026-12-08)
+
+- Deeper skies and shadows across the city: sunlight now casts shadows up to 1.5 km out, with a physical sky, volumetric clouds that cast moving shadows over the streets, golden-hour light shafts, weathered stonework and eyes that adjust between bright streets and dark interiors.
+- Faster, smoother flight and world feel: high-speed flight blurs the rush of air, the title screen focuses softly on the hero, dystopia districts hang under heavy smog, and lush grass now streams smoothly across parks and the countryside.
+- Wilder streets and sharper fights: birds wheel overhead and moths flutter round streetlamps at night; heroes cast powers on the move with upper-body animations, enemies flinch when struck, and beams, blasts and aura effects have volumetric glow and body wraps.
+- Smoother start-up and menus: the loading screen flows cleanly into the world, Escape closes screens more reliably, and robot models load in the background without hitching the frame.
+
 ## 0.334 (2026-11-26)
 
 - Reasons to explore. The world now hides things worth going out for, the same for everyone on the same world:

@@ -656,6 +656,66 @@ fn curious(id: u64, time: f64) -> bool {
     (h >> 40) % 100 < 60
 }
 
+/// Adapts HeroWorld's [`hw_gen::urban::world::TownWorld`] and
+/// [`hw_gen::urban::greenery::Greenery`] to Engine's ambient wildlife system
+/// ([`Critters`]: butterflies, songbird flocks, fireflies, midges, and moths).
+pub struct TownCritterGround {
+    pub town: Arc<hw_gen::urban::world::TownWorld>,
+    pub green: Arc<hw_gen::urban::greenery::Greenery>,
+}
+
+impl CritterGround for TownCritterGround {
+    fn height(&self, x: f32, z: f32) -> f32 {
+        self.town.ground(DVec2::new(x as f64, z as f64)) as f32
+    }
+
+    fn habitat(&self, x: f32, z: f32) -> Habitat {
+        use hw_gen::urban::greenery::Sward;
+        let p = DVec2::new(x as f64, z as f64);
+        if self.town.water_at(p).is_some() {
+            return Habitat::Water;
+        }
+        let g = self.town.ground(p);
+        if g <= hw_gen::urban::world::WATER_LEVEL + 1.4 {
+            return Habitat::Water;
+        }
+        let bound = self.town.half() + 40.0;
+        if p.x.abs() > bound || p.y.abs() > bound {
+            if let Some(planet) = self.town.planet() {
+                if planet.cover(p, g).green < 0.2 {
+                    return Habitat::Bare;
+                }
+            }
+            return if p.x.abs() <= bound + 160.0 && p.y.abs() <= bound + 160.0 {
+                Habitat::WoodEdge
+            } else {
+                Habitat::Meadow
+            };
+        }
+        let (road, other) = self.green.clearances(&self.town, p);
+        if other < 0.15 {
+            return Habitat::Bare;
+        }
+        if road < 0.35 {
+            return Habitat::Town;
+        }
+        match self.green.sward_at(&self.town, p) {
+            Sward::Park => Habitat::Meadow,
+            Sward::Meadow => Habitat::WoodEdge,
+            Sward::Lawn => Habitat::Town,
+            Sward::Rough => Habitat::Bare,
+        }
+    }
+
+    fn cover(&self, x: f32, z: f32) -> f32 {
+        match self.habitat(x, z) {
+            Habitat::Meadow | Habitat::WoodEdge => 0.24,
+            Habitat::Town => 0.04,
+            _ => 0.0,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -665,6 +725,57 @@ mod tests {
         assert_eq!(turned(170.0, -170.0, 30.0), 190.0);
         assert_eq!(turned(-170.0, 170.0, 5.0), -175.0);
         assert_eq!(turned(10.0, 20.0, 30.0), 20.0);
+    }
+
+    #[test]
+    fn town_critter_ground_classifies_streets_buildings_and_countryside() {
+        let seed = hw_core::Seed(1);
+        let town = Arc::new(hw_gen::urban::world::TownWorld::generate(
+            seed,
+            hw_gen::urban::TownParams::sample(seed, 3_000.0),
+        ));
+        let green = Arc::new(hw_gen::urban::greenery::Greenery::new(&town));
+        let ground = TownCritterGround {
+            town: town.clone(),
+            green: green.clone(),
+        };
+
+        // Road centre in the town core classifies as Town (sparrows, moths).
+        let (road_pt, _) = town.spawn_line();
+        assert_eq!(
+            ground.habitat(road_pt.x as f32, road_pt.y as f32),
+            Habitat::Town
+        );
+
+        // Scan inside the town for a building footprint -> Bare.
+        let mut found_bare = false;
+        let limit = (town.half() * 0.7).min(300.0);
+        let mut x = -limit;
+        while x <= limit && !found_bare {
+            let mut z = -limit;
+            while z <= limit && !found_bare {
+                let p = DVec2::new(x, z);
+                let (_, other) = green.clearances(&town, p);
+                if other < 0.0 && town.water_at(p).is_none() {
+                    assert_eq!(ground.habitat(x as f32, z as f32), Habitat::Bare);
+                    found_bare = true;
+                }
+                z += 10.0;
+            }
+            x += 10.0;
+        }
+        assert!(
+            found_bare,
+            "should find a building footprint classified Bare"
+        );
+
+        // Margin outside town classifies as WoodEdge or Water/Bare depending on terrain.
+        let edge = (town.half() + 100.0) as f32;
+        let edge_hab = ground.habitat(edge, edge);
+        assert!(matches!(
+            edge_hab,
+            Habitat::WoodEdge | Habitat::Meadow | Habitat::Water | Habitat::Bare
+        ));
     }
 
     #[test]

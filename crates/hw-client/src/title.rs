@@ -414,6 +414,7 @@ impl Title {
         };
         let Some(h) = self.hero.as_mut() else {
             self.hero_rect = None;
+            world.set_depth_of_field(None)?;
             return Ok(());
         };
         let cam = world.camera().clone();
@@ -437,6 +438,14 @@ impl Title {
             lower = env("HW_CREATOR_LOWER").unwrap_or(0.0);
         }
         let d = 1.9 / (fill * 2.0 * th);
+        let dof = (world.quality() != engine::quality::Quality::Low).then(|| {
+            DepthOfField::at(d.max(0.5))
+                .range(1.2)
+                .falloff(5.0)
+                .max_blur(6.0)
+                .far_only()
+        });
+        world.set_depth_of_field(dof)?;
         let middle = eye + fwd * d + right * (x_ndc * th * aspect * d) + up * (y_ndc * th * d);
         let feet = middle - Vec3::Y * (0.9 + lower);
         let to_eye = eye - feet;
@@ -468,6 +477,9 @@ impl Title {
             h.clip = clip;
             world.play_animation(h.entity, clip)?;
         }
+        // Gentle gaze toward the viewer so the hero feels alive on the title
+        // screen and in the character creator.
+        let _ = world.set_look_at(h.entity, Some(LookAt::at(eye).spine(0.15)));
         // Its place on the screen: the box from the pedestal to the head.
         let vp = cam.view_projection(aspect);
         let to_screen = |p: Vec3| {
@@ -569,6 +581,7 @@ impl Title {
             world.despawn(t.entity);
         }
         self.drop_hero(world);
+        let _ = world.set_depth_of_field(None);
     }
 
     fn play(&self, world: &mut World, s: Sfx) {

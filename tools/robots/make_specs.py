@@ -24,15 +24,22 @@ MATERIALS = {
         "metallic": 0.35,
         "pattern": {
             "layers": [
-                {"mottle": {"color": [0.02, 0.06, 0.035], "scale": 3, "coverage": 0.35, "contrast": 2}},
+                {"mottle": {"color": [0.02, 0.06, 0.035], "scale": 3, "coverage": 0.35, "contrast": 2,
+                            "relief": -0.0004}},
+                {"cells": {"color": [0.015, 0.045, 0.025], "size": 0.42, "width": 0.012,
+                           "amount": 0.5, "roughness": 0.7, "relief": -0.0014}},
+                {"spots": {"color": [0.055, 0.14, 0.08], "size": 0.028, "spacing": 0.085,
+                           "density": 0.6, "softness": 0.25, "amount": 0.5, "relief": 0.001, "seed": 7}},
                 {"facing": {"color": [0.16, 0.07, 0.03], "direction": [0, 0, -1], "angle": 55,
-                            "soft": 30, "breakup": 0.6, "scale": 9, "amount": 0.5, "roughness": 0.85}},
+                            "soft": 30, "breakup": 0.6, "scale": 9, "amount": 0.5, "roughness": 0.85,
+                            "relief": 0.0006}},
                 {"edges": {"color": [0.45, 0.4, 0.3], "radius": 0.012, "breakup": 0.6,
                            "amount": 0.7, "roughness": 0.3}},
             ]
         },
     },
-    # The colossus's enamel: the same paint at its size (big soft patches, wide worn edges).
+    # The colossus's enamel: the same paint at its size (big soft patches, wide worn edges,
+    # heavy riveted armour plates).
     "hull": {
         "base_color": [0.035, 0.11, 0.06, 1],
         "roughness": 0.4,
@@ -40,11 +47,16 @@ MATERIALS = {
         "pattern": {
             "layers": [
                 {"mottle": {"color": [0.025, 0.075, 0.04], "scale": 0.7, "coverage": 0.4,
-                            "contrast": 1.5, "amount": 0.6}},
+                            "contrast": 1.5, "amount": 0.6, "relief": -0.0015}},
+                {"cells": {"color": [0.015, 0.045, 0.025], "size": 2.2, "width": 0.055,
+                           "amount": 0.55, "roughness": 0.72, "relief": -0.007}},
+                {"spots": {"color": [0.06, 0.14, 0.08], "size": 0.13, "spacing": 0.38,
+                           "density": 0.6, "softness": 0.25, "amount": 0.5, "relief": 0.005, "seed": 9}},
                 {"mottle": {"color": [0.12, 0.08, 0.04], "scale": 5, "coverage": 0.15,
                             "contrast": 3, "amount": 0.5, "roughness": 0.8, "seed": 4}},
                 {"facing": {"color": [0.16, 0.07, 0.03], "direction": [0, 0, -1], "angle": 55,
-                            "soft": 30, "breakup": 0.6, "scale": 2, "amount": 0.55, "roughness": 0.85}},
+                            "soft": 30, "breakup": 0.6, "scale": 2, "amount": 0.55, "roughness": 0.85,
+                            "relief": 0.002}},
                 {"edges": {"color": [0.42, 0.38, 0.28], "radius": 0.08, "breakup": 0.6,
                            "amount": 0.6, "roughness": 0.3}},
             ]
@@ -57,7 +69,7 @@ MATERIALS = {
         "pattern": {
             "layers": [
                 {"mottle": {"color": [0.28, 0.2, 0.07], "scale": 12, "coverage": 0.3,
-                            "contrast": 2, "roughness": 0.55}},
+                            "contrast": 2, "roughness": 0.55, "relief": -0.0004}},
             ]
         },
     },
@@ -68,7 +80,7 @@ MATERIALS = {
         "pattern": {
             "layers": [
                 {"mottle": {"color": [0.66, 0.67, 0.7], "scale": 10, "coverage": 0.2,
-                            "contrast": 2, "amount": 0.5, "roughness": 0.25}},
+                            "contrast": 2, "amount": 0.5, "roughness": 0.25, "relief": 0.0002}},
             ]
         },
     },
@@ -102,6 +114,10 @@ def spec(
             "require_origin_at_base": False,
             "max_dimension_m": size,
         },
+        "lods": [
+            {"max_triangles": max(2000, tris // 3), "params": {"detail": 0.5, "bevel": 0}},
+            {"max_triangles": max(1000, tris // 6), "params": {"detail": 0.25, "bevel": 0}},
+        ],
     }
 
 

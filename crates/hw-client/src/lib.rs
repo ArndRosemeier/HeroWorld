@@ -41,7 +41,6 @@ pub mod fightview;
 pub mod gateview;
 pub mod getawayview;
 pub mod googie;
-pub mod grassview;
 pub mod gravemesh;
 pub mod hallfurniture;
 pub mod hallsinside;

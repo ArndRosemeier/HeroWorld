@@ -740,6 +740,7 @@ mod tests {
                 albedo: None,
                 maps: Default::default(),
                 morphs: vec![],
+                material: String::new(),
             }],
             clips: [
                 "idle",

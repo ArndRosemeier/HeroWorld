@@ -2255,26 +2255,9 @@ type Loaded = Vec<(&'static str, Vec<Vec<LodLevel>>)>;
 fn load_parts() -> Option<Loaded> {
     let dir = crate::robotview::robots_dir()?;
     let base = dir.canonicalize().ok()?;
-    let mut out = Vec::new();
+    let mut out = Vec::with_capacity(PARTS.len());
     for name in PARTS {
-        let path = base.join(format!("{name}.glb"));
-        let scene = match Model::load_scene_with(&path, &base, &EngineLimits::default()) {
-            Ok(s) => s,
-            Err(e) => {
-                eprintln!("robot works part {name}: {e}");
-                return None;
-            }
-        };
-        let ends = lod_ends(name);
-        let levels = scene
-            .parts
-            .into_iter()
-            .map(|m| {
-                let mid = LodLevel::new(m.simplified(0.22), ends[1]);
-                let far = LodLevel::new(m.simplified(0.05), ends[2]);
-                vec![LodLevel::new(m, ends[0]), mid, far]
-            })
-            .collect();
+        let levels = crate::robotview::load_part_lods(&base, name, lod_ends(name))?;
         out.push((name, levels));
     }
     Some(out)
@@ -2807,9 +2790,15 @@ impl WorksView {
                 self.loading = Some(rx);
             }
         }
-        // The parts, once the worker has them.
+        // The parts, once the worker has them (in screenshot mode, wait so
+        // frame 1 shows full robots on the assembly line).
         if let Some(rx) = &self.loading {
-            if let Ok(done) = rx.try_recv() {
+            let received = if std::env::var_os("ENGINE_SCREENSHOT").is_some() {
+                rx.recv().ok()
+            } else {
+                rx.try_recv().ok()
+            };
+            if let Some(done) = received {
                 self.loading = None;
                 match done {
                     Some(parts) => {

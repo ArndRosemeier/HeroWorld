@@ -14,7 +14,6 @@
 use engine::anim::FootIk;
 use engine::prelude::*;
 use glam::{DVec2, DVec3, Vec3};
-use hw_client::grassview::GrassView;
 use hw_client::landmarkview::LandmarkView;
 use hw_client::people::{self, Who};
 use hw_client::propview::PropView;
@@ -291,7 +290,6 @@ fn feet_stand_on_what_is_drawn() {
     let mut props = PropView::spawn(&mut world, w.clone()).expect("props");
     LandmarkView::spawn(&mut world, &w).expect("landmarks");
     let mut under = UndergroundView::new(w.clone());
-    let mut grass = GrassView::spawn(&mut world, w.clone(), green.clone()).expect("grass");
     hw_client::extras::set_town_stream(&mut world, &w, green, &[], &[]).expect("stream");
     let mut cells = TownView::new(w.clone());
 
@@ -306,7 +304,6 @@ fn feet_stand_on_what_is_drawn() {
         cells.build_around(&mut world, eye, 40.0);
         props.update(eye, f64::INFINITY);
         props.flush(&mut world).expect("props in");
-        grass.update(&mut world, v3(start)).expect("grass");
         under.prime(&mut world, &w, v3(start)).expect("underground");
         assert!(world.prepare_stream(60.0), "terrain streamed in");
         for (k, person) in people.iter().enumerate() {

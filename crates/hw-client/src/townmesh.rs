@@ -9,7 +9,7 @@ use engine::stream::WorldGenerator;
 use engine::texgen::GroundLayer;
 use glam::{DVec2, DVec3, Vec3};
 use hw_gen::building::BuildingPlan;
-use hw_gen::urban::greenery::Greenery;
+use hw_gen::urban::greenery::{Greenery, Sward};
 use hw_gen::urban::props::PropKind;
 use hw_gen::urban::surface::within_strip;
 use hw_gen::urban::world::{TownWorld, WorldBuilding, WorldRoad, WATER_LEVEL};
@@ -58,6 +58,30 @@ impl TownGround {
     fn world(&self) -> &TownWorld {
         &self.town
     }
+
+    /// True if `p` lies within the town's planned extent (plus a small margin
+    /// for edge roads and yards); open countryside outside fast-skips clearance
+    /// and sward lookups.
+    fn in_town_bounds(&self, p: DVec2) -> bool {
+        let bound = self.town.half() + 40.0;
+        p.x.abs() <= bound && p.y.abs() <= bound
+    }
+
+    /// 0 on roads/pavements/buildings (`clear < 0.35 m`), smoothstepped over
+    /// `0.35..0.85 m` to 1 on open grass. Applied to both `ground_cover` and
+    /// `wild` since Engine's grass shader computes `max(green, wild)`.
+    fn clearance_mask(&self, p: DVec2) -> f32 {
+        let (road, other) = self.green.clearances(&self.town, p);
+        let clear = road.min(other);
+        if clear < 0.35 {
+            0.0
+        } else if clear < 0.85 {
+            let t = ((clear - 0.35) / 0.5) as f32;
+            t * t * (3.0 - 2.0 * t)
+        } else {
+            1.0
+        }
+    }
 }
 
 impl WorldGenerator for TownGround {
@@ -65,18 +89,43 @@ impl WorldGenerator for TownGround {
         self.town.ground(DVec2::new(x as f64, z as f64)) as f32
     }
 
-    /// The planet's cover: grass thins to scree up the mountains and to
-    /// bare ground in dry country, and snow lies on the heights.
+    /// The planet's cover, masked clear of roads, pavements and buildings
+    /// inside the town so streamed GPU grass blades never poke through kerbs
+    /// or walls.
     fn ground_cover(&self, x: f32, z: f32) -> Option<engine::voxel_terrain::GroundCover> {
-        let planet = self.town.planet()?;
         let p = DVec2::new(x as f64, z as f64);
         // The height matters only far above the town: the planet's own
         // ground is near enough there, and cheaper than the town's.
-        let c = planet.cover(p, planet.ground(p));
-        Some(engine::voxel_terrain::GroundCover {
-            green: c.green as f32,
-            snow_line: c.snow_line as f32,
-        })
+        let (mut green, snow_line) = match self.town.planet() {
+            Some(planet) => {
+                let c = planet.cover(p, planet.ground(p));
+                (c.green as f32, c.snow_line as f32)
+            }
+            None => (1.0, 2000.0),
+        };
+        if green > 0.0 && self.in_town_bounds(p) {
+            green *= self.clearance_mask(p);
+        }
+        Some(engine::voxel_terrain::GroundCover { green, snow_line })
+    }
+
+    /// How wild the grass grows (0 mown lawn .. 1 tall wildflower meadow),
+    /// masked clear of roads and buildings inside the town.
+    fn wild(&self, x: f32, z: f32) -> f32 {
+        let p = DVec2::new(x as f64, z as f64);
+        if !self.in_town_bounds(p) {
+            return 0.7;
+        }
+        let base = match self.green.sward_at(&self.town, p) {
+            Sward::Lawn => 0.0,
+            Sward::Park => 0.25,
+            Sward::Rough => 0.45,
+            Sward::Meadow => 0.9,
+        };
+        if base <= 0.0 {
+            return 0.0;
+        }
+        base * self.clearance_mask(p)
     }
 
     /// Woods and field trees outside the town.
@@ -2130,5 +2179,85 @@ mod tests {
         assert!(!b.wants_near(&at(BLOCK_FAR + 1.0)));
         // With no camera known (checks, tools) everything is in full detail.
         assert!(b.wants_near(&[]));
+    }
+
+    #[test]
+    fn ground_cover_masks_roads_and_buildings_and_wild_follows_sward() {
+        let seed = hw_core::Seed(1);
+        let w = Arc::new(TownWorld::generate(
+            seed,
+            hw_gen::urban::TownParams::sample(seed, 3_000.0),
+        ));
+        let green = Arc::new(Greenery::new(&w));
+        let ground = TownGround {
+            town: w.clone(),
+            green: green.clone(),
+            trees: BTreeMap::new(),
+        };
+
+        // Road centre in the town core must have zero green cover and zero wild.
+        let (road_pt, _) = w.spawn_line();
+        let road_cover = ground
+            .ground_cover(road_pt.x as f32, road_pt.y as f32)
+            .expect("planet cover");
+        assert_eq!(
+            road_cover.green, 0.0,
+            "road at {road_pt:?} should have green == 0.0"
+        );
+        assert_eq!(
+            ground.wild(road_pt.x as f32, road_pt.y as f32),
+            0.0,
+            "road at {road_pt:?} should have wild == 0.0"
+        );
+
+        // Scan inside the town to find a building interior and a clear grassy patch.
+        let mut found_building = false;
+        let mut found_clear_grass = false;
+        let step = 8.0;
+        let limit = (w.half() * 0.7).min(360.0);
+        let mut x = -limit;
+        while x <= limit && !(found_building && found_clear_grass) {
+            let mut z = -limit;
+            while z <= limit && !(found_building && found_clear_grass) {
+                let p = DVec2::new(x, z);
+                let (road, other) = green.clearances(&w, p);
+                if other < 0.0 {
+                    let c = ground.ground_cover(x as f32, z as f32).expect("cover");
+                    assert_eq!(c.green, 0.0, "inside building/cleared at {p:?}");
+                    assert_eq!(
+                        ground.wild(x as f32, z as f32),
+                        0.0,
+                        "inside building/cleared at {p:?} should have wild == 0.0"
+                    );
+                    found_building = true;
+                } else if road > 1.2 && other > 1.2 {
+                    let c = ground.ground_cover(x as f32, z as f32).expect("cover");
+                    if c.green > 0.1 {
+                        let expected_wild = match green.sward_at(&w, p) {
+                            Sward::Lawn => 0.0,
+                            Sward::Park => 0.25,
+                            Sward::Rough => 0.45,
+                            Sward::Meadow => 0.9,
+                        };
+                        assert_eq!(ground.wild(x as f32, z as f32), expected_wild);
+                        found_clear_grass = true;
+                    }
+                }
+                z += step;
+            }
+            x += step;
+        }
+        assert!(
+            found_building,
+            "should sample at least one building/cleared spot"
+        );
+        assert!(
+            found_clear_grass,
+            "should sample at least one clear grassy spot"
+        );
+
+        // Outside the town bounding box: countryside fast-skip returns 0.7.
+        let far = (w.half() + 200.0) as f32;
+        assert_eq!(ground.wild(far, far), 0.7);
     }
 }

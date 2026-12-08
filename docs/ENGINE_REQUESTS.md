@@ -184,17 +184,13 @@ Not needed for the first playable city, but the design depends on them eventuall
   cell, each a draw call). A texture-array index per vertex (or per face) with triplanar
   mapping would let a cell stay one mesh, and the same index would let breakable buildings
   keep their textures (see above).
-- **Grass on streamed ground** (added 2026-11-08, 0.065): Engine's GPU grass blades only grow
-  on the clipmap terrain, and the streamed voxel ground shades flat land a single noisy green
-  that reads as paint. HeroWorld now drapes a textured lawn skin over the town's ground
-  (`hw-client/src/lawnmesh.rs`) and places instanced blade clumps around the camera
-  (`grassview.rs`, using the far-canopy vegetation profile for wind). What would help:
-  - grass blades on a `WorldStream`, grown where the generator says (a `grass(x, z)` density
-    and kind), drawn like the clipmap grass with no per-frame CPU work;
+- **Grass on streamed ground** (added 2026-11-08, 0.065; **landed in Engine 0.173** for streamed
+  GPU grass blades): Engine's `VoxelTerrain::with_grass` + `WorldGenerator::ground_cover` /
+  `wild` now grow GPU grass blades on the streamed ground with zero per-frame CPU work,
+  retiring `grassview.rs` (`hw-grass`). Still open from the original note:
   - a ground layer per point from the generator (lawn, meadow, dirt, paving), so the voxel
-    ground can be textured without a skin above it;
-  - a public per-point surface (`Mesh::set_point_surface`): the clumps' per-vertex wind weight
-    is set today by appending one-point meshes.
+    ground can be textured without `lawnmesh.rs`'s skin above it;
+  - a public per-point surface (`Mesh::set_point_surface`).
 - **Streamed music and the mouse wheel** (added 2026-11-09, from the soundscape and minimap, 0.073):
   `Sound` decodes a whole file into f32 samples, so a three-minute piece of background music
   holds about 45 MB while it plays (twice that during a crossfade). A streamed music track
@@ -208,6 +204,22 @@ Not needed for the first playable city, but the design depends on them eventuall
   the bands but costs faces. Stochastic or hex-tile sampling in the material shader (each
   tile drawn rotated and offset, blended at the seams), or a second, larger-scale detail
   layer, would fix it for every textured surface without extra geometry.
+
+## Done for HeroWorld (2026-12-07, Engine 0.173)
+
+- **Far sun shadows for meshes:** `ShadowSettings::far_end_m` extends a fourth cached shadow
+  cascade over the skyline (`600 m` on Medium, `1500 m` on High, `2000 m` on Ultra; off on Low),
+  wired in `crates/hw-client/src/lighting.rs`.
+- **Grass on streamed ground:** `VoxelTerrain::with_grass` paired with
+  `TownGround::ground_cover` (clearance-masked around roads/buildings) and `TownGround::wild`
+  (sward-driven lawn/park/rough/meadow height & wildflower mix) replaces `grassview.rs` and its
+  `hw-grass` worker thread with GPU-grown streamed grass blades.
+- **Close-up relief and anti-tiling breakup:** `MaterialMaps::{relief, close_detail, breakup}`
+  landed in Engine `0.173` and is now available/active for HeroWorld's materials alongside
+  physically based `Atmosphere`, `VolumetricClouds`, `Weathering`, `EyeAdaptation`, `LocalFog`,
+  `LightShafts`, `AirGlow`, `DepthOfField`, `MotionBlur`, dedicated-thread `LoadingScreen`,
+  character `SurfaceLook` / `play_layer` / `LookAt` / `Aim`, power VFX (`FxLine` / `FxVolume` /
+  `BodyFx`), and ambient `Critters`.
 
 ## Done for HeroWorld (2026-11-10, Engine 0.047)
 
@@ -238,9 +250,9 @@ Engine PR #69, merged:
 - **White glare with black specks on chrome seen from above:** the sun's specular is capped
   (it overflowed half-float range).
 
-Still open from the lists above: far sun shadows beyond the cascades, a physics-only build,
-grass on streamed ground, leaner static meshes (material index per vertex, dropping CPU copies),
-several textures in one mesh (texture arrays).
+Still open from the lists above: a physics-only build, grass on streamed ground, leaner static
+meshes (material index per vertex; CPU mesh release is in via `CpuMeshes::Release`), several
+textures in one mesh (per-vertex texture-array index).
 
 ## Ground rules
 

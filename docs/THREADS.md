@@ -11,10 +11,10 @@ construction (one ordered queue, explicit joins, asserts), never by timing.
 | Single-player server: physics, combat, people, traffic, incidents (`Host`) | `hw-server` (`hw_sim::hostthread`) | one FIFO command queue; one view in flight (see below) |
 | Traffic driving on, placing the cars near the camera, and what the soundscape asks of the town (cars near, district, underground) | `hw-traffic`, scoped per frame | joined in the "crowd and traffic" section; `TrafficView::plan` then `apply`; `soundscape::Survey` |
 | Citizens to Engine's crowds | main | runs while `hw-traffic` works; the soundscape counts people from what it placed |
-| Grass tiles and their clump lists | `hw-grass` (`grassview::Planter`) | newest ask wins; lists carry a generation, stale ones are dropped |
 | Minimap tiles / the round picture | `minimap` / `minimap-paint` | one picture in flight; marks are drawn with the view it was painted for |
 | Town cells, deep-underground tiles | workers, meshes `Mesh::prepare`d there | `World::spawn_prepared` on main |
 | Town plans, characters, sound decoding, area rebuilds, vehicle models | workers (as before) | channels |
+| Robot `.glb` parts, baked/simplified LODs and robot sounds | `hw-robots` (`robotview::RobotView`) | one-shot channel; `world.spawn_lod` on main (blocks in `ENGINE_SCREENSHOT` mode) |
 | Engine: animation, uploads, drawing | main (Engine's own; see ENGINE_REQUESTS.md) | |
 
 ## The server thread

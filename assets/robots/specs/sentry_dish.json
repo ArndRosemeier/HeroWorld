@@ -131,7 +131,8 @@
        "scale": 12,
        "coverage": 0.3,
        "contrast": 2,
-       "roughness": 0.55
+       "roughness": 0.55,
+       "relief": -0.0004
       }
      }
     ]
@@ -159,7 +160,8 @@
        "coverage": 0.2,
        "contrast": 2,
        "amount": 0.5,
-       "roughness": 0.25
+       "roughness": 0.25,
+       "relief": 0.0002
       }
      }
     ]
@@ -182,5 +184,21 @@
   "require_manifold": true,
   "require_origin_at_base": false,
   "max_dimension_m": 1.2
- }
+ },
+ "lods": [
+  {
+   "max_triangles": 8000,
+   "params": {
+    "detail": 0.5,
+    "bevel": 0
+   }
+  },
+  {
+   "max_triangles": 4000,
+   "params": {
+    "detail": 0.25,
+    "bevel": 0
+   }
+  }
+ ]
 }

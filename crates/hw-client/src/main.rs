@@ -788,6 +788,11 @@ fn main() -> EngineResult<()> {
     // The town's animals (`HW_CRITTERS=0` leaves them out, to measure without).
     let mut critters = hw_client::critterview::CritterView::new();
     let critters_on = std::env::var("HW_CRITTERS").map_or(true, |v| v != "0");
+    let mut ambient_critters: Option<Critters> = if critters_on {
+        Critters::new(CritterSettings::default(), generated.world.seed.0).ok()
+    } else {
+        None
+    };
     let mut anims: BTreeMap<hw_core::NetId, HeroAnim> = BTreeMap::new();
     // Sidekicks' little tricks while their heroes stand about.
     let mut tricks: BTreeMap<hw_core::NetId, hw_client::tricks::Tricks> = BTreeMap::new();
@@ -2418,6 +2423,11 @@ fn main() -> EngineResult<()> {
     // Broken buildings, once a game is on.
     let mut damage: Option<DamageView> = None;
     let shooting = std::env::var_os("ENGINE_SCREENSHOT").is_some();
+    // Dedicated-thread loading screen state:
+    // `direct_load`: 0 = done, 1 = build town, 2 = spawn extras (direct launch without title).
+    // `swap_loading`: true while waiting for a post-Play/Join city swap off the title.
+    let mut direct_load: u8 = 0;
+    let mut swap_loading = false;
     let mut hitch_noted = f32::NEG_INFINITY;
     // `HW_AT=x,y,z` (and `HW_YAW`): the hero starts there, as a hitch
     // report's `repro` line gives it.
@@ -2496,6 +2506,8 @@ fn main() -> EngineResult<()> {
                 p.smooth &= !shooting;
                 hw_client::settings::apply(world, &p);
                 hw_client::settings::apply_volumes(world, &p);
+                // Escape frees a pinned mouse and closes open panels; never quit.
+                world.set_escape_quits(false);
                 // `HW_SHADING=<flags>`: Engine's drawing checks from the start.
                 if let Some(f) = std::env::var("HW_SHADING")
                     .ok()
@@ -2515,6 +2527,16 @@ fn main() -> EngineResult<()> {
                     world.look_first_person(eye, yaw, pitch);
                 }
                 // Behind the title the town builds bit by bit while you look.
+                // On a direct launch (no title, interactive), hand the window to
+                // Engine's dedicated loading-screen thread first so it animates
+                // smoothly while `town.build_all` and `extras::spawn_now` run on
+                // the following frames. Headless screenshots skip the screen.
+                if title_screen.is_none() && !shooting {
+                    world.show_loading(heroworld_loading_screen("Entering the city..."));
+                    world.set_loading_progress(0.05);
+                    direct_load = 1;
+                    return Ok(());
+                }
                 let eye = world.camera().eye();
                 let eye = DVec2::new(eye.x as f64, eye.z as f64);
                 let all_now = title_screen.is_none() || shooting;
@@ -2547,6 +2569,46 @@ fn main() -> EngineResult<()> {
                         w.update(world, eye, false);
                     }
                 }
+            }
+            if direct_load == 1 {
+                let eye = world.camera().eye();
+                let eye = DVec2::new(eye.x as f64, eye.z as f64);
+                world.set_loading_progress(0.15);
+                town.build_all(world, eye);
+                world.set_loading_progress(0.55);
+                direct_load = 2;
+                return Ok(());
+            } else if direct_load == 2 {
+                let eye = world.camera().eye();
+                let eye = DVec2::new(eye.x as f64, eye.z as f64);
+                extras = hw_client::extras::spawn_now(
+                    world,
+                    generated.world.clone(),
+                    town.green.clone(),
+                )?;
+                extras_loaded = true;
+                if view == "capsule" {
+                    if let Some((p, d)) = hw_client::deepview::capsule_spot(
+                        &generated.world,
+                        generated.world.spawn_line().0,
+                    ) {
+                        let place = Place::new(p.x as f32, p.y as f32, p.z as f32)
+                            .with_yaw_deg(d.x.atan2(d.y).to_degrees() as f32);
+                        let e = world.place(hw_client::deepview::capsule_mesh(), place)?;
+                        extras.entities.push(e);
+                    }
+                }
+                if let Some(v) = extras.props.as_mut() {
+                    v.update(eye, f64::INFINITY);
+                    v.flush(world)?;
+                }
+                if let Some(w) = extras.waterfront.as_mut() {
+                    w.update(world, eye, false);
+                }
+                world.set_loading_progress(1.0);
+                world.hide_loading(0.35);
+                world.reset_eye_adaptation();
+                direct_load = 0;
             }
 
             hw_client::hitch::mark("extras");
@@ -2653,6 +2715,15 @@ fn main() -> EngineResult<()> {
                     crowd.clear(world);
                     sweepers.clear(world);
                     critters.clear(world);
+                    if let Some(ac) = ambient_critters.as_mut() {
+                        ac.clear(world);
+                    }
+                    ambient_critters = if critters_on {
+                        Critters::new(CritterSettings::default(), generated.world.seed.0).ok()
+                    } else {
+                        None
+                    };
+                    fight.clear_vfx(world);
                     // The new town's extras come in like the first ones.
                     if let Some(l) = extras_load.take() {
                         l.abandon(world);
@@ -2721,6 +2792,9 @@ fn main() -> EngineResult<()> {
                     PLAN_SHARE + (1.0 - PLAN_SHARE) * cells
                 };
                 t.set_world_ready(extras_loaded && !builds.busy(), cells);
+                if swap_loading {
+                    world.set_loading_progress(done);
+                }
                 hw_client::hitch::mark("title screen");
                 let mut choice = t.frame(world, frame, &generated.world, &solids, (done, &what))?;
                 // A joined world (or a new hero's) waits for its town.
@@ -2861,7 +2935,17 @@ fn main() -> EngineResult<()> {
                     },
                     Some(Choice::Quit) | None => {}
                 }
+                if waiting.is_some() && !swap_loading && !shooting {
+                    world.show_loading(heroworld_loading_screen("Building the city..."));
+                    world.set_loading_progress(done);
+                    swap_loading = true;
+                }
                 if session.is_some() {
+                    if swap_loading {
+                        world.set_loading_progress(1.0);
+                        world.hide_loading(0.35);
+                        swap_loading = false;
+                    }
                     // Off we go: the camera swoops down to the hero.
                     let (eye, yaw, pitch) = t.camera(&generated.world, &solids);
                     swoop = Some(hw_client::startflight::StartFlight::new(eye, yaw, pitch));
@@ -2889,9 +2973,14 @@ fn main() -> EngineResult<()> {
                     menu = hw_client::settings::GameMenu::new(&t.profile);
                     still_ui = t.profile.reduced_motion;
                     t.leave(world);
+                    let _ = world.set_depth_of_field(None);
+                    let _ = world.set_motion_blur(None);
                     // The game goes on drawing cells on the workers.
                     hw_client::hitch::event("left the title");
                     title_screen = None;
+                } else if swap_loading && waiting.is_none() {
+                    world.hide_loading(0.35);
+                    swap_loading = false;
                 }
                 return Ok(());
             }
@@ -2978,6 +3067,7 @@ fn main() -> EngineResult<()> {
             }
             if let Some(p) = start_at.take() {
                 session.teleport(p);
+                world.reset_eye_adaptation();
                 if let Some(yaw) = std::env::var("HW_YAW").ok().and_then(|y| y.parse().ok()) {
                     hero_cam.yaw = yaw;
                 }
@@ -2991,12 +3081,10 @@ fn main() -> EngineResult<()> {
                 hw_client::crash::note("room", session.room_code().unwrap_or("none"));
             }
             // Enter opens the chat line, Escape closes it. Before the menu,
-            // so the Escape that closes the line opens no menu; and the
-            // Engine is told it was handled, so it does not quit either.
+            // so the Escape that closes the line opens no menu; Engine never
+            // quits on Escape (`set_escape_quits(false)` on frame 1).
             let menus_open = menu.open || debug.open || powers.open || hero_file.is_none();
-            if chat.keys(frame.ui.ctx(), menus_open) {
-                world.set_bind_listen(true);
-            }
+            let _ = chat.keys(frame.ui.ctx(), menus_open);
             // While typing the keys are the chat's: a locked pointer would let
             // them through to the hero (Engine only holds them back from a
             // free pointer), so it is freed until the line closes.
@@ -3081,12 +3169,16 @@ fn main() -> EngineResult<()> {
                 let at = me.unwrap_or_else(|| world.camera().eye().as_dvec3());
                 for a in debug.ui(frame.ui.ctx(), &info) {
                     // Puts the hero at `p`, looking along `facing`.
-                    let mut go = |session: &mut Session, p: glam::DVec3, facing: DVec2| {
+                    let mut go = |session: &mut Session,
+                                  world: &mut World,
+                                  p: glam::DVec3,
+                                  facing: DVec2| {
                         hw_client::hitch::event(format!(
                             "debug menu: went to {:.0}, {:.0}, {:.0}",
                             p.x, p.y, p.z
                         ));
                         session.teleport(p);
+                        world.reset_eye_adaptation();
                         flying = false;
                         hero_cam.yaw = facing.x.atan2(facing.y).to_degrees() as f32;
                         hero_cam.pitch = -12.0;
@@ -3100,7 +3192,7 @@ fn main() -> EngineResult<()> {
                                 fight.say("Flight first: Hero tab, Buy the whole tree");
                                 continue;
                             }
-                            go(session, p.at, p.facing);
+                            go(session, world, p.at, p.facing);
                             if p.fly {
                                 hero_flies = true;
                             }
@@ -3119,6 +3211,7 @@ fn main() -> EngineResult<()> {
                             ));
                             go(
                                 session,
+                                world,
                                 to,
                                 (c2 - DVec2::new(to.x, to.z)).normalize_or(DVec2::X),
                             );
@@ -3222,6 +3315,7 @@ fn main() -> EngineResult<()> {
                             town.cut_on = !town.cut_on;
                             changed.extend(town.cells_near(town.cut_focus, CUT_REACH));
                             town.rebuild(world, changed);
+                            world.reset_eye_adaptation();
                         }
                         A::CutLevel(step) => {
                             town.cut_level = (town.cut_level as i32 + step).clamp(0, 40) as u32;
@@ -3332,10 +3426,6 @@ fn main() -> EngineResult<()> {
                 session.time(tick_clock.frac()),
                 &generated.world,
             )?;
-            hw_client::hitch::mark("grass");
-            if let Some(g) = extras.grass.as_mut() {
-                g.update(world, world.camera().eye())?;
-            }
             hw_client::hitch::mark("dystopia");
             if let Some(d) = extras.dystopia.as_mut() {
                 d.update(world, &generated.world, frame.dt, hour)?;
@@ -3813,6 +3903,7 @@ fn main() -> EngineResult<()> {
                             .ground(at)
                             .max(hw_gen::urban::world::WATER_LEVEL);
                         session.teleport(DVec3::new(at.x, floor + height, at.y));
+                        world.reset_eye_adaptation();
                         hero_cam.yaw = dir.x.atan2(dir.y).to_degrees() as f32;
                         hero_cam.pitch = if b.route == Route::Flight {
                             -22.0
@@ -3977,6 +4068,9 @@ fn main() -> EngineResult<()> {
                         crowd.clear(world);
                         sweepers.clear(world);
                         critters.clear(world);
+                        if let Some(ac) = ambient_critters.as_mut() {
+                            ac.clear(world);
+                        }
                         if let Some(s) = extras.signals.as_mut() {
                             s.clear(world);
                         }
@@ -4568,7 +4662,8 @@ fn main() -> EngineResult<()> {
                     }
                 }
                 // Fighters face their foe while they stand and fight.
-                let action = fight.action(h.id);
+                let action_seq = fight.action_seq(h.id);
+                let action = action_seq.map(|(c, _)| c);
                 let foe = h.combat.and_then(|c| c.target).and_then(at_of);
                 let slow = Vec3::new(vel.x, 0.0, vel.z).length() < 0.6;
                 if let (Some(f), true) = (foe, action.is_some() || (villain && slow)) {
@@ -4727,6 +4822,7 @@ fn main() -> EngineResult<()> {
                                 let e = world.spawn_animated_shared(m.clone(), place)?;
                                 world.set_animation_blend(e, 0.2)?;
                                 anim.shown = "";
+                                anim.upper_seq = 0;
                                 if h.kind.is_ranged() {
                                     fight.arm(world, e);
                                 } else if h.kind.wields() {
@@ -4789,7 +4885,24 @@ fn main() -> EngineResult<()> {
                     .is_carrying(h.id.0)
                     .then(|| hw_client::poses::carry_clip(d.clip))
                     .flatten();
-                let (clip, once) = match action {
+                // Combat/cast clips played while running or flying go on the
+                // upper-body layer so locomotion and Foot IK keep running underneath.
+                let fly_now = matches!(d.clip, "hover" | "fly");
+                let upper_action = action_seq.filter(|&(clip, _)| {
+                    (d.clip != "idle" || fly_now)
+                        && matches!(
+                            clip,
+                            "spell cast"
+                                | "punch jab"
+                                | "punch cross"
+                                | "hook"
+                                | "pistol shoot"
+                                | "pistol aim"
+                                | "visor tap"
+                        )
+                });
+                let base_action = if upper_action.is_some() { None } else { action };
+                let (clip, once) = match base_action {
                     Some(a) => (a, a != "cuffed" && a != "hover"),
                     None if in_fight && h.kind.is_ranged() && d.clip == "idle" => {
                         ("pistol idle", false)
@@ -4867,7 +4980,7 @@ fn main() -> EngineResult<()> {
                         eprintln!("{who:?}: {err}");
                     }
                     // Feet find the ground when standing on it.
-                    let on_ground = action.is_none()
+                    let on_ground = base_action.is_none()
                         && matches!(
                             clip,
                             "idle"
@@ -4900,9 +5013,42 @@ fn main() -> EngineResult<()> {
                     let _ = world.set_foot_ik(e, on_ground.then(FootIk::default));
                     anim.shown = clip;
                 }
+                if let Some((upper_clip, seq)) = upper_action {
+                    if anim.upper_seq != seq {
+                        let _ = world.play_layer(
+                            e,
+                            "upper",
+                            upper_clip,
+                            LayerPlay::once().upper_body().fade(0.1),
+                        );
+                        anim.upper_seq = seq;
+                    }
+                }
+                let look_target = foe.or_else(|| {
+                    (mine == Some(h.id))
+                        .then(|| fight.target.and_then(at_of))
+                        .flatten()
+                });
+                if let Some(target_feet) = look_target.filter(|p| {
+                    let d2 = p.distance_squared(feet);
+                    d2 > 0.25 && d2 < 45.0 * 45.0
+                }) {
+                    let _ = world
+                        .set_look_at(e, Some(LookAt::at(target_feet + Vec3::Y * 1.55).spine(0.2)));
+                    let aiming =
+                        matches!(action, Some("spell cast" | "pistol shoot" | "pistol aim"))
+                            || (in_fight && h.kind.is_ranged());
+                    let _ = world.set_aim(
+                        e,
+                        aiming.then(|| Aim::at(target_feet + Vec3::Y * 1.15).limits(55.0, 45.0)),
+                    );
+                } else {
+                    let _ = world.set_look_at(e, None);
+                    let _ = world.set_aim(e, None);
+                }
                 let rate = if fight.frozen(h.id) {
                     0.0
-                } else if action.is_some() {
+                } else if base_action.is_some() {
                     1.0
                 } else {
                     d.rate
@@ -5336,6 +5482,38 @@ fn main() -> EngineResult<()> {
                 crowd_done?;
                 plan
             };
+            // Ambient wildlife (butterflies, songbirds, fireflies, midges, moths)
+            // runs alongside HeroWorld's sci-fi critters; loud powers startle flocks.
+            if let Some(ac) = ambient_critters.as_mut() {
+                for (at, radius) in fight.startles.drain(..) {
+                    ac.startle(at, radius);
+                }
+                let ground = hw_client::critterview::TownCritterGround {
+                    town: generated.world.clone(),
+                    green: town.green.clone(),
+                };
+                let focus = session
+                    .my_position(&heroes)
+                    .map_or_else(|| world.camera().eye(), |p| p.as_vec3());
+                let movers: Vec<Vec3> = heroes
+                    .iter()
+                    .take(16)
+                    .map(|h| Vec3::new(h.pos[0] as f32, h.pos[1] as f32, h.pos[2] as f32))
+                    .collect();
+                let daylight = ((hour - 5.5).min(20.0 - hour) / 2.0).clamp(0.0, 1.0);
+                ac.update(
+                    world,
+                    &ground,
+                    &CritterScene {
+                        focus,
+                        daylight,
+                        movers: &movers,
+                    },
+                    frame.dt,
+                )?;
+            } else {
+                fight.startles.clear();
+            }
             // Fame, after the crowd moved: fans' looks, the autograph book,
             // what those who stopped say, the paper.
             {
@@ -5773,6 +5951,7 @@ fn main() -> EngineResult<()> {
                     None => {
                         hw_client::hitch::event("the camera reached the hero");
                         swoop = None;
+                        world.reset_eye_adaptation();
                     }
                 }
             }
@@ -6246,6 +6425,13 @@ fn main() -> EngineResult<()> {
                     }
                     hero_was = Some((h, frame.time));
                 }
+                let _ = world.set_motion_blur(hw_client::lighting::flight_motion_blur(
+                    world.quality(),
+                    hero_speed,
+                    swoop.is_some(),
+                    still_ui,
+                    shooting,
+                ));
                 hw_client::hitch::mark("soundscape");
                 // `survey`: asked of the town on the traffic worker above;
                 // people from the crowd.
@@ -6353,9 +6539,8 @@ fn main() -> EngineResult<()> {
                     save_tray(&powers.tray);
                 }
                 // Escape frees a pinned mouse (Engine does that) and closes
-                // the open window; it never opens the menu. With a free
-                // pointer Engine would quit on it, so it is told it was
-                // handled (the menu's own modal closes itself first).
+                // the open window; it never opens the menu or quits (see
+                // `set_escape_quits(false)` on frame 1).
                 if frame
                     .ui
                     .ctx()
@@ -6363,10 +6548,7 @@ fn main() -> EngineResult<()> {
                     && !world.pointer_lock()
                     && !chat.typing
                 {
-                    {
-                        powers.open = false;
-                        world.set_bind_listen(true);
-                    }
+                    powers.open = false;
                 }
                 // Always-on mouselook: decided last, once every window of
                 // this frame is known, so it wins over the pointer frees
@@ -6879,3 +7061,67 @@ type NextArea = (
     hw_sim::citizens::Citizens,
     Vec<hw_sim::taxi::Stand>,
 );
+
+/// Dedicated-thread loading screen in HeroWorld's retro-future navy & gold
+/// atomic style. Used only for direct-launch and post-Play city-swap waits
+/// (never covers the interactive Title Screen, and skipped during screenshots).
+fn heroworld_loading_screen(caption: &'static str) -> LoadingScreen {
+    LoadingScreen::new(move |ui, f| {
+        use engine::ui::egui::{pos2, vec2, Align2, Color32, FontId, LayerId, Stroke};
+        let ctx = ui.ctx();
+        let screen = ctx.screen_rect();
+        let painter = ctx.layer_painter(LayerId::background());
+        let a = (f.alpha.clamp(0.0, 1.0) * 255.0) as u8;
+        painter.rect_filled(screen, 0.0, Color32::from_rgba_unmultiplied(14, 20, 42, a));
+        let c = pos2(screen.center().x, screen.center().y - 24.0);
+        let r = (screen.height() * 0.16).clamp(48.0, 120.0);
+        // Three tilted atomic orbits spinning around a glowing cyan/gold core.
+        for orbit in 0..3 {
+            let tilt = orbit as f32 * std::f32::consts::FRAC_PI_3;
+            let (st, ct) = tilt.sin_cos();
+            let pts: Vec<_> = (0..=48)
+                .map(|j| {
+                    let th = j as f32 / 48.0 * std::f32::consts::TAU;
+                    let lx = th.cos() * r;
+                    let ly = th.sin() * r * 0.38;
+                    c + vec2(lx * ct - ly * st, lx * st + ly * ct)
+                })
+                .collect();
+            painter.line(
+                pts,
+                Stroke::new(
+                    2.0_f32,
+                    Color32::from_rgba_unmultiplied(232, 196, 110, (a as f32 * 0.55) as u8),
+                ),
+            );
+            let e_th = f.time * (1.8 + orbit as f32 * 0.45) + orbit as f32 * 2.1;
+            let ex = e_th.cos() * r;
+            let ey = e_th.sin() * r * 0.38;
+            let ep = c + vec2(ex * ct - ey * st, ex * st + ey * ct);
+            painter.circle_filled(ep, 5.0, Color32::from_rgba_unmultiplied(110, 232, 255, a));
+        }
+        painter.circle_filled(
+            c,
+            r * 0.13,
+            Color32::from_rgba_unmultiplied(250, 224, 140, a),
+        );
+        painter.text(
+            pos2(c.x, c.y + r + 38.0),
+            Align2::CENTER_CENTER,
+            caption,
+            FontId::proportional(20.0),
+            Color32::from_rgba_unmultiplied(245, 234, 200, a),
+        );
+        let bar_w = 280.0_f32;
+        let left = pos2(c.x - bar_w * 0.5, c.y + r + 68.0);
+        painter.line_segment(
+            [left, left + vec2(bar_w, 0.0)],
+            Stroke::new(4.0_f32, Color32::from_rgba_unmultiplied(45, 58, 92, a)),
+        );
+        painter.line_segment(
+            [left, left + vec2(bar_w * f.progress.clamp(0.0, 1.0), 0.0)],
+            Stroke::new(4.0_f32, Color32::from_rgba_unmultiplied(240, 198, 96, a)),
+        );
+    })
+    .clear(rgb(14, 20, 42))
+}

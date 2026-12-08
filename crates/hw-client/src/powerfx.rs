@@ -793,6 +793,597 @@ impl Bubbles {
     }
 }
 
+/// Cap on simultaneously active [`FxLine`]s managed by [`PowerVfx`] (well
+/// within Engine's `MAX_FX_LINE_SEGMENTS = 8192`).
+pub const MAX_POWER_LINES: usize = 64;
+/// Cap on simultaneously active [`FxVolume`]s managed by [`PowerVfx`] (well
+/// below Engine's `MAX_FX_VOLUMES = 256`).
+pub const MAX_POWER_VOLUMES: usize = 128;
+/// Cap on simultaneously active [`BodyFx`] overlays managed by [`PowerVfx`]
+/// (below Engine's `MAX_BODY_FX = 64`).
+pub const MAX_POWER_BODIES: usize = 48;
+
+struct TimedLine {
+    id: FxLineId,
+    age: f32,
+    life: f32,
+    opacity: f32,
+}
+
+struct TimedVolume {
+    id: FxVolumeId,
+    age: f32,
+    life: f32,
+    start_radius: f32,
+    end_radius: f32,
+    opacity: f32,
+    rise: f32,
+}
+
+struct TimedBody {
+    id: BodyFxId,
+    entity: EntityId,
+    look: BodyLook,
+    age: f32,
+    life: f32,
+    peak_amount: f32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum StatusOverlay {
+    Frost,
+    Charmed,
+    Shield,
+    Rallied,
+}
+
+/// Orthonormal basis `(right, up)` perpendicular to `dir`.
+fn perp_basis(dir: Vec3) -> (Vec3, Vec3) {
+    let ref_up = if dir.y.abs() < 0.92 { Vec3::Y } else { Vec3::X };
+    let right = dir.cross(ref_up).normalize_or(Vec3::X);
+    let up = right.cross(dir).normalize_or(Vec3::Y);
+    (right, up)
+}
+
+/// A deterministic jagged lightning polyline from `a` to `b`.
+pub fn lightning_points(a: Vec3, b: Vec3, seed: u32) -> Vec<Vec3> {
+    let delta = b - a;
+    let len = delta.length();
+    if len < 0.05 {
+        return vec![a, b];
+    }
+    let dir = delta / len;
+    let (right, up) = perp_basis(dir);
+    let segs = 8usize;
+    let amp = (len * 0.085).clamp(0.08, 1.1);
+    let mut pts = Vec::with_capacity(segs + 1);
+    for i in 0..=segs {
+        let t = i as f32 / segs as f32;
+        let mut p = a.lerp(b, t);
+        if i > 0 && i < segs {
+            // Taper displacement to zero at both endpoints.
+            let env = (t * std::f32::consts::PI).sin();
+            let k = seed.wrapping_mul(31).wrapping_add(i as u32 * 17);
+            p += right * (wobble(k) * amp * env) + up * (wobble(k + 7) * amp * env);
+        }
+        pts.push(p);
+    }
+    pts
+}
+
+/// A deterministic helical polyline winding from `a` to `b` (for hypno rays).
+pub fn helix_points(a: Vec3, b: Vec3, radius: f32, turns: f32, phase: f32) -> Vec<Vec3> {
+    let delta = b - a;
+    let len = delta.length();
+    if len < 0.05 {
+        return vec![a, b];
+    }
+    let dir = delta / len;
+    let (right, up) = perp_basis(dir);
+    let steps = 18usize;
+    let mut pts = Vec::with_capacity(steps + 1);
+    for i in 0..=steps {
+        let t = i as f32 / steps as f32;
+        let env = (t * std::f32::consts::PI).sin().max(0.0).sqrt();
+        let ang = phase + t * turns * std::f32::consts::TAU;
+        let r = radius * env;
+        pts.push(a.lerp(b, t) + (right * ang.cos() + up * ang.sin()) * r);
+    }
+    pts
+}
+
+/// A horizontal closed circle of `sides` points around `center` (for sigils).
+pub fn ring_points(center: Vec3, radius: f32, sides: usize) -> Vec<Vec3> {
+    let n = sides.max(6);
+    let r = radius.max(0.05);
+    (0..n)
+        .map(|i| {
+            let a = std::f32::consts::TAU * i as f32 / n as f32;
+            center + Vec3::new(a.cos() * r, 0.0, a.sin() * r)
+        })
+        .collect()
+}
+
+/// Lifetime-managed Engine [`FxLine`], [`FxVolume`], and [`BodyFx`] effects
+/// for superhero powers, capped well below Engine's resource limits.
+#[derive(Default)]
+pub struct PowerVfx {
+    lines: Vec<TimedLine>,
+    volumes: Vec<TimedVolume>,
+    timed_bodies: Vec<TimedBody>,
+    status_bodies: BTreeMap<(EntityId, StatusOverlay), BodyFxId>,
+    seed: u32,
+}
+
+impl PowerVfx {
+    fn next_seed(&mut self) -> u32 {
+        self.seed = self.seed.wrapping_add(1).max(1);
+        self.seed
+    }
+
+    pub fn active_lines(&self) -> usize {
+        self.lines.len()
+    }
+
+    pub fn active_volumes(&self) -> usize {
+        self.volumes.len()
+    }
+
+    pub fn active_bodies(&self) -> usize {
+        self.timed_bodies.len() + self.status_bodies.len()
+    }
+
+    /// Spawns a fading [`FxLine`] for `life` seconds, evicting the oldest if at cap.
+    pub fn spawn_line(&mut self, world: &mut World, line: FxLine, life: f32) {
+        if line.points.len() < 2 || life <= 0.0 {
+            return;
+        }
+        while self.lines.len() >= MAX_POWER_LINES {
+            let old = self.lines.remove(0);
+            world.fx_lines_mut().remove(old.id);
+        }
+        let opacity = line.opacity;
+        if let Ok(id) = world.fx_lines_mut().spawn(line) {
+            self.lines.push(TimedLine {
+                id,
+                age: 0.0,
+                life,
+                opacity,
+            });
+        }
+    }
+
+    /// A crisp glowing energy beam: thin white-hot core inside a wider coloured sheath.
+    pub fn energy_beam(
+        &mut self,
+        world: &mut World,
+        a: Vec3,
+        b: Vec3,
+        colours: (Color, Color),
+        width: f32,
+        life: f32,
+    ) {
+        if a.distance_squared(b) < 0.0025 {
+            return;
+        }
+        let (core, edge) = colours;
+        let w = width.clamp(0.01, 2.5);
+        self.spawn_line(
+            world,
+            FxLine::open(vec![a, b], edge)
+                .width(w)
+                .glow(2.6)
+                .opacity(0.65),
+            life,
+        );
+        self.spawn_line(
+            world,
+            FxLine::open(vec![a, b], core)
+                .width((w * 0.45).max(0.006))
+                .glow(5.2)
+                .opacity(1.0),
+            life * 0.85,
+        );
+    }
+
+    /// A jagged two-branch lightning bolt between `a` and `b`.
+    pub fn lightning_beam(
+        &mut self,
+        world: &mut World,
+        a: Vec3,
+        b: Vec3,
+        core: Color,
+        edge: Color,
+        seed: u32,
+    ) {
+        if a.distance_squared(b) < 0.0025 {
+            return;
+        }
+        let main_pts = lightning_points(a, b, seed);
+        let fork_pts = lightning_points(a, b, seed.wrapping_add(137));
+        self.spawn_line(
+            world,
+            FxLine::open(fork_pts, edge)
+                .width(0.032)
+                .glow(3.4)
+                .opacity(0.75),
+            0.28,
+        );
+        self.spawn_line(
+            world,
+            FxLine::open(main_pts, core)
+                .width(0.055)
+                .glow(6.0)
+                .opacity(1.0),
+            0.24,
+        );
+    }
+
+    /// Twin intertwining helixes for psychic / hypno rays.
+    pub fn hypno_beam(&mut self, world: &mut World, a: Vec3, b: Vec3, core: Color, edge: Color) {
+        if a.distance_squared(b) < 0.0025 {
+            return;
+        }
+        let h1 = helix_points(a, b, 0.22, 3.0, 0.0);
+        let h2 = helix_points(a, b, 0.22, 3.0, std::f32::consts::PI);
+        self.spawn_line(
+            world,
+            FxLine::open(h1, core).width(0.035).glow(4.4).opacity(0.95),
+            0.45,
+        );
+        self.spawn_line(
+            world,
+            FxLine::open(h2, edge).width(0.03).glow(3.6).opacity(0.85),
+            0.45,
+        );
+    }
+
+    /// A closed glowing ring sigil on a horizontal plane (holds, meteor targets).
+    pub fn sigil_ring(
+        &mut self,
+        world: &mut World,
+        center: Vec3,
+        radius: f32,
+        color: Color,
+        width: f32,
+        life: f32,
+    ) {
+        let pts = ring_points(center, radius, 24);
+        self.spawn_line(
+            world,
+            FxLine::closed(pts, color)
+                .width(width.clamp(0.01, 0.5))
+                .glow(4.2)
+                .opacity(0.9),
+            life,
+        );
+    }
+
+    /// Spawns a fading/expanding [`FxVolume`], evicting the oldest if at cap.
+    pub fn spawn_volume(
+        &mut self,
+        world: &mut World,
+        mut vol: FxVolume,
+        life: f32,
+        end_radius: f32,
+        rise: f32,
+    ) {
+        if life <= 0.0 || vol.radius <= 0.01 {
+            return;
+        }
+        while self.volumes.len() >= MAX_POWER_VOLUMES {
+            let old = self.volumes.remove(0);
+            world.fx_volumes_mut().remove(old.id);
+        }
+        vol.seed = self.next_seed();
+        let start_radius = vol.radius;
+        let opacity = vol.opacity;
+        if let Ok(id) = world.fx_volumes_mut().spawn(vol) {
+            self.volumes.push(TimedVolume {
+                id,
+                age: 0.0,
+                life,
+                start_radius,
+                end_radius: end_radius.max(0.02),
+                opacity,
+                rise,
+            });
+        }
+    }
+
+    /// Rolling volumetric flame paired with a subtle heat shimmer lens.
+    pub fn fire_burst(&mut self, world: &mut World, at: Vec3, radius: f32, life: f32) {
+        self.spawn_volume(
+            world,
+            FxVolume::fire(at, radius).heat(4.2).opacity(0.95),
+            life,
+            radius * 1.45,
+            0.8,
+        );
+        self.spawn_volume(
+            world,
+            FxVolume::shimmer(at, radius * 1.35, 0.85).opacity(0.8),
+            life * 1.15,
+            radius * 1.8,
+            0.9,
+        );
+    }
+
+    /// Sinking volumetric frost vapour.
+    pub fn frost_burst(&mut self, world: &mut World, at: Vec3, radius: f32, life: f32) {
+        self.spawn_volume(
+            world,
+            FxVolume::frost(at, radius).opacity(0.85),
+            life,
+            radius * 1.35,
+            -0.25,
+        );
+    }
+
+    /// Rising volumetric smoke/dust cloud for craters, bombs and meteors.
+    pub fn smoke_plume(
+        &mut self,
+        world: &mut World,
+        at: Vec3,
+        radius: f32,
+        color: Color,
+        life: f32,
+    ) {
+        self.spawn_volume(
+            world,
+            FxVolume::smoke(at, radius, color)
+                .density(0.75)
+                .opacity(0.85),
+            life,
+            radius * 1.6,
+            1.1,
+        );
+    }
+
+    /// Coiling dark mist with glowing filaments for necrotic effects.
+    pub fn necrotic_mist(
+        &mut self,
+        world: &mut World,
+        at: Vec3,
+        radius: f32,
+        color: Color,
+        life: f32,
+    ) {
+        self.spawn_volume(
+            world,
+            FxVolume::mist(at, radius, color).opacity(0.9),
+            life,
+            radius * 1.4,
+            0.3,
+        );
+    }
+
+    /// Volumetric flash of light at an impact point.
+    pub fn glow_flash(
+        &mut self,
+        world: &mut World,
+        at: Vec3,
+        radius: f32,
+        color: Color,
+        life: f32,
+    ) {
+        self.spawn_volume(
+            world,
+            FxVolume::glow(at, radius, color).heat(3.2).opacity(0.9),
+            life,
+            radius * 1.3,
+            0.2,
+        );
+    }
+
+    fn make_body_room(&mut self, world: &mut World) {
+        while self.active_bodies() >= MAX_POWER_BODIES {
+            if !self.timed_bodies.is_empty() {
+                let old = self.timed_bodies.remove(0);
+                world.body_fx_mut().remove(old.id);
+            } else if let Some((&k, &id)) = self.status_bodies.iter().next() {
+                self.status_bodies.remove(&k);
+                world.body_fx_mut().remove(id);
+            } else {
+                break;
+            }
+        }
+    }
+
+    /// Applies (or refreshes) a timed [`BodyFx`] overlay that fades out over `life` seconds.
+    pub fn pulse_body(&mut self, world: &mut World, mut fx: BodyFx, life: f32) {
+        if life <= 0.0 {
+            return;
+        }
+        if let Some(existing) = self
+            .timed_bodies
+            .iter_mut()
+            .find(|b| b.entity == fx.entity && b.look == fx.look)
+        {
+            existing.age = 0.0;
+            existing.life = existing.life.max(life);
+            existing.peak_amount = existing.peak_amount.max(fx.amount);
+            if let Some(slot) = world.body_fx_mut().get_mut(existing.id) {
+                slot.amount = existing.peak_amount;
+                slot.color = fx.color;
+                slot.glow = fx.glow;
+            }
+            return;
+        }
+        self.make_body_room(world);
+        fx.seed = self.next_seed();
+        let peak_amount = fx.amount;
+        let entity = fx.entity;
+        let look = fx.look;
+        if let Ok(id) = world.body_fx_mut().spawn(fx) {
+            self.timed_bodies.push(TimedBody {
+                id,
+                entity,
+                look,
+                age: 0.0,
+                life,
+                peak_amount,
+            });
+        }
+    }
+
+    /// Synchronises persistent status [`BodyFx`] overlays (frost, charm veins,
+    /// shield/rally rim glow) with the current fighters and animated entities.
+    pub fn sync_statuses(
+        &mut self,
+        world: &mut World,
+        all: &[hw_net::EntityState],
+        ents: &BTreeMap<hw_core::NetId, (EntityId, bool)>,
+    ) {
+        use hw_net::{
+            EFFECT_CHARMED, EFFECT_CHILLED, EFFECT_FROZEN, EFFECT_RALLIED, EFFECT_SHIELD,
+        };
+        let mut wanted: BTreeMap<(EntityId, StatusOverlay), BodyFx> = BTreeMap::new();
+        for s in all {
+            let Some(c) = s.combat else { continue };
+            let Some(&(ent, true)) = ents.get(&s.id) else {
+                continue;
+            };
+            if c.effects & (EFFECT_FROZEN | EFFECT_CHILLED) != 0 {
+                let amount = if c.effects & EFFECT_FROZEN != 0 {
+                    0.9
+                } else {
+                    0.45
+                };
+                wanted.insert(
+                    (ent, StatusOverlay::Frost),
+                    BodyFx::frost(ent).amount(amount),
+                );
+            }
+            if c.effects & EFFECT_CHARMED != 0 {
+                wanted.insert(
+                    (ent, StatusOverlay::Charmed),
+                    BodyFx::veins(ent, rgb(255, 115, 225)).amount(0.75),
+                );
+            }
+            if c.effects & EFFECT_SHIELD != 0 {
+                wanted.insert(
+                    (ent, StatusOverlay::Shield),
+                    BodyFx::glow(ent, rgb(130, 225, 255))
+                        .amount(0.55)
+                        .with_glow(1.6),
+                );
+            } else if c.effects & EFFECT_RALLIED != 0 {
+                wanted.insert(
+                    (ent, StatusOverlay::Rallied),
+                    BodyFx::glow(ent, rgb(255, 195, 110))
+                        .amount(0.45)
+                        .with_glow(1.3),
+                );
+            }
+        }
+        // Remove overlays whose status cleared or whose entity despawned.
+        let stale: Vec<(EntityId, StatusOverlay)> = self
+            .status_bodies
+            .keys()
+            .filter(|k| !wanted.contains_key(k))
+            .copied()
+            .collect();
+        for k in stale {
+            if let Some(id) = self.status_bodies.remove(&k) {
+                world.body_fx_mut().remove(id);
+            }
+        }
+        // Spawn or update wanted overlays.
+        for (k, mut fx) in wanted {
+            if let Some(&id) = self.status_bodies.get(&k) {
+                if let Some(slot) = world.body_fx_mut().get_mut(id) {
+                    slot.amount = fx.amount;
+                    slot.color = fx.color;
+                    slot.glow = fx.glow;
+                }
+            } else {
+                self.make_body_room(world);
+                fx.seed = self.next_seed();
+                if let Ok(id) = world.body_fx_mut().spawn(fx) {
+                    self.status_bodies.insert(k, id);
+                }
+            }
+        }
+        // Also prune timed overlays whose entity is no longer present.
+        let live: std::collections::BTreeSet<EntityId> = ents
+            .values()
+            .filter(|(_, anim)| *anim)
+            .map(|(e, _)| *e)
+            .collect();
+        self.timed_bodies.retain(|b| {
+            if live.contains(&b.entity) {
+                true
+            } else {
+                world.body_fx_mut().remove(b.id);
+                false
+            }
+        });
+    }
+
+    /// Advances all timed lines, volumes and body overlays, removing expired ones.
+    pub fn update(&mut self, world: &mut World, dt: f32) {
+        let dt = dt.max(0.0);
+        self.lines.retain_mut(|l| {
+            l.age += dt;
+            if l.age >= l.life {
+                world.fx_lines_mut().remove(l.id);
+                return false;
+            }
+            let u = (l.age / l.life).clamp(0.0, 1.0);
+            let fade = (1.0 - u) * (1.0 - u);
+            if let Some(slot) = world.fx_lines_mut().get_mut(l.id) {
+                slot.opacity = (l.opacity * fade).clamp(0.0, 1.0);
+            }
+            true
+        });
+        self.volumes.retain_mut(|v| {
+            v.age += dt;
+            if v.age >= v.life {
+                world.fx_volumes_mut().remove(v.id);
+                return false;
+            }
+            let u = (v.age / v.life).clamp(0.0, 1.0);
+            let fade = (1.0 - u * u).clamp(0.0, 1.0);
+            if let Some(slot) = world.fx_volumes_mut().get_mut(v.id) {
+                slot.radius = v.start_radius + (v.end_radius - v.start_radius) * u;
+                slot.center.y += v.rise * dt;
+                slot.opacity = (v.opacity * fade).clamp(0.0, 1.0);
+            }
+            true
+        });
+        self.timed_bodies.retain_mut(|b| {
+            b.age += dt;
+            if b.age >= b.life {
+                world.body_fx_mut().remove(b.id);
+                return false;
+            }
+            let u = (b.age / b.life).clamp(0.0, 1.0);
+            let fade = (1.0 - u).clamp(0.0, 1.0);
+            if let Some(slot) = world.body_fx_mut().get_mut(b.id) {
+                slot.amount = (b.peak_amount * fade).clamp(0.0, 1.0);
+            }
+            true
+        });
+    }
+
+    /// Removes every tracked line, volume and body overlay from `world`.
+    pub fn clear(&mut self, world: &mut World) {
+        for l in self.lines.drain(..) {
+            world.fx_lines_mut().remove(l.id);
+        }
+        for v in self.volumes.drain(..) {
+            world.fx_volumes_mut().remove(v.id);
+        }
+        for b in self.timed_bodies.drain(..) {
+            world.body_fx_mut().remove(b.id);
+        }
+        for (_, id) in std::mem::take(&mut self.status_bodies) {
+            world.body_fx_mut().remove(id);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -806,5 +1397,66 @@ mod tests {
         field_material().check().expect("force field");
         plasma_material().check().expect("tesla plasma");
         arc_material().check().expect("tesla arc");
+    }
+
+    #[test]
+    fn power_vfx_geometry_builders_are_deterministic_and_bounded() {
+        let a = Vec3::new(0.0, 1.2, 0.0);
+        let b = Vec3::new(10.0, 1.5, 0.0);
+        let bolt1 = lightning_points(a, b, 42);
+        let bolt2 = lightning_points(a, b, 42);
+        assert_eq!(bolt1, bolt2, "same seed produces identical lightning bolt");
+        assert_eq!(bolt1.first().copied(), Some(a));
+        assert_eq!(bolt1.last().copied(), Some(b));
+        assert!(bolt1.len() >= 5);
+
+        let helix = helix_points(a, b, 0.25, 3.0, 0.0);
+        assert_eq!(helix.first().copied(), Some(a));
+        assert_eq!(helix.last().copied(), Some(b));
+        assert!(helix.iter().all(|p| p.is_finite()));
+
+        let ring = ring_points(Vec3::new(3.0, 0.2, 4.0), 2.0, 16);
+        assert_eq!(ring.len(), 16);
+        for p in &ring {
+            assert!(((p.x - 3.0).hypot(p.z - 4.0) - 2.0).abs() < 1e-4);
+        }
+    }
+
+    #[test]
+    fn power_vfx_enforces_caps_and_cleans_up_on_expiry() {
+        let mut world = World::new();
+        let mut vfx = PowerVfx::default();
+
+        // Exceed line and volume caps: oldest are evicted so Engine limits are never hit.
+        for i in 0..(MAX_POWER_LINES + 10) {
+            vfx.energy_beam(
+                &mut world,
+                Vec3::new(0.0, 1.0, i as f32),
+                Vec3::new(5.0, 1.0, i as f32),
+                (rgb(120, 220, 255), rgb(40, 120, 255)),
+                0.1,
+                0.4,
+            );
+        }
+        assert!(vfx.active_lines() <= MAX_POWER_LINES);
+
+        for i in 0..(MAX_POWER_VOLUMES + 10) {
+            vfx.fire_burst(&mut world, Vec3::new(i as f32, 1.0, 0.0), 0.6, 0.5);
+        }
+        assert!(vfx.active_volumes() <= MAX_POWER_VOLUMES);
+
+        // Stepping past their lifetimes clears every line and volume cleanly.
+        vfx.update(&mut world, 1.5);
+        assert_eq!(vfx.active_lines(), 0);
+        assert_eq!(vfx.active_volumes(), 0);
+
+        // Clear removes everything immediately.
+        vfx.sigil_ring(&mut world, Vec3::ZERO, 2.0, rgb(255, 120, 40), 0.05, 5.0);
+        vfx.frost_burst(&mut world, Vec3::Y, 1.0, 5.0);
+        assert!(vfx.active_lines() > 0 && vfx.active_volumes() > 0);
+        vfx.clear(&mut world);
+        assert_eq!(vfx.active_lines(), 0);
+        assert_eq!(vfx.active_volumes(), 0);
+        assert_eq!(vfx.active_bodies(), 0);
     }
 }

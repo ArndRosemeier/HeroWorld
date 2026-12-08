@@ -66,7 +66,7 @@ const LATE: f64 = 0.6;
 /// A struck fighter rocks back this far (m) and leans this much (degrees)
 /// from a heavy blow (lighter ones less), over this many seconds.
 const RECOIL_DISTANCE: f32 = 0.32;
-const RECOIL_LEAN: f32 = 14.0;
+const RECOIL_LEAN: f32 = 7.0;
 const RECOIL_SECONDS: f32 = 0.32;
 /// The force field's size round a shielded person (m; a little taller).
 const SHIELD_RADIUS: f32 = 1.05;
@@ -364,8 +364,10 @@ pub struct FightView {
     hurt: f32,
     /// Characters frozen for a moment by a heavy blow.
     hitstop: BTreeMap<NetId, f32>,
-    /// A clip shown instead of walking for a while: (clip, seconds left, once).
-    actions: BTreeMap<NetId, (&'static str, f32)>,
+    /// A clip shown instead of walking for a while: (clip, seconds left, seq).
+    actions: BTreeMap<NetId, (&'static str, f32, u64)>,
+    /// Monotonic counter for action triggers so repeated casts fire upper layers once each.
+    action_seq: u64,
     /// Status last seen per fighter.
     statuses: BTreeMap<NetId, Status>,
     /// Energy-cuff rings on the ground under defeated villains.
@@ -425,6 +427,10 @@ pub struct FightView {
     /// Our hero stepped through a portal: how far to turn the camera
     /// (degrees), taken by the camera.
     pub gate_turn: Option<f32>,
+    /// Engine FxLine, FxVolume and BodyFx power effects.
+    vfx: crate::powerfx::PowerVfx,
+    /// Shockwave, nova, meteor, bomb and landing impulses that startle ambient wildlife.
+    pub startles: Vec<(Vec3, f32)>,
 }
 
 impl Default for FightView {
@@ -462,6 +468,7 @@ impl FightView {
             hurt: 0.0,
             hitstop: BTreeMap::new(),
             actions: BTreeMap::new(),
+            action_seq: 0,
             statuses: BTreeMap::new(),
             cuffs: BTreeMap::new(),
             marker: None,
@@ -487,6 +494,8 @@ impl FightView {
             recoils: BTreeMap::new(),
             gates: crate::gateview::Gates::new(),
             gate_turn: None,
+            vfx: crate::powerfx::PowerVfx::default(),
+            startles: Vec::new(),
         }
     }
 
@@ -718,6 +727,17 @@ impl FightView {
         self.actions.get(&id).map(|a| a.0)
     }
 
+    /// The active combat/cast clip and its monotonic trigger sequence.
+    pub fn action_seq(&self, id: NetId) -> Option<(&'static str, u64)> {
+        self.actions.get(&id).map(|a| (a.0, a.2))
+    }
+
+    /// Removes every active power line, volume and body overlay (on city swap).
+    pub fn clear_vfx(&mut self, world: &mut World) {
+        self.vfx.clear(world);
+        self.startles.clear();
+    }
+
     /// Is `id` frozen by a heavy blow right now?
     pub fn frozen(&self, id: NetId) -> bool {
         self.hitstop.contains_key(&id)
@@ -774,6 +794,7 @@ impl FightView {
             let mine = me == Some(e.from);
             let on_me = me == Some(e.to);
             let from_ent = ents.get(&e.from).map(|x| x.0);
+            let to_anim = ents.get(&e.to).and_then(|&(ent, anim)| anim.then_some(ent));
             let origin = self
                 .muzzles
                 .get(&e.from)
@@ -784,7 +805,9 @@ impl FightView {
                         .find(|s| s.id == e.from)
                         .map_or(at, |s| pos(s) + Vec3::Y * 1.3)
                 });
-            // Whoever takes a blow and stays up rocks back from it.
+            // Whoever takes a blow and stays up rocks back from it, and
+            // animated characters layer an additive hit flinch on top of
+            // whatever stance or walk they are in.
             let struck = matches!(
                 e.kind,
                 FxKind::Strike
@@ -804,13 +827,30 @@ impl FightView {
                     | FxKind::Bomb
                     | FxKind::Landing
             );
-            if struck && e.amount > 0 && e.from != e.to && !e.knock && !e.defeat {
+            let flinched = if struck && e.amount > 0 && e.from != e.to && !e.knock && !e.defeat {
                 let d = at - origin;
                 let away = Vec3::new(d.x, 0.0, d.z).normalize_or_zero();
                 let heavy = e.amount >= HEAVY_BLOW;
                 self.recoils
                     .insert(e.to, (away * if heavy { 1.0 } else { 0.6 }, 0.0));
-            }
+                if let Some(ent) = to_anim {
+                    let _ = world.play_layer(
+                        ent,
+                        "hit",
+                        "hit to chest",
+                        LayerPlay::once()
+                            .additive()
+                            .weight(0.65)
+                            .fade_in(0.05)
+                            .fade_out(0.18),
+                    );
+                    true
+                } else {
+                    false
+                }
+            } else {
+                false
+            };
             match e.kind {
                 FxKind::Strike => {
                     let clip = if self.cross {
@@ -828,7 +868,14 @@ impl FightView {
                         fx_colours(e).0,
                     );
                     self.play(world, |s| &s.punch, at, 1.0, 1.0);
-                    self.blow(e, at, mine, on_me, egui::Color32::from_rgb(255, 240, 140));
+                    self.blow(
+                        e,
+                        at,
+                        mine,
+                        on_me,
+                        egui::Color32::from_rgb(255, 240, 140),
+                        flinched,
+                    );
                     if mine {
                         self.recharging(PowerId(e.theme));
                     }
@@ -844,15 +891,32 @@ impl FightView {
                         Element::Fire => {
                             sparks(world, at, Vec3::Y, n, core);
                             glow_at(world, at, edge, 0.8);
+                            self.vfx.fire_burst(world, at, 0.5, 0.55);
+                            if let Some(ent) = to_anim {
+                                self.vfx
+                                    .pulse_body(world, BodyFx::char(ent).amount(0.75), 1.4);
+                            }
                         }
                         Element::Frost => {
                             sparks(world, at, Vec3::Y, 10, core);
                             rings(world, at, core, 0.5);
+                            self.vfx.frost_burst(world, at, 0.55, 0.65);
                         }
-                        Element::Energy => impact(world, at, core, 0.7),
+                        Element::Energy => {
+                            impact(world, at, core, 0.7);
+                            self.vfx.glow_flash(world, at, 0.45, core, 0.3);
+                        }
                         Element::Necrotic => {
                             let back = (origin - at).normalize_or_zero();
                             sparks(world, at, back, n, core);
+                            self.vfx.necrotic_mist(world, at, 0.65, core, 0.7);
+                            if let Some(ent) = to_anim {
+                                self.vfx.pulse_body(
+                                    world,
+                                    BodyFx::veins(ent, core).amount(0.8),
+                                    1.6,
+                                );
+                            }
                             if mine && e.amount > 0 {
                                 self.float(
                                     origin + Vec3::Y * 0.6,
@@ -863,7 +927,14 @@ impl FightView {
                             }
                         }
                         Element::Lightning => {
-                            beam(world, origin, at, core, edge);
+                            self.vfx.lightning_beam(
+                                world,
+                                origin,
+                                at,
+                                core,
+                                edge,
+                                (e.tick as u32) ^ e.to.0,
+                            );
                             impact(world, at, core, 0.6);
                             if e.amount > 0 {
                                 self.float(
@@ -890,6 +961,11 @@ impl FightView {
                     };
                     let (core, _) = element_colours(el);
                     sparks(world, at, Vec3::Y, 6, core);
+                    self.vfx.fire_burst(world, at, 0.42, 0.45);
+                    if let Some(ent) = to_anim {
+                        self.vfx
+                            .pulse_body(world, BodyFx::char(ent).amount(0.85), 1.5);
+                    }
                     if e.amount > 0 && (mine || on_me) {
                         self.float(
                             at + Vec3::Y * 0.3,
@@ -906,6 +982,13 @@ impl FightView {
                     let on = !toggle || e.knock;
                     if on {
                         shell(world, at, core, 40);
+                        if let Some(ent) = to_anim {
+                            self.vfx.pulse_body(
+                                world,
+                                BodyFx::glow(ent, core).amount(0.65).with_glow(1.8),
+                                1.2,
+                            );
+                        }
                     }
                     if e.from == e.to && on {
                         self.act(e.from, "spell cast", 0.55);
@@ -922,12 +1005,24 @@ impl FightView {
                 FxKind::Bolt => {
                     let (core, edge) = fx_colours(e);
                     self.act(e.from, "spell cast", 0.55);
-                    beam(world, origin, at, core, edge);
+                    if Element::from_code(e.element) == Element::Lightning {
+                        self.vfx.lightning_beam(
+                            world,
+                            origin,
+                            at,
+                            core,
+                            edge,
+                            (e.tick as u32) ^ e.to.0,
+                        );
+                    } else {
+                        self.vfx
+                            .energy_beam(world, origin, at, (core, edge), 0.09, 0.28);
+                    }
                     impact(world, at, core, 1.2);
                     scorch(world, at, all, e.to);
                     let pitch = if alt_look(e) { 0.8 } else { 1.0 };
                     self.play(world, |s| &s.bolt, origin, 1.0, pitch);
-                    self.blow(e, at, mine, on_me, fx_ui_colour(e));
+                    self.blow(e, at, mine, on_me, fx_ui_colour(e), flinched);
                     if mine {
                         self.recharging(PowerId(e.theme));
                     }
@@ -935,11 +1030,13 @@ impl FightView {
                 FxKind::Hold => {
                     let (core, edge) = fx_colours(e);
                     self.act(e.from, "spell cast", 0.55);
-                    beam(world, origin, at, core, edge);
+                    self.vfx
+                        .energy_beam(world, origin, at, (core, edge), 0.08, 0.3);
+                    self.vfx.sigil_ring(world, at, 0.95, core, 0.04, 0.7);
                     rings(world, at, core, 1.0);
                     self.play(world, |s| &s.bind, at, 0.9, 1.0);
                     let ui = fx_ui_colour(e);
-                    self.blow(e, at, mine, on_me, ui);
+                    self.blow(e, at, mine, on_me, ui, flinched);
                     self.float(at + Vec3::Y * 0.9, "Held!".into(), ui, false);
                     if mine {
                         self.recharging(PowerId(e.theme));
@@ -964,7 +1061,17 @@ impl FightView {
                     if e.from == e.to {
                         // The ring itself.
                         let feet = all.iter().find(|x| x.id == e.from).map_or(at, pos);
-                        shockwave(world, feet, core, edge, fx_def(e).fields.radius as f32);
+                        let rad = fx_def(e).fields.radius as f32;
+                        shockwave(world, feet, core, edge, rad);
+                        self.vfx.sigil_ring(
+                            world,
+                            feet + Vec3::Y * 0.2,
+                            rad * 0.75,
+                            core,
+                            0.08,
+                            0.45,
+                        );
+                        self.startles.push((feet, (rad * 2.5).max(18.0)));
                         self.act(e.from, "spell cast", 0.6);
                         self.play(
                             world,
@@ -979,7 +1086,7 @@ impl FightView {
                         }
                     } else {
                         impact(world, at, core, 0.8);
-                        self.blow(e, at, mine, on_me, fx_ui_colour(e));
+                        self.blow(e, at, mine, on_me, fx_ui_colour(e), flinched);
                     }
                 }
                 FxKind::Launch => {
@@ -997,6 +1104,14 @@ impl FightView {
                     let fall = e.amount as f32 / 10.0;
                     let force = hw_sim::combat::landing_force(fall);
                     landing_crater(world, at, force);
+                    self.vfx.smoke_plume(
+                        world,
+                        at + Vec3::Y * 0.35,
+                        0.8 + 0.9 * force,
+                        rgb(165, 155, 140),
+                        0.9,
+                    );
+                    self.startles.push((at, 14.0 + 18.0 * force));
                     self.act(e.from, "jump land", 1.0);
                     self.play(world, |s| &s.boom, at, 0.5 + 0.5 * force, 1.4 - 0.4 * force);
                     if mine {
@@ -1006,7 +1121,14 @@ impl FightView {
                 FxKind::Landing => {
                     // A villain caught in the stomp.
                     impact(world, at, rgb(210, 190, 150), 0.7);
-                    self.blow(e, at, mine, on_me, egui::Color32::from_rgb(255, 220, 140));
+                    self.blow(
+                        e,
+                        at,
+                        mine,
+                        on_me,
+                        egui::Color32::from_rgb(255, 220, 140),
+                        flinched,
+                    );
                 }
                 FxKind::Lift => {
                     let (core, _) = fx_colours(e);
@@ -1029,13 +1151,17 @@ impl FightView {
                     impact(world, at, core, 1.4);
                     sparks(world, at, Vec3::Y, 30, rgb(255, 220, 160));
                     self.play(world, |s| &s.punch, at, 1.0, 0.7);
-                    self.blow(e, at, mine, on_me, fx_ui_colour(e));
+                    self.blow(e, at, mine, on_me, fx_ui_colour(e), flinched);
                 }
                 FxKind::Mend => {
                     let (core, edge) = fx_colours(e);
                     let feet = all.iter().find(|x| x.id == e.to).map_or(at, pos);
                     rise(world, feet + Vec3::Y * 0.9, core);
                     glow_at(world, at, edge, 0.6);
+                    if let Some(ent) = to_anim {
+                        self.vfx
+                            .pulse_body(world, BodyFx::holy(ent).color(core).amount(0.85), 1.2);
+                    }
                     if e.from == e.to {
                         self.act(e.from, "spell cast", 0.6);
                         self.play(world, |s| &s.chime, at, 1.0, 0.85);
@@ -1043,7 +1169,8 @@ impl FightView {
                             self.recharging(PowerId(e.theme));
                         }
                     } else {
-                        beam(world, origin, at, core, edge);
+                        self.vfx
+                            .energy_beam(world, origin, at, (core, edge), 0.07, 0.35);
                     }
                     if (on_me || mine) && e.amount > 0 {
                         self.float(
@@ -1058,12 +1185,11 @@ impl FightView {
                     let (core, edge) = fx_colours(e);
                     if e.from == e.to {
                         // The beam itself, out to where it stopped: a thick
-                        // core inside a wider sheath, and a flash at the end.
+                        // core inside a wider sheath, and a volumetric flash at the end.
                         self.act(e.from, "spell cast", 0.7);
-                        beam(world, origin, at, core, edge);
-                        let side = (at - origin).normalize_or_zero().cross(Vec3::Y) * 0.12;
-                        beam(world, origin + side, at + side, edge, core);
-                        beam(world, origin - side, at - side, edge, core);
+                        self.vfx
+                            .energy_beam(world, origin, at, (core, edge), 0.22, 0.4);
+                        self.vfx.glow_flash(world, at, 0.75, core, 0.35);
                         impact(world, at, core, 1.0);
                         let pitch = if alt_look(e) { 0.6 } else { 0.75 };
                         self.play(world, |s| &s.bolt, origin, 1.0, pitch);
@@ -1074,7 +1200,7 @@ impl FightView {
                     } else {
                         impact(world, at, core, 1.1);
                         scorch(world, at, all, e.to);
-                        self.blow(e, at, mine, on_me, fx_ui_colour(e));
+                        self.blow(e, at, mine, on_me, fx_ui_colour(e), flinched);
                     }
                 }
                 FxKind::MeteorCall => {
@@ -1082,13 +1208,24 @@ impl FightView {
                     let (core, edge) = fx_colours(e);
                     self.act(e.from, "spell cast", 0.6);
                     let r = fx_def(e).fields.radius as f32;
+                    let delay = fx_def(e).fields.delay as f32;
                     let ring = Decal::new(DecalKind::Power, at + Vec3::Y * 0.2, Vec3::Y, r * 2.0)
                         .tint(edge)
                         .emission(3.0)
                         .depth(1.5)
-                        .lifetime(fx_def(e).fields.delay as f32 + 0.2)
+                        .lifetime(delay + 0.2)
                         .fade(0.1, 0.2);
                     let _ = world.spawn_decal(ring);
+                    self.vfx
+                        .sigil_ring(world, at + Vec3::Y * 0.15, r, edge, 0.09, delay + 0.15);
+                    self.vfx.sigil_ring(
+                        world,
+                        at + Vec3::Y * 0.2,
+                        r * 0.58,
+                        core,
+                        0.05,
+                        delay + 0.15,
+                    );
                     rings(world, at + Vec3::Y * 0.4, core, r / 2.0);
                     glow_at(world, at + Vec3::Y * 40.0, core, 1.5);
                     self.play(world, |s| &s.charge, at, 1.0, 0.6);
@@ -1100,21 +1237,21 @@ impl FightView {
                     let (core, edge) = fx_colours(e);
                     if e.from == e.to {
                         // The strike: a column from the sky, a ring over the
-                        // ground and a crater.
+                        // ground, rolling fire and a smoke plume.
                         let top = at + Vec3::Y * 45.0;
-                        beam(world, top, at, core, edge);
-                        for k in 0..4 {
-                            let a = k as f32 * std::f32::consts::FRAC_PI_2;
-                            let off = Vec3::new(a.cos(), 0.0, a.sin()) * 0.35;
-                            beam(world, top + off, at + off, edge, core);
-                        }
+                        self.vfx
+                            .energy_beam(world, top, at, (core, edge), 0.55, 0.5);
+                        self.vfx.fire_burst(world, at + Vec3::Y * 0.8, 2.2, 1.1);
+                        self.vfx
+                            .smoke_plume(world, at + Vec3::Y * 1.4, 2.6, rgb(55, 50, 48), 1.8);
+                        self.startles.push((at, 36.0));
                         shockwave(world, at, core, edge, fx_def(e).fields.radius as f32);
                         impact(world, at + Vec3::Y * 0.5, core, 2.4);
                         self.play(world, |s| &s.boom, at, 1.0, 0.7);
                         self.shake = self.shake.max(if mine { 1.0 } else { 0.5 });
                     } else {
                         impact(world, at, core, 0.9);
-                        self.blow(e, at, mine, on_me, fx_ui_colour(e));
+                        self.blow(e, at, mine, on_me, fx_ui_colour(e), flinched);
                     }
                 }
                 FxKind::Nova => {
@@ -1122,8 +1259,10 @@ impl FightView {
                     if e.from == e.to {
                         let feet = all.iter().find(|x| x.id == e.from).map_or(at, pos);
                         let r = fx_def(e).fields.radius as f32;
-                        // A small sun, then two rings racing out.
+                        // A small sun, rolling fire and shimmer, then two rings racing out.
                         impact(world, feet + Vec3::Y * 1.2, core, 4.0);
+                        self.vfx.fire_burst(world, feet + Vec3::Y * 1.1, 2.0, 0.9);
+                        self.startles.push((feet, (r * 2.8).max(28.0)));
                         level_burst(world, feet);
                         shockwave(world, feet, core, edge, r);
                         shockwave(world, feet, edge, core, r * 0.6);
@@ -1138,7 +1277,7 @@ impl FightView {
                         }
                     } else {
                         impact(world, at, core, 1.0);
-                        self.blow(e, at, mine, on_me, fx_ui_colour(e));
+                        self.blow(e, at, mine, on_me, fx_ui_colour(e), flinched);
                     }
                 }
                 FxKind::Freeze => {
@@ -1154,6 +1293,12 @@ impl FightView {
                             edge,
                             fx_def(e).fields.radius as f32,
                         );
+                        self.vfx.frost_burst(
+                            world,
+                            origin.lerp(at, 0.55),
+                            (origin.distance(at) * 0.22).clamp(0.7, 2.0),
+                            0.9,
+                        );
                         self.play(
                             world,
                             |s| &s.freeze,
@@ -1167,7 +1312,7 @@ impl FightView {
                     } else {
                         crate::powerfx::chill(world, at);
                         let ui = fx_ui_colour(e);
-                        self.blow(e, at, mine, on_me, ui);
+                        self.blow(e, at, mine, on_me, ui, flinched);
                         if e.knock {
                             self.float(at + Vec3::Y * 0.9, "Frozen!".into(), ui, false);
                         }
@@ -1204,7 +1349,14 @@ impl FightView {
                     let gold = alt_look(e);
                     let (core, edge) = fx_colours(e);
                     self.act(e.from, "spell cast", 0.6);
-                    beam(world, origin, at + Vec3::Y * 1.0, core, edge);
+                    self.vfx.energy_beam(
+                        world,
+                        origin,
+                        at + Vec3::Y * 1.0,
+                        (core, edge),
+                        0.08,
+                        0.32,
+                    );
                     // Who goes in is the rescue's (see `Radio::into_bubble`).
                     if let Some(key) = self.bubbles.start(world, at, gold, e.from.0) {
                         self.bubbled.push((key, at, e.defeat));
@@ -1248,7 +1400,7 @@ impl FightView {
                 FxKind::Hypno => {
                     let (core, edge) = fx_colours(e);
                     self.act(e.from, "spell cast", 0.6);
-                    beam(world, origin, at, core, edge);
+                    self.vfx.hypno_beam(world, origin, at, core, edge);
                     crate::powerfx::spiral(world, at + Vec3::Y * 0.9, core, edge, 1.0);
                     self.play(
                         world,
@@ -1329,6 +1481,10 @@ impl FightView {
                     let fire = rgb(255, 140, 50);
                     if e.from == e.to {
                         impact(world, at + Vec3::Y * 0.5, fire, 2.0);
+                        self.vfx.fire_burst(world, at + Vec3::Y * 0.6, 1.4, 0.7);
+                        self.vfx
+                            .smoke_plume(world, at + Vec3::Y * 1.0, 1.8, rgb(50, 46, 44), 1.5);
+                        self.startles.push((at, 24.0));
                         shockwave(
                             world,
                             at,
@@ -1351,14 +1507,29 @@ impl FightView {
                             self.shake = self.shake.max(0.6);
                         }
                     } else {
-                        self.blow(e, at, mine, on_me, egui::Color32::from_rgb(255, 150, 60));
+                        self.blow(
+                            e,
+                            at,
+                            mine,
+                            on_me,
+                            egui::Color32::from_rgb(255, 150, 60),
+                            flinched,
+                        );
                     }
                 }
                 FxKind::Patch => {
                     // The orderly's mending ray: green, and health back.
                     let green = rgb(120, 255, 160);
                     self.act(e.from, "pistol shoot", 0.5);
-                    beam(world, origin, at, green, rgb(220, 255, 230));
+                    self.vfx
+                        .energy_beam(world, origin, at, (green, rgb(220, 255, 230)), 0.06, 0.3);
+                    if let Some(ent) = to_anim {
+                        self.vfx.pulse_body(
+                            world,
+                            BodyFx::holy(ent).color(green).amount(0.75),
+                            1.1,
+                        );
+                    }
                     rings(world, at, green, 0.7);
                     self.play(world, |s| &s.chime, at, 0.7, 1.5);
                     if e.amount > 0 {
@@ -1373,12 +1544,13 @@ impl FightView {
                 FxKind::GateMark => {
                     self.act(e.from, "spell cast", 0.8);
                     self.gates.mark(world, at);
-                    beam(
+                    self.vfx.energy_beam(
                         world,
                         origin,
                         at + Vec3::Y * 0.2,
-                        crate::gateview::teal(),
-                        crate::gateview::violet(),
+                        (crate::gateview::teal(), crate::gateview::violet()),
+                        0.08,
+                        0.4,
                     );
                     self.play(world, |s| &s.chime, at, 1.0, 0.7);
                     self.play(world, |s| &s.teleport, at, 0.6, 0.6);
@@ -1629,7 +1801,14 @@ impl FightView {
                             rgb(255, 200, 150),
                         );
                         self.play(world, |s| &s.punch, at, 0.9, 0.8);
-                        self.blow(e, at, false, on_me, egui::Color32::from_rgb(255, 90, 70));
+                        self.blow(
+                            e,
+                            at,
+                            false,
+                            on_me,
+                            egui::Color32::from_rgb(255, 90, 70),
+                            flinched,
+                        );
                     } else {
                         self.play(world, |s| &s.whoosh, at, 0.4, 1.6);
                     }
@@ -1647,10 +1826,24 @@ impl FightView {
                         // A miss sails past.
                         at + (at - origin).normalize_or_zero() * 6.0 + Vec3::Y * 0.6
                     };
-                    beam(world, origin, to, rgb(170, 255, 110), rgb(60, 200, 40));
+                    self.vfx.energy_beam(
+                        world,
+                        origin,
+                        to,
+                        (rgb(170, 255, 110), rgb(60, 200, 40)),
+                        0.065,
+                        0.25,
+                    );
                     if e.amount > 0 {
                         impact(world, at, rgb(170, 255, 120), 0.7);
-                        self.blow(e, at, false, on_me, egui::Color32::from_rgb(255, 90, 70));
+                        self.blow(
+                            e,
+                            at,
+                            false,
+                            on_me,
+                            egui::Color32::from_rgb(255, 90, 70),
+                            flinched,
+                        );
                     }
                     self.play(world, |s| &s.ray, origin, 0.8, 1.0);
                 }
@@ -1693,7 +1886,14 @@ impl FightView {
                 | FxKind::Smash
                     if e.from != e.to && e.amount > 0 =>
                 {
-                    self.blow(e, at, false, on_me, egui::Color32::from_rgb(255, 90, 70));
+                    self.blow(
+                        e,
+                        at,
+                        false,
+                        on_me,
+                        egui::Color32::from_rgb(255, 90, 70),
+                        flinched,
+                    );
                 }
                 FxKind::LeapWindup => self.act(e.from, "jump start", 0.9),
                 FxKind::ShellWindup
@@ -1718,7 +1918,15 @@ impl FightView {
     }
 
     /// A blow landed: numbers, shake, hit-stop, the hit reaction.
-    fn blow(&mut self, e: &Fx, at: Vec3, mine: bool, on_me: bool, colour: egui::Color32) {
+    fn blow(
+        &mut self,
+        e: &Fx,
+        at: Vec3,
+        mine: bool,
+        on_me: bool,
+        colour: egui::Color32,
+        flinched: bool,
+    ) {
         if e.amount > 0 {
             self.float(
                 at + Vec3::Y * 0.4,
@@ -1746,7 +1954,7 @@ impl FightView {
         let stop = if e.knock || e.defeat { 0.09 } else { 0.06 };
         self.hitstop.insert(e.to, stop);
         self.hitstop.insert(e.from, stop);
-        if !e.knock && !e.defeat && !self.actions.contains_key(&e.to) {
+        if !flinched && !e.knock && !e.defeat && !self.actions.contains_key(&e.to) {
             self.act(e.to, "hit to chest", 0.4);
         }
     }
@@ -1763,7 +1971,8 @@ impl FightView {
     }
 
     fn act(&mut self, id: NetId, clip: &'static str, seconds: f32) {
-        self.actions.insert(id, (clip, seconds));
+        self.action_seq = self.action_seq.wrapping_add(1).max(1);
+        self.actions.insert(id, (clip, seconds, self.action_seq));
     }
 
     fn float(&mut self, at: Vec3, text: String, colour: egui::Color32, big: bool) {
@@ -1964,6 +2173,7 @@ impl FightView {
                 world.stop_sound(s, 0.4);
             }
         }
+        self.vfx.sync_statuses(world, all, ents);
     }
 
     /// Puts a ray gun in a technician's right hand (once per character).
@@ -2056,6 +2266,7 @@ impl FightView {
         me: Option<&EntityState>,
     ) {
         self.clock += dt;
+        self.vfx.update(world, dt);
         // Portals: their materials made early (no hitch at the first one).
         if let Err(e) = self.gates.install(world) {
             crate::devlog::add(format!("client: portal materials: {e}"));

@@ -38,6 +38,10 @@ pub fn grade() -> ColorGrade {
 
 pub struct DystopiaView {
     volume: Option<FogVolumeId>,
+    /// Local smog and ground-mist pockets hugging the Tesla tower and robot works.
+    smog_fogs: Vec<LocalFogId>,
+    /// Whether the local smog pockets have been placed for this town.
+    smog_placed: bool,
     /// The Tesla tower's arcs, glow and bolts.
     tesla: crate::teslaview::TeslaView,
     /// Graffiti and barricades at its edge.
@@ -48,11 +52,78 @@ pub struct DystopiaView {
     menace: crate::menaceview::MenaceView,
 }
 
+/// Local smog pockets placed around the quarter's Tesla tower and robot works:
+/// sooty green-grey ground mist and drifting plumes visible from blocks away.
+fn smog_pockets(town: &TownWorld) -> Vec<LocalFog> {
+    use hw_gen::urban::landmarks::LandmarkKind;
+    let Some(d) = &town.town.dystopia else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mist_color = rgb(70, 82, 68);
+    let plume_color = rgb(64, 74, 62);
+    if let Some(l) = crate::landmarkview::nearest(town, LandmarkKind::TeslaTower, d.centre) {
+        let span = (l.plaza as f32 * 2.6).clamp(36.0, 68.0);
+        out.push(
+            LocalFog::ground_mist(
+                Vec3::new(l.pos.x as f32, l.base as f32 + 4.5, l.pos.y as f32),
+                Vec3::new(span, 10.0, span),
+            )
+            .color(mist_color)
+            .visibility(48.0)
+            .opacity(0.75)
+            .seed(11),
+        );
+        let drift = l.pos + l.dir * 14.0;
+        out.push(
+            LocalFog::smoke(
+                Vec3::new(drift.x as f32, l.base as f32 + 15.0, drift.y as f32),
+                Vec3::new(42.0, 18.0, 42.0),
+            )
+            .ellipsoid()
+            .color(plume_color)
+            .visibility(68.0)
+            .rising(8.0)
+            .wind(Vec3::new(0.45, 0.15, 0.18))
+            .opacity(0.65)
+            .seed(23),
+        );
+    }
+    if let Some(l) = crate::landmarkview::nearest(town, LandmarkKind::RobotWorks, d.centre) {
+        out.push(
+            LocalFog::ground_mist(
+                Vec3::new(l.pos.x as f32, l.base as f32 + 5.0, l.pos.y as f32),
+                Vec3::new(72.0, 12.0, 72.0),
+            )
+            .color(mist_color)
+            .visibility(44.0)
+            .opacity(0.78)
+            .seed(37),
+        );
+        out.push(
+            LocalFog::smoke(
+                Vec3::new(l.pos.x as f32, l.base as f32 + 24.0, l.pos.y as f32),
+                Vec3::new(64.0, 22.0, 64.0),
+            )
+            .ellipsoid()
+            .color(plume_color)
+            .visibility(58.0)
+            .rising(10.0)
+            .wind(Vec3::new(0.55, 0.2, 0.22))
+            .opacity(0.7)
+            .seed(53),
+        );
+    }
+    out
+}
+
 impl DystopiaView {
     pub fn new(town: &std::sync::Arc<TownWorld>) -> Self {
         Self {
             menace: crate::menaceview::MenaceView::new(town),
             volume: None,
+            smog_fogs: Vec::new(),
+            smog_placed: false,
             tesla: crate::teslaview::TeslaView::new(town),
             edge: crate::edgeview::EdgeView::new(town),
             works: crate::worksview::WorksView::new(town),
@@ -86,6 +157,12 @@ impl DystopiaView {
         // looks exactly like the town's own air), so crossing the edge
         // blends by place, not by Engine easing a new volume in.
         if town.town.dystopia.is_some() {
+            if !self.smog_placed {
+                for fog in smog_pockets(town) {
+                    self.smog_fogs.push(world.local_fog_mut().spawn(fog)?);
+                }
+                self.smog_placed = true;
+            }
             let s = Self::strength(town, eye);
             // The town's own air, thickened and greened as far as we are in.
             let (color, density) = match world.haze() {
@@ -136,6 +213,10 @@ impl DystopiaView {
         self.tesla.clear(world);
         self.works.clear(world);
         self.edge.clear(world);
+        for id in self.smog_fogs.drain(..) {
+            world.local_fog_mut().remove(id);
+        }
+        self.smog_placed = false;
         if let Some(id) = self.volume.take() {
             world.remove_fog_volume(id);
         }
@@ -150,5 +231,24 @@ mod tests {
     fn the_look_is_a_valid_grade() {
         grade().validate().unwrap();
         ColorGrade::NEUTRAL.lerp(&grade(), 0.5).validate().unwrap();
+    }
+
+    #[test]
+    fn smog_local_fog_templates_validate() {
+        let mist = LocalFog::ground_mist(Vec3::new(0.0, 5.0, 0.0), Vec3::new(50.0, 10.0, 50.0))
+            .color(rgb(70, 82, 68))
+            .visibility(48.0)
+            .opacity(0.75)
+            .seed(11);
+        mist.validate().unwrap();
+        let plume = LocalFog::smoke(Vec3::new(0.0, 20.0, 0.0), Vec3::new(64.0, 22.0, 64.0))
+            .ellipsoid()
+            .color(rgb(64, 74, 62))
+            .visibility(58.0)
+            .rising(10.0)
+            .wind(Vec3::new(0.55, 0.2, 0.22))
+            .opacity(0.7)
+            .seed(53);
+        plume.validate().unwrap();
     }
 }

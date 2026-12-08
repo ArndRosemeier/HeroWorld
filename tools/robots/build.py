@@ -75,9 +75,16 @@ def main() -> int:
             print(r.stdout[-3000:], r.stderr[-2000:])
             failed.append(ident)
             continue
-        shutil.copy(glb, OUT / f"{ident}.glb")
-        make_glow(OUT / f"{ident}.glb")
-        print(f"{ident}: {(OUT / f'{ident}.glb').stat().st_size // 1024} KB")
+        sizes = []
+        for tail in ("", "_lod1", "_lod2"):
+            src = ag / "assets" / "out" / f"{ident}{tail}.glb"
+            if not src.is_file():
+                continue
+            dst = OUT / f"{ident}{tail}.glb"
+            shutil.copy(src, dst)
+            make_glow(dst)
+            sizes.append(f"{tail or 'lod0'}:{dst.stat().st_size // 1024}KB")
+        print(f"{ident}: {', '.join(sizes)}")
     if failed:
         print("failed:", failed)
         return 1

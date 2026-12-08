@@ -2180,6 +2180,17 @@ pub fn build_sharing(
     let mut c = builder
         .build(&config, &options)
         .map_err(|e| format!("building {who:?}: {e}"))?;
+    let organic = !config.robot
+        && !matches!(
+            who,
+            Who::Statue(_) | Who::Street(hw_sim::streetlife::Act::Statue, _) | Who::Herobot(_)
+        );
+    for (name, mesh) in c.meshes.iter().zip(&mut c.model.meshes) {
+        mesh.material = name.clone();
+        if organic {
+            mesh.maps.look = surface_look_for(name, &mesh.maps, config.eye_glow as f32);
+        }
+    }
     let walk = if !hero && rseed % 5 == 0 {
         "walk formal"
     } else {
@@ -2329,9 +2340,82 @@ fn metal_cast(m: &mut engine::anim::SkinMesh, dark: [f32; 3], light: [f32; 3], r
     m.maps.roughness = (rough as f32 / 255.0 + 0.15).min(1.0);
 }
 
+/// Picks the Engine [`engine::mesh::SurfaceLook`] for an Actors character submesh
+/// (`body`, `hair*`, `eyebrows*`, `beard`, `eyes`, or non-metallic fabric garments).
+pub fn surface_look_for(
+    name: &str,
+    maps: &engine::mesh::MaterialMaps,
+    eye_glow: f32,
+) -> engine::mesh::SurfaceLook {
+    use engine::mesh::{EyeLook, SurfaceLook};
+    match name {
+        "body" => SurfaceLook::skin(),
+        n if n.starts_with("hair") || n.starts_with("eyebrows") || n == "beard" => {
+            SurfaceLook::hair()
+        }
+        "eyes" => {
+            if eye_glow <= 0.0 {
+                SurfaceLook::eye(EyeLook::makehuman())
+            } else {
+                SurfaceLook::default()
+            }
+        }
+        "eyelashes" | "teeth" | "tongue" => SurfaceLook::default(),
+        _ if maps.metallic < 0.2 && maps.roughness > 0.45 => SurfaceLook::cloth([0.18, 0.18, 0.18]),
+        _ => SurfaceLook::default(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn surface_look_classifies_character_meshes() {
+        use engine::mesh::{EyeLook, MaterialMaps, SurfaceLook};
+        let matte = MaterialMaps {
+            metallic: 0.0,
+            roughness: 0.75,
+            ..Default::default()
+        };
+        let shiny = MaterialMaps {
+            metallic: 0.9,
+            roughness: 0.2,
+            ..Default::default()
+        };
+        assert_eq!(surface_look_for("body", &matte, 0.0), SurfaceLook::skin());
+        assert_eq!(surface_look_for("hair", &matte, 0.0), SurfaceLook::hair());
+        assert_eq!(
+            surface_look_for("hair_01", &matte, 0.0),
+            SurfaceLook::hair()
+        );
+        assert_eq!(
+            surface_look_for("eyebrows", &matte, 0.0),
+            SurfaceLook::hair()
+        );
+        assert_eq!(surface_look_for("beard", &matte, 0.0), SurfaceLook::hair());
+        assert_eq!(
+            surface_look_for("eyes", &matte, 0.0),
+            SurfaceLook::eye(EyeLook::makehuman())
+        );
+        assert_eq!(
+            surface_look_for("eyes", &matte, 0.5),
+            SurfaceLook::default(),
+            "glowing superhero eyes skip wet cornea"
+        );
+        assert_eq!(
+            surface_look_for("eyelashes", &matte, 0.0),
+            SurfaceLook::default()
+        );
+        assert_eq!(
+            surface_look_for("tunic", &matte, 0.0),
+            SurfaceLook::cloth([0.18, 0.18, 0.18])
+        );
+        assert_eq!(
+            surface_look_for("chestplate", &shiny, 0.0),
+            SurfaceLook::default()
+        );
+    }
 
     #[test]
     #[ignore = "on demand (looks): scripts/check.sh --on-demand"]
@@ -2352,6 +2436,7 @@ mod tests {
             }),
             maps: Default::default(),
             morphs: vec![],
+            material: String::new(),
         };
         bronze(&mut m);
         let a = m.albedo.unwrap();
