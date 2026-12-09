@@ -43,6 +43,8 @@ pub struct HeroFile {
     pub name: String,
     /// Looks as made in the creator (None before the creator existed).
     pub look: Option<CharacterConfig>,
+    /// Optional MetaHuman-specific overrides (preset, grooms, live face sliders).
+    pub metahuman: Option<crate::metahuman::MetaHumanLook>,
     /// Karma, powers, augments, standings, cases... None until the hero
     /// has picked an origin.
     pub hero: Option<Sheet>,
@@ -60,7 +62,7 @@ pub struct HeroFile {
 
 impl HeroFile {
     pub fn to_json(&self) -> Value {
-        json!({
+        let mut obj = json!({
             "version": FILE_VERSION,
             "name": self.name,
             "created": self.created,
@@ -70,7 +72,18 @@ impl HeroFile {
             "tray": self.tray.to_json(),
             "cabinet": self.cabinet.iter().map(Filed::to_json).collect::<Vec<_>>(),
             "cuttings": self.cuttings.iter().map(Edition::to_json).collect::<Vec<_>>(),
-        })
+        });
+        if let Some(mh) = self
+            .metahuman
+            .as_ref()
+            .map(crate::metahuman::MetaHumanLook::sanitized)
+            .filter(|m| !m.is_empty())
+        {
+            if let (Some(map), Ok(val)) = (obj.as_object_mut(), serde_json::to_value(&mh)) {
+                map.insert("metahuman".into(), val);
+            }
+        }
+        obj
     }
 
     pub fn from_json(v: &Value) -> Option<Self> {
@@ -79,9 +92,22 @@ impl HeroFile {
         if name.is_empty() {
             return None;
         }
+        let metahuman = v
+            .get("metahuman")
+            .and_then(|m| serde_json::from_value::<crate::metahuman::MetaHumanLook>(m.clone()).ok())
+            .or_else(|| {
+                v.get("look")
+                    .and_then(|l| l.get("metahuman"))
+                    .and_then(|m| {
+                        serde_json::from_value::<crate::metahuman::MetaHumanLook>(m.clone()).ok()
+                    })
+            })
+            .map(|m| m.sanitized())
+            .filter(|m| !m.is_empty());
         Some(Self {
             name,
             look: serde_json::from_value::<CharacterConfig>(v["look"].clone()).ok(),
+            metahuman,
             hero: sheet_from_json(&v["hero"]),
             tray: Tray::from_json(&v["tray"]),
             cabinet: v["cabinet"].as_array().map_or_else(Vec::new, |a| {
@@ -409,6 +435,7 @@ mod tests {
                 hair: Some("ponytail01".into()),
                 ..CharacterConfig::default()
             }),
+            metahuman: None,
             hero: Some(sheet),
             tray: Tray::default(),
             cabinet: Vec::new(),

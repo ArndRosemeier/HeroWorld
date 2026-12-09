@@ -3,6 +3,12 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.336 (2026-12-09)
+
+- Upgraded heroes with MetaHuman presets: realistic faces, living eyes, live face-sculpt sliders in the Hero Creator, classic hairstyles, eyebrows, beards and mustaches, plus full support for your superhero suits, capes, masks, belts, glowing eyes and chest emblems — shared across co-op and falling back cleanly when optional character packs are not installed.
+- Cleaner hero costumes up close: hair now renders full and solid against bright skies, layered tights, boots and collars stay free of skin poke-through, and chest emblems sit cleanly over every suit.
+- Encrypted licensed-asset bundles (`.hwpk`) now stream character packs straight into memory via the launcher without unpacking loose files to disk.
+
 ## 0.335 (2026-12-08)
 
 - Deeper skies and shadows across the city: sunlight now casts shadows up to 1.5 km out, with a physical sky, volumetric clouds that cast moving shadows over the streets, golden-hour light shafts, weathered stonework and eyes that adjust between bright streets and dark interiors.

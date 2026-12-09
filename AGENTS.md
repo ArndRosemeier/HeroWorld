@@ -60,6 +60,14 @@ file; when they change, re-export the snapshot here.
   builds things calls `engine::parallel::background_thread()` first thing, so the frame wins the
   cores; work a frame waits for runs on threads that are kept (`engine::parallel::beside_frame`),
   never on a thread started that frame.
+- **Licensed & private assets:** Every licensed or private asset pack (MetaHumans, Mixamo,
+  WildMesh3D, or any `PrivateAssets` pack) stays out of public git (`/assets/*.hwpk`,
+  `/assets/metahumans`). CI packs it into a single compressed + ChaCha20-Poly1305 encrypted
+  `assets/<name>.hwpk` archive via `hw-pack` (`HW_PACK_KEY` env var / Actions secret, never
+  committed), ships it as its own one-time launcher bundle in `scripts/release-bundles.py`, and
+  the client decrypts entries strictly in memory on a worker thread via Engine's
+  `load_bytes_with` (`hw_client::hwpack`) — with graceful fallback when absent so open-source
+  builds and CI stay 100% green.
 - Measure before and after a speed change: `scripts/bench.sh` (or `bench.bat`; `HW_BENCH=street|flight`,
   see `crates/hw-client/src/bench.rs`) writes frame times and the update's sections to `logs/bench-*.txt`.
 - Warnings are errors. Do not silence a lint or skip a test to get green.

@@ -326,6 +326,9 @@ pub struct Built {
     /// How long its stride is next to a grown-up's (1; a child's is
     /// shorter, so its walk clip covers less ground a loop).
     pub stride: f32,
+    /// Initial morph target weights (e.g. MetaHuman `face:*` sliders) to apply
+    /// right after spawning the entity. Empty for MakeHuman characters.
+    pub initial_morphs: Vec<(String, f32)>,
 }
 
 /// One character to build.
@@ -334,6 +337,8 @@ struct Job {
     seed: u64,
     /// The looks of a [`Who::Look`].
     config: Option<CharacterConfig>,
+    /// Optional MetaHuman overrides for a [`Who::Look`].
+    metahuman: Option<crate::metahuman::MetaHumanLook>,
     /// A preview in the creator: only the newest one waiting is built.
     preview: bool,
 }
@@ -474,7 +479,14 @@ impl People {
                         },
                     };
                     let t = std::time::Instant::now();
-                    let r = build_sharing(b, halves, &job.who, job.seed, job.config.as_ref());
+                    let r = build_sharing_with(
+                        b,
+                        halves,
+                        &job.who,
+                        job.seed,
+                        job.config.as_ref(),
+                        job.metahuman.as_ref(),
+                    );
                     if let Ok(b) = &r {
                         eprintln!(
                             "built {:?} in {:.2} s ({} meshes, {} MB of maps)",
@@ -503,6 +515,7 @@ impl People {
             who,
             seed,
             config: None,
+            metahuman: None,
             preview: false,
         });
     }
@@ -513,6 +526,7 @@ impl People {
             who: Who::Statue(key),
             seed: 0,
             config: Some(config),
+            metahuman: None,
             preview: false,
         });
     }
@@ -523,6 +537,7 @@ impl People {
             who: Who::Fan(key, k),
             seed: 0,
             config: Some(hero),
+            metahuman: None,
             preview: false,
         });
     }
@@ -530,10 +545,22 @@ impl People {
     /// Asks for a hero with these looks (`key` from [`crate::looks::key`]);
     /// a `preview` is dropped when a newer one comes before it is built.
     pub fn request_look(&self, key: u64, config: CharacterConfig, preview: bool) {
+        self.request_look_with(key, config, None, preview);
+    }
+
+    /// Like [`Self::request_look`], carrying optional MetaHuman overrides.
+    pub fn request_look_with(
+        &self,
+        key: u64,
+        config: CharacterConfig,
+        metahuman: Option<crate::metahuman::MetaHumanLook>,
+        preview: bool,
+    ) {
         let _ = self.jobs.send(Job {
             who: Who::Look(key),
             seed: 0,
             config: Some(config),
+            metahuman,
             preview,
         });
     }
@@ -2112,6 +2139,20 @@ pub fn build_sharing(
     seed: u64,
     config: Option<&CharacterConfig>,
 ) -> Result<Built, String> {
+    build_sharing_with(builder, halves, who, seed, config, None)
+}
+
+/// Like [`build_sharing`], also accepting optional MetaHuman overrides and
+/// routing organic heroes / NPC heroes through `metahuman::build_metahuman`
+/// when `assets/metahumans/manifest.json` is present.
+pub fn build_sharing_with(
+    builder: &mut CharacterBuilder,
+    halves: &mut Halves,
+    who: &Who,
+    seed: u64,
+    config: Option<&CharacterConfig>,
+    metahuman: Option<&crate::metahuman::MetaHumanLook>,
+) -> Result<Built, String> {
     let (hero, rseed) = match who {
         Who::Hero(name) => (true, name_seed(name)),
         Who::Look(key) | Who::Statue(key) => (true, *key as u32),
@@ -2162,6 +2203,18 @@ pub fn build_sharing(
         (_, Some(c)) => crate::looks::hero_rules(&hero_catalog(builder.catalog()), c),
         _ => golden_age(builder.catalog(), rseed, hero),
     };
+    // Organic heroes & NPC heroes use MetaHuman presets when available,
+    // falling back seamlessly to Actors if absent or if loading fails.
+    if !config.robot && matches!(who, Who::Hero(_) | Who::Look(_) | Who::NpcHero(_)) {
+        if let Some(mh_catalog) = crate::metahuman::MetaHumanCatalog::cached() {
+            match crate::metahuman::build_metahuman(&mh_catalog, who, &config, metahuman) {
+                Ok(built) => return Ok(built),
+                Err(e) => {
+                    eprintln!("metahuman {who:?} failed ({e}); falling back to Actors");
+                }
+            }
+        }
+    }
     let clips: &[&str] = match who {
         Who::Hero(_) | Who::Look(_) | Who::NpcHero(_) | Who::Herobot(_) | Who::Statue(_) => {
             HERO_CLIPS
@@ -2197,15 +2250,7 @@ pub fn build_sharing(
         "walk"
     };
     if hero {
-        poses::add_flight_clips(&mut c.model).map_err(|e| format!("{who:?}: {e}"))?;
-        poses::add_heroic_clip(&mut c.model).map_err(|e| format!("{who:?}: {e}"))?;
-        poses::add_power_pose_clip(&mut c.model).map_err(|e| format!("{who:?}: {e}"))?;
-        // A hand to the temple to switch the police visor.
-        poses::add_visor_tap_clips(&mut c.model).map_err(|e| format!("{who:?}: {e}"))?;
-        // Carrying someone hurt to the ambulance.
-        poses::add_carry_clips(&mut c.model).map_err(|e| format!("{who:?}: {e}"))?;
-        // Signing an autograph book (see `fameview`).
-        poses::add_sign_clip(&mut c.model).map_err(|e| format!("{who:?}: {e}"))?;
+        poses::add_hero_clips(&mut c.model).map_err(|e| format!("{who:?}: {e}"))?;
         poses::swing_cape(&mut c);
     }
     if matches!(who, Who::Sidekick(_)) {
@@ -2241,6 +2286,9 @@ pub fn build_sharing(
     if townsperson {
         // Cheering a hero they know, holding out an autograph book.
         poses::add_fan_clips(&mut c.model).map_err(|e| format!("{who:?}: {e}"))?;
+    }
+    if organic && config.eye_glow <= 0.0 {
+        let _ = c.model.rig_eyes("eyes");
     }
     if !hero {
         // Citizens and villains are seen from a few metres at the nearest,
@@ -2279,6 +2327,7 @@ pub fn build_sharing(
         walk: walk.into(),
         sits,
         stride: stride_of(config.youth),
+        initial_morphs: Vec::new(),
     })
 }
 
@@ -2340,8 +2389,10 @@ fn metal_cast(m: &mut engine::anim::SkinMesh, dark: [f32; 3], light: [f32; 3], r
     m.maps.roughness = (rough as f32 / 255.0 + 0.15).min(1.0);
 }
 
-/// Picks the Engine [`engine::mesh::SurfaceLook`] for an Actors character submesh
-/// (`body`, `hair*`, `eyebrows*`, `beard`, `eyes`, or non-metallic fabric garments).
+/// Picks the Engine [`engine::mesh::SurfaceLook`] for an Actors or MetaHuman
+/// character submesh (`body`/`skin_body`/`head`/`skin_part`, `hair*`/`eyebrows*`/
+/// `beard`/`mustache`, `eyes`/`eyeL`/`eyeR`, non-cloth anatomy parts, or
+/// non-metallic fabric garments).
 pub fn surface_look_for(
     name: &str,
     maps: &engine::mesh::MaterialMaps,
@@ -2349,8 +2400,12 @@ pub fn surface_look_for(
 ) -> engine::mesh::SurfaceLook {
     use engine::mesh::{EyeLook, SurfaceLook};
     match name {
-        "body" => SurfaceLook::skin(),
-        n if n.starts_with("hair") || n.starts_with("eyebrows") || n == "beard" => {
+        "body" | "skin_body" | "head" | "skin_part" => SurfaceLook::skin(),
+        n if n.starts_with("hair")
+            || n.starts_with("eyebrows")
+            || n == "beard"
+            || n == "mustache" =>
+        {
             SurfaceLook::hair()
         }
         "eyes" => {
@@ -2360,7 +2415,14 @@ pub fn surface_look_for(
                 SurfaceLook::default()
             }
         }
-        "eyelashes" | "teeth" | "tongue" => SurfaceLook::default(),
+        "eyeL" | "eyeR" => {
+            if eye_glow <= 0.0 {
+                SurfaceLook::eye(EyeLook::default())
+            } else {
+                SurfaceLook::default()
+            }
+        }
+        "eyelashes" | "lashes" | "scalp" | "teeth" | "tongue" => SurfaceLook::default(),
         _ if maps.metallic < 0.2 && maps.roughness > 0.45 => SurfaceLook::cloth([0.18, 0.18, 0.18]),
         _ => SurfaceLook::default(),
     }
@@ -2383,6 +2445,7 @@ mod tests {
             roughness: 0.2,
             ..Default::default()
         };
+        // MakeHuman materials
         assert_eq!(surface_look_for("body", &matte, 0.0), SurfaceLook::skin());
         assert_eq!(surface_look_for("hair", &matte, 0.0), SurfaceLook::hair());
         assert_eq!(
@@ -2407,6 +2470,38 @@ mod tests {
             surface_look_for("eyelashes", &matte, 0.0),
             SurfaceLook::default()
         );
+        // MetaHuman materials
+        for skin in ["skin_body", "head", "skin_part"] {
+            assert_eq!(
+                surface_look_for(skin, &matte, 0.0),
+                SurfaceLook::skin(),
+                "{skin} should use skin SSS look"
+            );
+        }
+        for eye in ["eyeL", "eyeR"] {
+            assert_eq!(
+                surface_look_for(eye, &matte, 0.0),
+                SurfaceLook::eye(EyeLook::default()),
+                "{eye} should use default MetaHuman eye look"
+            );
+            assert_eq!(
+                surface_look_for(eye, &matte, 0.5),
+                SurfaceLook::default(),
+                "glowing {eye} skips wet cornea"
+            );
+        }
+        assert_eq!(
+            surface_look_for("mustache", &matte, 0.0),
+            SurfaceLook::hair()
+        );
+        for non_cloth in ["scalp", "lashes", "teeth", "tongue"] {
+            assert_eq!(
+                surface_look_for(non_cloth, &matte, 0.0),
+                SurfaceLook::default(),
+                "{non_cloth} must never fall through to cloth"
+            );
+        }
+        // Garments
         assert_eq!(
             surface_look_for("tunic", &matte, 0.0),
             SurfaceLook::cloth([0.18, 0.18, 0.18])

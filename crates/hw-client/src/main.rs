@@ -573,7 +573,12 @@ fn main() -> EngineResult<()> {
             // Our own hero first: in the looks from the creator, or (a
             // hero from before it) dressed by name until the catalog is in.
             match &profile.look {
-                Some(l) => p.request_look(looks::key(l), l.clone(), false),
+                Some(l) => p.request_look_with(
+                    looks::key_with(l, profile.metahuman.as_ref()),
+                    l.clone(),
+                    profile.metahuman.clone(),
+                    false,
+                ),
                 None => p.request(Who::Hero(name.clone()), 0),
             }
             for kind in VillainKind::ALL {
@@ -612,14 +617,16 @@ fn main() -> EngineResult<()> {
         }
     };
     let mut models: BTreeMap<Who, std::sync::Arc<AnimatedModel>> = BTreeMap::new();
+    let mut model_morphs: BTreeMap<Who, Vec<(String, f32)>> = BTreeMap::new();
     let mut asked: BTreeSet<Who> = [match &profile.look {
-        Some(l) => Who::Look(looks::key(l)),
+        Some(l) => Who::Look(looks::key_with(l, profile.metahuman.as_ref())),
         None => Who::Hero(name.clone()),
     }]
     .into();
     // Our hero's looks (None until made, or dressed by name once the hero
     // catalog is in), the catalog, and whether the others have them yet.
     let mut my_look: Option<actors_generator::CharacterConfig> = profile.look.clone();
+    let mut my_metahuman: Option<hw_client::metahuman::MetaHumanLook> = profile.metahuman.clone();
     let mut hero_catalog: Option<actors_generator::CharacterCatalog> = None;
     let mut look_sent = false;
     // Which model each hero was drawn with (a look can arrive later).
@@ -2647,16 +2654,21 @@ fn main() -> EngineResult<()> {
                 // The hero in the foreground: built on the worker, the
                 // creator's newest looks first.
                 if let Some(p) = &actors {
-                    if let Some((key, look)) = t.wanted_look() {
-                        p.request_look(key, look, true);
+                    if let Some((key, look, mh)) = t.wanted_look() {
+                        p.request_look_with(key, look, mh, true);
                     }
                     let want = t.wanted_key();
                     for b in p.finished() {
                         match b.who {
                             Who::Look(k) => {
-                                t.hero_built(world, k, b.model.clone())?;
+                                t.hero_built(world, k, b.model.clone(), &b.initial_morphs)?;
                                 if Some(k) == want {
                                     asked.insert(b.who.clone());
+                                    if !b.initial_morphs.is_empty() {
+                                        model_morphs.insert(b.who.clone(), b.initial_morphs);
+                                    } else {
+                                        model_morphs.remove(&b.who);
+                                    }
                                     models.insert(b.who.clone(), b.model);
                                 }
                             }
@@ -2664,11 +2676,14 @@ fn main() -> EngineResult<()> {
                         }
                     }
                     // Looks left behind in the creator are not kept.
-                    let mine = my_look.as_ref().map(looks::key);
+                    let mine = my_look
+                        .as_ref()
+                        .map(|l| looks::key_with(l, my_metahuman.as_ref()));
                     models.retain(|w, _| match w {
                         Who::Look(k) => Some(*k) == want || Some(*k) == mine,
                         _ => true,
                     });
+                    model_morphs.retain(|w, _| models.contains_key(w));
                     asked.retain(|w| match w {
                         Who::Look(k) => models.contains_key(w) || Some(*k) == mine,
                         _ => true,
@@ -2969,6 +2984,7 @@ fn main() -> EngineResult<()> {
                         }
                     }
                     my_look = t.profile.look.clone();
+                    my_metahuman = t.profile.metahuman.clone();
                     t.profile.save();
                     menu = hw_client::settings::GameMenu::new(&t.profile);
                     still_ui = t.profile.reduced_motion;
@@ -3365,7 +3381,7 @@ fn main() -> EngineResult<()> {
             if !look_sent {
                 if let Some(l) = &my_look {
                     look_sent = true;
-                    session.send_look(looks::encode(l));
+                    session.send_look(looks::encode_with(l, my_metahuman.as_ref()));
                 }
             }
             // Our hero file goes to the host once.
@@ -4427,6 +4443,11 @@ fn main() -> EngineResult<()> {
                     hw_client::hitch::count("characters taken in", 1);
                     // Rescues' people (trapped, hurt, the medic).
                     radio.cast.add(&b.who, &b.model);
+                    if !b.initial_morphs.is_empty() {
+                        model_morphs.insert(b.who.clone(), b.initial_morphs);
+                    } else {
+                        model_morphs.remove(&b.who);
+                    }
                     models.insert(b.who.clone(), b.model.clone());
                 }
             }
@@ -4754,18 +4775,21 @@ fn main() -> EngineResult<()> {
                     // know); until then a stand-in, the same on every machine.
                     _ => {
                         let bytes = if mine == Some(h.id) {
-                            my_look.as_ref().map(looks::encode)
+                            my_look
+                                .as_ref()
+                                .map(|l| looks::encode_with(l, my_metahuman.as_ref()))
                         } else {
                             h.owner
                                 .and_then(|o| session.player_look(o))
                                 .map(|b| b.to_vec())
                         };
-                        match bytes.and_then(|b| Some((looks::key_of(&b), looks::decode(&b)?))) {
-                            Some((key, look)) => {
+                        match bytes.and_then(|b| Some((looks::key_of(&b), looks::decode_with(&b)?)))
+                        {
+                            Some((key, (look, mh))) => {
                                 let who = Who::Look(key);
                                 if !asked.contains(&who) {
                                     if let Some(p) = &actors {
-                                        p.request_look(key, look, false);
+                                        p.request_look_with(key, look, mh, false);
                                         asked.insert(who.clone());
                                     }
                                 }
@@ -4820,7 +4844,14 @@ fn main() -> EngineResult<()> {
                         let e = match &model {
                             Some(m) => {
                                 let e = world.spawn_animated_shared(m.clone(), place)?;
+                                if let Some(morphs) = model_morphs.get(&who) {
+                                    hw_client::metahuman::apply_initial_morphs(world, e, morphs);
+                                }
+                                let _ = world.insert(e, hw_client::poses::RigModel(m.clone()));
                                 world.set_animation_blend(e, 0.2)?;
+                                if matches!(who, Who::Hero(_) | Who::Look(_) | Who::NpcHero(_)) {
+                                    let _ = world.set_eyes(e, Some(Eyes::new()));
+                                }
                                 anim.shown = "";
                                 anim.upper_seq = 0;
                                 if h.kind.is_ranged() {

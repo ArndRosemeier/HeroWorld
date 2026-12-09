@@ -9,7 +9,9 @@
 //! the game tips the whole body into the flight direction.
 
 use engine::anim::{AnimatedModel, AnimationClip, JointChannels, QuatTrack, Vec3Track};
-use glam::{Quat, Vec3};
+use engine::place::Place;
+use glam::{EulerRot, Mat3, Mat4, Quat, Vec3};
+use std::sync::Arc;
 
 /// One aim: point `bone` (towards `child`) along `dir` in model space.
 struct Aim {
@@ -1764,6 +1766,22 @@ struct Pose {
     lay: Option<f32>,
 }
 
+/// Adds every procedural hero clip (`fly`, `hover`, `heroic`, `power pose`,
+/// `visor tap`, `visor tap walk`, `carry *`, `sign`) onto `model`. Works on
+/// both 3-spine (MakeHuman) and 5-spine (MetaHuman `GAME_JOINTS`) rigs.
+pub fn add_hero_clips(model: &mut AnimatedModel) -> Result<(), String> {
+    add_flight_clips(model)?;
+    add_heroic_clip(model)?;
+    add_power_pose_clip(model)?;
+    // A hand to the temple to switch the police visor.
+    add_visor_tap_clips(model)?;
+    // Carrying someone hurt to the ambulance.
+    add_carry_clips(model)?;
+    // Signing an autograph book (see `fameview`).
+    add_sign_clip(model)?;
+    Ok(())
+}
+
 /// Gives the posed clips' capes their swing (Actors simulates the cloth
 /// once per clip): in level flight the air streams from the head to the feet
 /// (the game pitches the body about 80 degrees forward), hovering is nearly
@@ -1834,12 +1852,15 @@ fn make_clip_from(
     let duration = duration.unwrap_or(base.duration).max(0.1);
     let sk = &model.skeleton;
     let n = sk.joint_names.len();
+    let chest = upper_chest(sk);
     let joint = |name: &str| {
+        let name = if name == "spine_03" { chest } else { name };
         sk.joint_names
             .iter()
             .position(|j| j == name)
             .ok_or(format!("no bone {name}"))
     };
+    let bind_scales: Vec<Vec3> = model.bind_local.iter().map(|&(_, _, s)| s).collect();
     let frames = (duration * 30.0).round() as usize;
     let mut times = Vec::with_capacity(frames + 1);
     let mut rot: Vec<Vec<Quat>> = vec![Vec::with_capacity(frames + 1); n];
@@ -1868,12 +1889,12 @@ fn make_clip_from(
             if let Ok(pelvis) = joint("pelvis") {
                 let (bp, br, _) = model.bind_local[pelvis];
                 locals[pelvis] = (bp, br);
-                let g = globals(sk, &locals);
-                let parent = match sk.parents[pelvis] {
-                    Some(pp) => g[pp].1,
-                    None => sk.root_transforms[pelvis].to_scale_rotation_translation().1,
-                };
-                locals[pelvis].0 += parent.inverse() * Vec3::new(0.0, -g[pelvis].0.y, 0.0);
+                let g = globals(sk, &locals, &bind_scales);
+                let parent = parent_matrix(sk, &g, pelvis);
+                locals[pelvis].0 +=
+                    parent
+                        .inverse()
+                        .transform_vector3(Vec3::new(0.0, -g[pelvis].w_axis.y, 0.0));
             }
         }
         if p.seated {
@@ -1883,7 +1904,7 @@ fn make_clip_from(
             for (name, angle) in SEATED_LEAN {
                 let angle = angle * p.lean;
                 let b = joint(name)?;
-                let g = globals(sk, &locals);
+                let g = globals(sk, &locals, &bind_scales);
                 turn(
                     sk,
                     &mut locals,
@@ -1895,8 +1916,8 @@ fn make_clip_from(
         }
         for a in &p.aims {
             let (b, c) = (joint(a.bone)?, joint(a.child)?);
-            let g = globals(sk, &locals);
-            let from = (g[c].0 - g[b].0).normalize_or_zero();
+            let g = globals(sk, &locals, &bind_scales);
+            let from = (g[c].w_axis.truncate() - g[b].w_axis.truncate()).normalize_or_zero();
             let to = a.dir.normalize_or_zero();
             if from == Vec3::ZERO || to == Vec3::ZERO {
                 continue;
@@ -1905,19 +1926,23 @@ fn make_clip_from(
         }
         for (name, axis, angle) in &p.turns {
             let b = joint(name)?;
-            let g = globals(sk, &locals);
+            let g = globals(sk, &locals, &bind_scales);
             turn(sk, &mut locals, &g, b, Quat::from_axis_angle(*axis, *angle));
         }
         if let Ok(pelvis) = joint("pelvis") {
-            locals[pelvis].0.y += p.lift;
+            if p.lift != 0.0 {
+                let g = globals(sk, &locals, &bind_scales);
+                let parent = parent_matrix(sk, &g, pelvis);
+                locals[pelvis].0 += parent.inverse().transform_vector3(Vec3::Y * p.lift);
+            }
             if let Some(h) = p.lay {
-                let g = globals(sk, &locals);
-                let parent = match sk.parents[pelvis] {
-                    Some(pp) => g[pp].1,
-                    None => sk.root_transforms[pelvis].to_scale_rotation_translation().1,
-                };
-                let at = g[pelvis].0;
-                locals[pelvis].0 += parent.inverse() * Vec3::new(-at.x, h - at.y, -at.z);
+                let g = globals(sk, &locals, &bind_scales);
+                let parent = parent_matrix(sk, &g, pelvis);
+                let at = g[pelvis].w_axis.truncate();
+                locals[pelvis].0 +=
+                    parent
+                        .inverse()
+                        .transform_vector3(Vec3::new(-at.x, h - at.y, -at.z));
             }
         }
         times.push(t * duration);
@@ -1946,50 +1971,154 @@ fn make_clip_from(
     })
 }
 
+/// The skeleton's model stored on animated character entities so bone-attached
+/// props, visors and held gear can convert between model space and each joint's
+/// bind frame regardless of rig axis convention (MakeHuman vs MetaHuman/UE).
+#[derive(Clone)]
+pub struct RigModel(pub Arc<AnimatedModel>);
+
+/// Upper-chest bone: `spine_05` on 5-spine (MetaHuman `GAME_JOINTS`) skeletons,
+/// `spine_03` on 3-spine (MakeHuman) skeletons.
+pub fn upper_chest(sk: &engine::anim::Skeleton) -> &'static str {
+    if sk.joint_names.iter().any(|j| j == "spine_05") {
+        "spine_05"
+    } else {
+        "spine_03"
+    }
+}
+
+/// Model-space bind transform of `bone` (`inverse_bind[j].inverse()`).
+pub fn bind_global(model: &AnimatedModel, bone: &str) -> Option<Mat4> {
+    let j = model.skeleton.joint_index(bone)?;
+    Some(model.skeleton.inverse_bind.get(j)?.inverse())
+}
+
+fn bind_linear(b: Mat4) -> (Vec3, Quat, Mat4) {
+    let (s, r, _) = b.to_scale_rotation_translation();
+    (
+        s,
+        r,
+        Mat4::from_scale_rotation_translation(s, r, Vec3::ZERO),
+    )
+}
+
+fn place_from_mat4(m: Mat4) -> Place {
+    let (sc, rot, tr) = m.to_scale_rotation_translation();
+    let (yaw, pitch, roll) = rot.to_euler(EulerRot::YXZ);
+    Place::new(tr.x, tr.y, tr.z)
+        .with_yaw_deg(yaw.to_degrees())
+        .with_pitch_deg(pitch.to_degrees())
+        .with_roll_deg(roll.to_degrees())
+        .with_stretch(sc)
+}
+
+/// Converts a model-space offset (metres, +Y up, +Z forward) at `bone` into
+/// `bone`'s local bind frame so `bone_transform.transform_point3(local)` moves
+/// along the model direction on both MakeHuman and rotated/scaled UE rigs.
+pub fn model_offset_in_bone(model: &AnimatedModel, bone: &str, offset: Vec3) -> Vec3 {
+    if offset == Vec3::ZERO {
+        return Vec3::ZERO;
+    }
+    let Some(b) = bind_global(model, bone) else {
+        return offset;
+    };
+    let (s, r, linear) = bind_linear(b);
+    if r.angle_between(Quat::IDENTITY) < 0.25 && (s.y - 1.0).abs() < 0.05 {
+        return offset;
+    }
+    linear.inverse().transform_vector3(offset)
+}
+
+/// Converts a `Place` written in model-aligned axes (metres, +Y up, +Z forward)
+/// at a head bone into that joint's bind frame for `World::attach_to_bone`.
+/// Preserves MakeHuman head attachments identically while aligning UE/MetaHuman
+/// head axes and scales.
+pub fn head_place_in_bone(model: &AnimatedModel, bone: &str, place: Place) -> Place {
+    let Some(b) = bind_global(model, bone) else {
+        return place;
+    };
+    let (s, r, linear) = bind_linear(b);
+    if r.angle_between(Quat::IDENTITY) < 0.25 && (s.y - 1.0).abs() < 0.05 {
+        return place;
+    }
+    place_from_mat4(linear.inverse() * place.to_matrix())
+}
+
+/// Converts a MakeHuman-convention hand-local `Place` (`+Y` along fingers, `+Z`
+/// toward palm/front, metres) into `bone`'s actual bind frame for
+/// `World::attach_to_bone`. Leaves MakeHuman hands unchanged and aligns
+/// UE/MetaHuman hand axes and scales via the wrist-to-finger axis.
+pub fn hand_place_in_bone(model: &AnimatedModel, bone: &str, place: Place) -> Place {
+    let Some(b) = bind_global(model, bone) else {
+        return place;
+    };
+    let (s, r, linear) = bind_linear(b);
+    let p_hand = b.w_axis.truncate();
+    let side = if bone.ends_with("_l") { "l" } else { "r" };
+    let finger = bind_global(model, &format!("middle_01_{side}"))
+        .or_else(|| bind_global(model, &format!("index_01_{side}")))
+        .map(|m| m.w_axis.truncate());
+    let y_axis = finger
+        .map(|f| (f - p_hand).normalize_or_zero())
+        .filter(|v| *v != Vec3::ZERO)
+        .unwrap_or(Vec3::NEG_Y);
+    if (r * Vec3::Y).dot(y_axis) > 0.85 && (s.y - 1.0).abs() < 0.05 {
+        return place;
+    }
+    let z_axis = Vec3::Z
+        .reject_from_normalized(y_axis)
+        .try_normalize()
+        .unwrap_or(Vec3::Z);
+    let x_axis = y_axis.cross(z_axis).normalize_or(Vec3::X);
+    let hand_frame = Mat4::from_mat3(Mat3::from_cols(x_axis, y_axis, z_axis));
+    place_from_mat4(linear.inverse() * hand_frame * place.to_matrix())
+}
+
+fn parent_matrix(sk: &engine::anim::Skeleton, g: &[Mat4], j: usize) -> Mat4 {
+    match sk.parents[j] {
+        Some(p) => g[p],
+        None => sk.root_transforms.get(j).copied().unwrap_or(Mat4::IDENTITY),
+    }
+}
+
 /// Turns joint `j` by `r` (model space) about itself: its local rotation
 /// becomes parent⁻¹ · r · parent · local.
-fn turn(
-    sk: &engine::anim::Skeleton,
-    locals: &mut [(Vec3, Quat)],
-    g: &[(Vec3, Quat)],
-    j: usize,
-    r: Quat,
-) {
-    let parent = sk.parents[j].map_or(Quat::IDENTITY, |p| g[p].1);
+fn turn(sk: &engine::anim::Skeleton, locals: &mut [(Vec3, Quat)], g: &[Mat4], j: usize, r: Quat) {
+    let parent = parent_matrix(sk, g, j)
+        .to_scale_rotation_translation()
+        .1
+        .normalize();
     locals[j].1 = (parent.inverse() * r * parent * locals[j].1).normalize();
 }
 
-/// Model-space position and rotation of every joint (parents come first).
-fn globals(sk: &engine::anim::Skeleton, locals: &[(Vec3, Quat)]) -> Vec<(Vec3, Quat)> {
-    let mut out: Vec<(Vec3, Quat)> = vec![(Vec3::ZERO, Quat::IDENTITY); locals.len()];
+/// Model-space transform of every joint (parents come first).
+fn globals(sk: &engine::anim::Skeleton, locals: &[(Vec3, Quat)], scales: &[Vec3]) -> Vec<Mat4> {
+    let mut out = vec![Mat4::IDENTITY; locals.len()];
     let mut done = vec![false; locals.len()];
     fn visit(
         j: usize,
         sk: &engine::anim::Skeleton,
         locals: &[(Vec3, Quat)],
-        out: &mut [(Vec3, Quat)],
+        scales: &[Vec3],
+        out: &mut [Mat4],
         done: &mut [bool],
     ) {
         if done[j] {
             return;
         }
         let (lp, lr) = locals[j];
+        let local = Mat4::from_scale_rotation_translation(scales[j], lr, lp);
         out[j] = match sk.parents[j] {
             Some(p) => {
-                visit(p, sk, locals, out, done);
-                let (pp, pr) = out[p];
-                (pp + pr * lp, pr * lr)
+                visit(p, sk, locals, scales, out, done);
+                out[p] * local
             }
-            None => {
-                let root = sk.root_transforms[j];
-                let (_, rr, rt) = root.to_scale_rotation_translation();
-                (rt + rr * lp, rr * lr)
-            }
+            None => sk.root_transforms.get(j).copied().unwrap_or(Mat4::IDENTITY) * local,
         };
         done[j] = true;
     }
     for j in 0..locals.len() {
-        visit(j, sk, locals, &mut out, &mut done);
+        visit(j, sk, locals, scales, &mut out, &mut done);
     }
     out
 }
@@ -2018,4 +2147,184 @@ fn sample_v(tr: &Vec3Track, t: f32) -> Vec3 {
 fn sample_q(tr: &QuatTrack, t: f32) -> Quat {
     let (a, b, f) = span(&tr.times, t);
     tr.values[a].slerp(tr.values[b], f)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use engine::anim::Skeleton;
+    use std::f32::consts::FRAC_PI_2;
+
+    /// Builds a Z-up, centimetre-scaled 5-spine UE `GAME_JOINTS`-style model
+    /// whose root_transforms rotate Z-up into Y-up and scale cm to metres.
+    fn five_spine_ue_model() -> AnimatedModel {
+        let root_xform = Mat4::from_scale_rotation_translation(
+            Vec3::splat(0.01),
+            Quat::from_rotation_x(-FRAC_PI_2),
+            Vec3::ZERO,
+        );
+        // UE Z-up centimetres: pelvis at z=92cm, spine_01..05 up to z=142cm, head at z=163cm.
+        // Local bone orientation rotates +X along bone up (+Z in UE space).
+        let ue_bone_rot = Quat::from_rotation_y(-FRAC_PI_2);
+        let defs: &[(&str, Option<usize>, Vec3)] = &[
+            ("pelvis", None, Vec3::new(0.0, 0.0, 92.0)),
+            ("spine_01", Some(0), Vec3::new(0.0, 0.0, 102.0)),
+            ("spine_02", Some(1), Vec3::new(0.0, 0.0, 112.0)),
+            ("spine_03", Some(2), Vec3::new(0.0, 0.0, 122.0)),
+            ("spine_04", Some(3), Vec3::new(0.0, 0.0, 132.0)),
+            ("spine_05", Some(4), Vec3::new(0.0, 0.0, 142.0)),
+            ("neck_01", Some(5), Vec3::new(0.0, 0.0, 150.0)),
+            ("neck_02", Some(6), Vec3::new(0.0, 0.0, 156.0)),
+            ("head", Some(7), Vec3::new(0.0, 0.0, 163.0)),
+            ("hand_r", Some(5), Vec3::new(-30.0, 0.0, 90.0)),
+            ("middle_01_r", Some(9), Vec3::new(-36.0, 0.0, 82.0)),
+        ];
+        let n = defs.len();
+        let joint_names: Vec<String> = defs.iter().map(|(s, _, _)| (*s).into()).collect();
+        let parents: Vec<Option<usize>> = defs.iter().map(|(_, p, _)| *p).collect();
+        let ue_world: Vec<Mat4> = defs
+            .iter()
+            .map(|(_, _, p)| Mat4::from_rotation_translation(ue_bone_rot, *p))
+            .collect();
+        let model_bind: Vec<Mat4> = ue_world.iter().map(|&w| root_xform * w).collect();
+        let bind_local: Vec<(Vec3, Quat, Vec3)> = (0..n)
+            .map(|i| {
+                let local = match parents[i] {
+                    Some(p) => ue_world[p].inverse() * ue_world[i],
+                    None => ue_world[i],
+                };
+                let (s, r, t) = local.to_scale_rotation_translation();
+                (t, r, s)
+            })
+            .collect();
+        let inverse_bind: Vec<Mat4> = model_bind.iter().map(|m| m.inverse()).collect();
+        let root_transforms: Vec<Mat4> = (0..n)
+            .map(|i| {
+                if parents[i].is_none() {
+                    root_xform
+                } else {
+                    Mat4::IDENTITY
+                }
+            })
+            .collect();
+        let idle = AnimationClip {
+            name: "idle".into(),
+            duration: 1.0,
+            channels: vec![JointChannels::default(); n],
+        };
+        AnimatedModel {
+            skeleton: Skeleton {
+                joint_names,
+                parents,
+                inverse_bind,
+                joint_node_indices: (0..n).collect(),
+                root_transforms,
+            },
+            bind_local,
+            meshes: Vec::new(),
+            clips: vec![idle],
+            morph_targets: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn ue_five_spine_lift_and_chest_turn_work_in_model_space() {
+        let model = five_spine_ue_model();
+        assert_eq!(upper_chest(&model.skeleton), "spine_05");
+
+        let clip = make_clip(&model, "test", 0.5, |_| Pose {
+            aims: vec![],
+            turns: vec![("pelvis", Vec3::Y, 0.3), ("spine_03", Vec3::X, -0.25)],
+            lift: 0.25,
+            seated: false,
+            lean: 0.0,
+            lay: None,
+        })
+        .expect("make_clip succeeds on 5-spine UE skeleton");
+
+        let sk = &model.skeleton;
+        let bind_scales: Vec<Vec3> = model.bind_local.iter().map(|&(_, _, s)| s).collect();
+        let bind_locals: Vec<(Vec3, Quat)> =
+            model.bind_local.iter().map(|&(p, r, _)| (p, r)).collect();
+        let g_bind = globals(sk, &bind_locals, &bind_scales);
+
+        let posed_locals: Vec<(Vec3, Quat)> = (0..sk.joint_names.len())
+            .map(|j| {
+                let p = clip.channels[j].translation.as_ref().unwrap().values[0];
+                let r = clip.channels[j].rotation.as_ref().unwrap().values[0];
+                (p, r)
+            })
+            .collect();
+        let g_posed = globals(sk, &posed_locals, &bind_scales);
+
+        // 1. Pelvis lift of +0.25m moves pelvis straight up along model +Y (not +Z or 0.25cm!).
+        let dp = g_posed[0].w_axis.truncate() - g_bind[0].w_axis.truncate();
+        assert!(
+            (dp - Vec3::new(0.0, 0.25, 0.0)).length() < 1e-4,
+            "expected +0.25m model +Y lift, got {dp:?}"
+        );
+
+        // 2. Root joint (`pelvis`, parent=None) turned cleanly about model +Y by +0.3 rad.
+        let r_pelvis_bind = g_bind[0].to_scale_rotation_translation().1;
+        let r_pelvis_posed = g_posed[0].to_scale_rotation_translation().1;
+        let delta_pelvis = (r_pelvis_posed * r_pelvis_bind.inverse()).normalize();
+        let expected_pelvis = Quat::from_axis_angle(Vec3::Y, 0.3);
+        assert!(
+            delta_pelvis.angle_between(expected_pelvis) < 1e-4,
+            "pelvis root turn wrong: got {delta_pelvis:?}, expected {expected_pelvis:?}"
+        );
+
+        // 3. "spine_03" turn resolved to spine_05 (index 5), leaving spine_03 (index 3) unrotated.
+        assert!(
+            posed_locals[3].1.angle_between(bind_locals[3].1) < 1e-5,
+            "spine_03 should remain untouched on a 5-spine skeleton"
+        );
+        let r_s5_parent = g_posed[4].to_scale_rotation_translation().1;
+        let r_s5_expected =
+            (Quat::from_axis_angle(Vec3::X, -0.25) * r_s5_parent * bind_locals[5].1).normalize();
+        let r_s5_posed = g_posed[5].to_scale_rotation_translation().1;
+        assert!(
+            r_s5_posed.angle_between(r_s5_expected) < 1e-4,
+            "spine_05 chest turn wrong: got {r_s5_posed:?}, expected {r_s5_expected:?}"
+        );
+    }
+
+    #[test]
+    fn ue_bind_frame_helpers_align_head_and_hand_attachments() {
+        let model = five_spine_ue_model();
+        let head_bind = bind_global(&model, "head").unwrap();
+
+        // Model-space +0.19m Y offset converted to UE head local frame transforms back to +0.19m Y.
+        let off_local = model_offset_in_bone(&model, "head", Vec3::new(0.0, 0.19, 0.0));
+        let off_world = head_bind.transform_point3(off_local) - head_bind.w_axis.truncate();
+        assert!(
+            (off_world - Vec3::new(0.0, 0.19, 0.0)).length() < 1e-4,
+            "expected +0.19m Y, got {off_world:?}"
+        );
+
+        // Head attachment Place converted into UE head bone frame yields exact model-aligned cap.
+        let cap_place = Place::new(0.0, 0.068, 0.004)
+            .with_pitch_deg(-4.0)
+            .with_scale(1.12);
+        let bone_local = head_place_in_bone(&model, "head", cap_place);
+        let composed = head_bind * bone_local.to_matrix();
+        let want = Mat4::from_translation(head_bind.w_axis.truncate()) * cap_place.to_matrix();
+        assert!(
+            composed.abs_diff_eq(want, 1e-4),
+            "head attachment mismatch:\ncomposed={composed:?}\nwant={want:?}"
+        );
+
+        // Hand attachment converts MakeHuman +Y finger offset into UE hand frame along wrist->middle.
+        let hand_bind = bind_global(&model, "hand_r").unwrap();
+        let finger_bind = bind_global(&model, "middle_01_r").unwrap();
+        let want_dir = (finger_bind.w_axis.truncate() - hand_bind.w_axis.truncate()).normalize();
+        let grip = hand_place_in_bone(&model, "hand_r", Place::new(0.0, 0.08, 0.0));
+        let placed = hand_bind * grip.to_matrix();
+        let delta = placed.w_axis.truncate() - hand_bind.w_axis.truncate();
+        assert!(
+            (delta - want_dir * 0.08).length() < 1e-4,
+            "hand grip offset should sit 8cm along finger axis: got {delta:?}, want {:?}",
+            want_dir * 0.08
+        );
+    }
 }

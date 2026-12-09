@@ -736,17 +736,30 @@ fn holo_place(world: &World, hero: EntityId) -> Option<(Vec3, Place)> {
     let (scale, body_rot, _) = body.to_scale_rotation_translation();
     let s = scale.y.max(0.01);
     let (_, head_rot, head_pos) = head.to_scale_rotation_translation();
+    // Derive head-local up from the skeleton's bind pose so UE/MetaHuman rigs
+    // (whose head bone axis isn't +Y) nod the visor cleanly alongside MakeHuman.
+    let head_up = world
+        .get::<crate::poses::RigModel>(hero)
+        .and_then(|rig| crate::poses::bind_global(&rig.0, "head"))
+        .map(|b| (b.to_scale_rotation_translation().1.inverse() * Vec3::Y).normalize_or(HEAD_UP))
+        .unwrap_or(HEAD_UP);
     // The head bone's own frame differs per rig; take only how far it has
     // nodded or turned from the body's (its up against the body's up).
     let up_body = body_rot * Vec3::Y;
-    let up_head = (head_rot * HEAD_UP).normalize_or_zero();
+    let up_head = (head_rot * head_up).normalize_or_zero();
     let nod = if up_head == Vec3::ZERO {
         Quat::IDENTITY
     } else {
         Quat::from_rotation_arc(up_body, up_head)
     };
     let rot = nod * body_rot;
-    let at = head_pos + rot * (EYES * s);
+    let at = match (
+        world.bone_transform(hero, "FACIAL_L_Eye").ok(),
+        world.bone_transform(hero, "FACIAL_R_Eye").ok(),
+    ) {
+        (Some(l), Some(r)) => (l.w_axis.truncate() + r.w_axis.truncate()) * 0.5,
+        _ => head_pos + rot * (EYES * s),
+    };
     let (yaw, pitch, roll) = rot.to_euler(EulerRot::YXZ);
     Some((
         at,
@@ -760,7 +773,7 @@ fn holo_place(world: &World, hero: EntityId) -> Option<(Vec3, Place)> {
 
 /// The eye line from the head bone, in the body's frame (m at scale 1).
 const EYES: Vec3 = Vec3::new(0.0, 0.05, 0.07);
-/// The head bone's axis that points up the head.
+/// Fallback head-local up axis when no skeleton bind pose is available.
 const HEAD_UP: Vec3 = Vec3::Y;
 
 /// How far the hologram is along: the line, then the screen opening out.

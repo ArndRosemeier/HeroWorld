@@ -290,6 +290,7 @@ impl StreetView {
                             world.despawn(old.e);
                         }
                         let e = world.spawn_animated_shared(model.clone(), place)?;
+                        let _ = world.insert(e, crate::poses::RigModel(model.clone()));
                         world.set_animation_blend(e, 0.3)?;
                         self.shown.entry(p.id).or_insert(Person {
                             e,
@@ -862,9 +863,14 @@ fn held_gear(
     let feet = p.pos.as_vec3();
     let yaw = p.facing.x.atan2(p.facing.y).to_degrees() as f32;
     let fwd = Vec3::new(p.facing.x as f32, 0.0, p.facing.y as f32);
+    let rig = world.get::<crate::poses::RigModel>(e);
     // A bone where it is this frame (none until the model has posed).
-    let bone = |name: &str, local: Vec3| -> Option<Vec3> {
+    // `offset` is in model-aligned axes (m, +Y up, +Z forward) at the joint.
+    let bone = |name: &str, offset: Vec3| -> Option<Vec3> {
         let m = world.bone_transform(e, name).ok()?;
+        let local = rig.map_or(offset, |r| {
+            crate::poses::model_offset_in_bone(&r.0, name, offset)
+        });
         let at = m.transform_point3(local);
         (at.distance(feet) < 2.5).then_some(at)
     };
@@ -892,7 +898,8 @@ fn held_gear(
     }
     match act {
         Act::Prophet => {
-            if let Some(c) = bone("spine_03", Vec3::ZERO) {
+            let chest = rig.map_or("spine_03", |r| crate::poses::upper_chest(&r.0.skeleton));
+            if let Some(c) = bone(chest, Vec3::ZERO) {
                 put(Gear::Board, c, 0.0);
             }
         }

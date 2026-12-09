@@ -3,6 +3,8 @@
 screenshots/
 *.png.tmp
 /assets/packs
+/assets/metahumans
+/assets/*.hwpk
 /reports
 logs/
 __pycache__/

@@ -21,14 +21,23 @@ import sys
 import zipfile
 from datetime import datetime, timezone
 
-# Which bundle a file goes in: the first prefix that matches wins.
+# Which bundle a file goes in: explicit encrypted licensed packs (`assets/<name>.hwpk`)
+# get their own one-time bundle `<name>`, otherwise the first prefix that matches wins.
 BUNDLES = [
     ("packs", "assets/packs/"),
+    ("metahumans", "assets/metahumans.hwpk"),
     ("robots", "assets/robots/"),
     ("creatures", "assets/creatures/"),
     ("music", "assets/music/"),
     ("game", ""),
 ]
+
+
+def bundle_for(rel):
+    """Map a relative path under the staged install folder to a launcher bundle name."""
+    if rel.startswith("assets/") and rel.endswith(".hwpk") and "/" not in rel[len("assets/"):]:
+        return rel[len("assets/"):-len(".hwpk")]
+    return next(b for b, prefix in BUNDLES if rel.startswith(prefix))
 
 
 def sha256_file(path):
@@ -61,16 +70,21 @@ def main():
     except Exception:
         commit = ""
 
-    groups = {name: [] for name, _ in BUNDLES}
+    order = [name for name, _ in BUNDLES]
+    groups = {name: [] for name in order}
     for dirpath, _, names in os.walk(src):
         for n in names:
             full = os.path.join(dirpath, n)
             rel = os.path.relpath(full, src).replace(os.sep, "/")
-            name = next(b for b, prefix in BUNDLES if rel.startswith(prefix))
+            name = bundle_for(rel)
+            if name not in groups:
+                # Insert extra encrypted licensed packs right before "game".
+                order.insert(order.index("game"), name)
+                groups[name] = []
             groups[name].append({"path": rel, "size": os.path.getsize(full), "sha256": sha256_file(full)})
 
     bundles = []
-    for name, _ in BUNDLES:
+    for name in order:
         files = sorted(groups[name], key=lambda f: f["path"])
         if not files:
             continue

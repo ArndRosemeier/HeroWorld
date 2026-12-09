@@ -418,9 +418,9 @@ fn blank(size: u32, tile_metres: f32, normal_scale: f32) -> TextureLayer {
     TextureLayer {
         size,
         tile_metres,
-        albedo: vec![255; px * 4],
-        normal: [128u8, 128, 255, 128].repeat(px),
-        orm: [255u8, 128, 0, 255].repeat(px),
+        albedo: vec![255; px * 4].into(),
+        normal: [128u8, 128, 255, 128].repeat(px).into(),
+        orm: [255u8, 128, 0, 255].repeat(px).into(),
         normal_scale,
     }
 }

@@ -6,33 +6,80 @@
 //! catalog of what heroes may wear (see [`crate::people::hero_catalog`]),
 //! grown-ups only, and never undressed.
 
+pub use crate::metahuman::MetaHumanLook;
 use actors_generator::{sanitize_config, CharacterCatalog, CharacterConfig};
 use serde_json::Value;
 
 /// The looks as compact JSON bytes.
 pub fn encode(config: &CharacterConfig) -> Vec<u8> {
+    encode_with(config, None)
+}
+
+/// The looks plus optional [`MetaHumanLook`] overrides as compact JSON bytes.
+///
+/// The `"metahuman"` field is omitted when absent or empty, and ignored by
+/// older co-op peers that only decode `CharacterConfig`.
+pub fn encode_with(config: &CharacterConfig, metahuman: Option<&MetaHumanLook>) -> Vec<u8> {
     let (Ok(Value::Object(mine)), Ok(Value::Object(plain))) = (
         serde_json::to_value(config),
         serde_json::to_value(CharacterConfig::default()),
     ) else {
         return Vec::new();
     };
-    let diff: serde_json::Map<String, Value> = mine
+    let mut diff: serde_json::Map<String, Value> = mine
         .into_iter()
         .filter(|(k, v)| plain.get(k) != Some(v))
         .collect();
+    if let Some(mh) = metahuman
+        .map(MetaHumanLook::sanitized)
+        .filter(|m| !m.is_empty())
+    {
+        if let Ok(v) = serde_json::to_value(&mh) {
+            diff.insert("metahuman".into(), v);
+        }
+    }
     serde_json::to_vec(&Value::Object(diff)).unwrap_or_default()
 }
 
 /// Looks from JSON (compact or full); `None` if it is not a character.
 pub fn decode(bytes: &[u8]) -> Option<CharacterConfig> {
-    serde_json::from_slice(bytes).ok()
+    decode_with(bytes).map(|(c, _)| c)
+}
+
+/// Looks plus optional [`MetaHumanLook`] metadata from JSON (compact or full);
+/// `None` if it is not a valid character.
+pub fn decode_with(bytes: &[u8]) -> Option<(CharacterConfig, Option<MetaHumanLook>)> {
+    let val: Value = serde_json::from_slice(bytes).ok()?;
+    let obj = val.as_object()?;
+    let mh = obj
+        .get("metahuman")
+        .and_then(|v| serde_json::from_value::<MetaHumanLook>(v.clone()).ok())
+        .map(|m| m.sanitized())
+        .filter(|m| !m.is_empty());
+    let cfg: CharacterConfig = serde_json::from_value(val).ok()?;
+    Some((cfg, mh))
 }
 
 /// A stable key for the looks (FNV-1a over the compact JSON): the same
 /// looks build one model, on every machine.
 pub fn key(config: &CharacterConfig) -> u64 {
     key_of(&encode(config))
+}
+
+/// Stable key including optional [`MetaHumanLook`] overrides.
+pub fn key_with(config: &CharacterConfig, metahuman: Option<&MetaHumanLook>) -> u64 {
+    key_of(&encode_with(config, metahuman))
+}
+
+/// Stable key for creator previews: excludes `MetaHumanLook::face` weights so
+/// dragging live face sliders updates morph targets without triggering a model
+/// rebuild.
+pub fn preview_key(config: &CharacterConfig, metahuman: Option<&MetaHumanLook>) -> u64 {
+    let stripped = metahuman.map(MetaHumanLook::without_face);
+    key_of(&encode_with(
+        config,
+        stripped.as_ref().filter(|m| !m.is_empty()),
+    ))
 }
 
 /// The key of looks as they came over the wire (see [`key`]).

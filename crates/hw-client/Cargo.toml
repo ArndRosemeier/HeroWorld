@@ -13,6 +13,10 @@ workspace = true
 name = "heroworld"
 path = "src/main.rs"
 
+[[bin]]
+name = "hw-pack"
+path = "src/bin/hw_pack.rs"
+
 [dependencies]
 hw-core = { workspace = true }
 hw-gen = { workspace = true }
@@ -20,12 +24,17 @@ hw-sim = { workspace = true }
 hw-net = { workspace = true }
 engine = { workspace = true }
 glam = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
+actors-core = { workspace = true }
 actors-engine = { workspace = true }
 actors-generator = { workspace = true }
 actors-human = { workspace = true }
 # Graffiti decals (PNG); the same image crate Engine uses.
 image = { version = "0.25", default-features = false, features = ["png"] }
+# Encrypted licensed-asset archives (.hwpk): already in Cargo.lock via rustls/Engine.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+ring = "0.17"
 # Team voice: the microphone and speakers (the version rodio in Engine uses)
 # and the Opus codec (libopus, built from source by opusic-sys: no cmake).
 cpal = "0.16"

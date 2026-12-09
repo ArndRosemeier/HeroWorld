@@ -827,6 +827,11 @@ impl FightView {
                     | FxKind::Bomb
                     | FxKind::Landing
             );
+            if struck && e.amount > 0 && e.from != e.to {
+                if let Some(ent) = to_anim {
+                    let _ = world.blink(ent);
+                }
+            }
             let flinched = if struck && e.amount > 0 && e.from != e.to && !e.knock && !e.defeat {
                 let d = at - origin;
                 let away = Vec3::new(d.x, 0.0, d.z).normalize_or_zero();
@@ -2184,6 +2189,9 @@ impl FightView {
         if let Ok(gun) = world.place(ray_gun(), Place::new(0.0, 0.0, 0.0)) {
             // The grip in the palm, the barrel along the fingers.
             let local = Place::new(0.0, 0.08, 0.03).with_pitch_deg(-90.0);
+            let local = world.get::<crate::poses::RigModel>(e).map_or(local, |r| {
+                crate::poses::hand_place_in_bone(&r.0, "hand_r", local)
+            });
             if world.attach_to_bone(gun, e, "hand_r", local).is_ok() {
                 self.guns.insert(e, gun);
             } else {
@@ -2202,8 +2210,11 @@ impl FightView {
             return;
         };
         if let Ok(w) = world.place(mesh, Place::new(0.0, 0.0, 0.0)) {
-            let local = crate::factionview::weapon_grip();
             let bone = crate::factionview::weapon_bone(kind);
+            let local = crate::factionview::weapon_grip();
+            let local = world.get::<crate::poses::RigModel>(e).map_or(local, |r| {
+                crate::poses::hand_place_in_bone(&r.0, bone, local)
+            });
             if world.attach_to_bone(w, e, bone, local).is_ok() {
                 self.guns.insert(e, w);
             } else {
@@ -2233,6 +2244,9 @@ impl FightView {
             };
             (vec![frame, bowl], Place::new(0.0, 0.0, 0.0))
         };
+        let at = world
+            .get::<crate::poses::RigModel>(e)
+            .map_or(at, |r| crate::poses::head_place_in_bone(&r.0, "head", at));
         let mut worn = Vec::new();
         for mesh in meshes {
             if let Ok(h) = world.place(mesh, Place::new(0.0, 0.0, 0.0)) {

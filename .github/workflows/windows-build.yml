@@ -43,9 +43,36 @@ jobs:
       - name: Fetch the Actors packs
         if: steps.want.outputs.build == 'yes'
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-packs.ps1
+      - name: Pack private licensed assets (.hwpk)
+        if: steps.want.outputs.build == 'yes' && secrets.PRIVATE_ASSETS_TOKEN != '' && secrets.HW_PACK_KEY != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.PRIVATE_ASSETS_TOKEN }}
+          HW_PACK_KEY: ${{ secrets.HW_PACK_KEY }}
+        run: |
+          set -euo pipefail
+          stage="$(mktemp -d)"
+          trap 'rm -rf "$stage"' EXIT
+          cargo build --release -p hw-client --bin hw-pack
+          # Fetch the latest MetaHumans release archive from ArndRosemeier/PrivateAssets.
+          gh release download --repo ArndRosemeier/PrivateAssets --pattern 'metahumans*.tar*' --pattern 'metahumans*.zip' --dir "$stage"
+          mkdir -p "$stage/unpacked"
+          archive="$(find "$stage" -maxdepth 1 -type f | head -n 1)"
+          case "$archive" in
+            *.zip) 7z x -y "-o$stage/unpacked" "$archive" > /dev/null ;;
+            *.tar.zst) zstd -dq -c "$archive" | tar -xf - -C "$stage/unpacked" ;;
+            *.tar.gz | *.tgz) tar -xzf "$archive" -C "$stage/unpacked" ;;
+            *.tar) tar -xf "$archive" -C "$stage/unpacked" ;;
+          esac
+          manifest_file="$(find "$stage/unpacked" -name manifest.json | head -n 1)"
+          src_dir="$(dirname "$manifest_file")"
+          target/release/hw-pack.exe pack "$src_dir" assets/metahumans.hwpk
+          target/release/hw-pack.exe verify assets/metahumans.hwpk
       - name: Build
         if: steps.want.outputs.build == 'yes'
         shell: bash
+        env:
+          HW_PACK_KEY: ${{ secrets.HW_PACK_KEY }}
         run: |
           # The game opens without a console window (link flags for the game
           # itself only, not the build scripts); the server keeps one.
@@ -61,11 +88,16 @@ jobs:
           mkdir -p "$d/assets"
           cp target/release/heroworld.exe target/release/hw-headless.exe "$d/"
           cp -r assets/packs assets/robots assets/creatures assets/music "$d/assets/"
+          shopt -s nullglob
+          for pack in assets/*.hwpk; do
+            cp "$pack" "$d/assets/"
+          done
+          shopt -u nullglob
           cp WHATS_NEW.md "$d/"
           cp packaging/windows/*.txt packaging/windows/*.bat "$d/"
           7z a -tzip -mx=5 HeroWorld-windows.zip "$d" > /dev/null
           ls -l HeroWorld-windows.zip
-          # The launcher's update files: bundles (game, packs, robots, creatures, music)
+          # The launcher's update files: bundles (game, packs, metahumans, robots, creatures, music)
           # and manifest.json, so a nightly update downloads only what changed.
           cp target/release/HeroWorldLauncher.exe .
           python scripts/release-bundles.py "$d" HeroWorldLauncher.exe bundles

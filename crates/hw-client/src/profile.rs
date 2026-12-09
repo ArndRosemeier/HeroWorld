@@ -65,6 +65,8 @@ pub struct Profile {
     /// The hero's looks, as made in the creator. None for a profile from
     /// before the creator (the game then dresses the hero itself, once).
     pub look: Option<CharacterConfig>,
+    /// Optional MetaHuman-specific overrides (preset, grooms, live face sliders).
+    pub metahuman: Option<crate::metahuman::MetaHumanLook>,
     /// Which key fires which power (see `tray`).
     pub tray: Tray,
     /// Closed cases for the case file's cabinet, oldest first.
@@ -98,6 +100,7 @@ impl Default for Profile {
             voice: crate::voice::VoiceProfile::default(),
             hero: None,
             look: None,
+            metahuman: None,
             tray: Tray::default(),
             cabinet: Vec::new(),
             cuttings: Vec::new(),
@@ -186,6 +189,17 @@ impl Profile {
     /// Makes a new hero in `slot` (an empty one: a hero already there is
     /// kept and this does nothing): no origin yet, nothing owned.
     pub fn start_new(&mut self, slot: usize, name: &str, look: Option<CharacterConfig>) -> bool {
+        self.start_new_with_metahuman(slot, name, look, None)
+    }
+
+    /// Like [`Self::start_new`], keeping optional MetaHuman overrides.
+    pub fn start_new_with_metahuman(
+        &mut self,
+        slot: usize,
+        name: &str,
+        look: Option<CharacterConfig>,
+        metahuman: Option<crate::metahuman::MetaHumanLook>,
+    ) -> bool {
         if slot >= SLOTS || with_store(|st| st.files[slot].is_some()) {
             return false;
         }
@@ -195,6 +209,7 @@ impl Profile {
             self.name = "Hero".into();
         }
         self.look = look;
+        self.metahuman = metahuman.map(|m| m.sanitized()).filter(|m| !m.is_empty());
         self.created = heroslots::now_secs();
         self.slot = Some(slot);
         self.played = true;
@@ -211,7 +226,8 @@ impl Profile {
         if let Some(free) = Self::free_slot() {
             let name = self.name.clone();
             let look = self.look.take();
-            self.start_new(free, &name, look);
+            let mh = self.metahuman.take();
+            self.start_new_with_metahuman(free, &name, look, mh);
         } else if let Some(last) = with_store(|st| {
             (0..SLOTS)
                 .filter(|&s| st.files[s].is_some())
@@ -241,6 +257,18 @@ impl Profile {
     fn from_json(v: &Value) -> Self {
         let d = Self::default();
         let f = |k: &str, d: f32| v[k].as_f64().map_or(d, |x| (x as f32).clamp(0.0, 1.0));
+        let metahuman = v
+            .get("metahuman")
+            .and_then(|m| serde_json::from_value::<crate::metahuman::MetaHumanLook>(m.clone()).ok())
+            .or_else(|| {
+                v.get("look")
+                    .and_then(|l| l.get("metahuman"))
+                    .and_then(|m| {
+                        serde_json::from_value::<crate::metahuman::MetaHumanLook>(m.clone()).ok()
+                    })
+            })
+            .map(|m| m.sanitized())
+            .filter(|m| !m.is_empty());
         Self {
             name: v["name"]
                 .as_str()
@@ -285,6 +313,7 @@ impl Profile {
             voice: crate::voice::VoiceProfile::from_json(&v["voice"]),
             hero: sheet_from_json(&v["hero"]),
             look: serde_json::from_value::<CharacterConfig>(v["look"].clone()).ok(),
+            metahuman,
             tray: Tray::from_json(&v["tray"]),
             cabinet: v["cabinet"].as_array().map_or_else(Vec::new, |a| {
                 let keep = a.len().saturating_sub(CABINET_KEEP);
@@ -323,6 +352,7 @@ impl Profile {
         HeroFile {
             name: self.name.clone(),
             look: self.look.clone(),
+            metahuman: self.metahuman.clone(),
             hero: self.hero.clone(),
             tray: self.tray.clone(),
             cabinet: self.cabinet.clone(),
@@ -336,6 +366,7 @@ impl Profile {
     fn take_hero(&mut self, f: &HeroFile) {
         self.name = f.name.clone();
         self.look = f.look.clone();
+        self.metahuman = f.metahuman.clone();
         self.hero = f.hero.clone();
         self.tray = f.tray.clone();
         self.cabinet = f.cabinet.clone();
@@ -351,6 +382,7 @@ impl Profile {
         self.played = false;
         self.name = d.name;
         self.look = None;
+        self.metahuman = None;
         self.hero = None;
         self.tray = d.tray;
         self.cabinet = Vec::new();
@@ -734,6 +766,7 @@ mod tests {
                 outfit: vec!["future-suit".into()],
                 ..CharacterConfig::default()
             }),
+            metahuman: None,
             tray: {
                 let mut t = Tray::default();
                 t.sync(&hw_sim::progress::starter());

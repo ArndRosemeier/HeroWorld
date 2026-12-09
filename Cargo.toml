@@ -40,14 +40,16 @@ engine = { git = "https://github.com/ArndRosemeier/Engine", branch = "main" }
 bevy_ecs = { version = "0.20", default-features = false, features = ["std"] }
 # Characters: the Rust port of Actors (pinned; bump the rev to follow it).
 # actors-engine follows Engine main, so both resolve to the one Engine above.
-actors-engine = { git = "https://github.com/ArndRosemeier/Actors", rev = "4119f5232d312f468d9a574d2c599c321d2bd25f" }
-actors-generator = { git = "https://github.com/ArndRosemeier/Actors", rev = "4119f5232d312f468d9a574d2c599c321d2bd25f" }
-actors-human = { git = "https://github.com/ArndRosemeier/Actors", rev = "4119f5232d312f468d9a574d2c599c321d2bd25f" }
+actors-core = { git = "https://github.com/ArndRosemeier/Actors", rev = "7c449921f2e5509d4de2d437b930bf3893e1d9f7" }
+actors-engine = { git = "https://github.com/ArndRosemeier/Actors", rev = "7c449921f2e5509d4de2d437b930bf3893e1d9f7" }
+actors-generator = { git = "https://github.com/ArndRosemeier/Actors", rev = "7c449921f2e5509d4de2d437b930bf3893e1d9f7" }
+actors-human = { git = "https://github.com/ArndRosemeier/Actors", rev = "7c449921f2e5509d4de2d437b930bf3893e1d9f7" }
 glam = "0.33"
 libm = "0.2"
 # The GameHub lobby and relay: a WebSocket over TLS (ring, so Windows builds need no extra tools).
 tungstenite = { version = "0.30", default-features = false, features = ["handshake", "rustls-tls-webpki-roots"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 # Engine runs a patched wgpu 25 (render bundles are freed when dropped; unpatched

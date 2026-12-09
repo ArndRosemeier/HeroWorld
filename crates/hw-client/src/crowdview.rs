@@ -762,6 +762,7 @@ mod tests {
             walk: "walk".into(),
             sits: true,
             stride: 1.0,
+            initial_morphs: Vec::new(),
         }
     }
 

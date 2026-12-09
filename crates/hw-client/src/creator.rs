@@ -9,6 +9,10 @@
 //! belt and a chest emblem with its symbol, and a finish for every piece.
 
 use crate::looks;
+use crate::metahuman::{
+    curated_face_sliders, format_groom_label, format_slider_label, MetaHumanCatalog, MetaHumanLook,
+    MetaHumanPreset, FACE_WEIGHT_LIMIT,
+};
 use crate::people;
 use actors_generator::{
     outfit_garments, tables, CharacterCatalog, CharacterConfig, CostumeLook, SkinKind,
@@ -57,7 +61,10 @@ const FACE_GROUPS: [&str; 10] = [
 /// The creator's state: the looks being made and how the screen is set.
 pub struct Creator {
     pub config: CharacterConfig,
+    /// Optional MetaHuman overrides (preset, grooms, live face sliders).
+    pub metahuman: MetaHumanLook,
     catalog: Arc<CharacterCatalog>,
+    mh_catalog: Option<Arc<MetaHumanCatalog>>,
     pub section: Section,
     /// Detailed tab per section (else Simple).
     detailed: [bool; 5],
@@ -73,9 +80,20 @@ pub struct Creator {
 impl Creator {
     /// Starts from `config` (kept to the hero rules).
     pub fn new(catalog: Arc<CharacterCatalog>, config: &CharacterConfig) -> Self {
+        Self::new_with_metahuman(catalog, config, None)
+    }
+
+    /// Starts from `config` plus optional MetaHuman overrides.
+    pub fn new_with_metahuman(
+        catalog: Arc<CharacterCatalog>,
+        config: &CharacterConfig,
+        metahuman: Option<&MetaHumanLook>,
+    ) -> Self {
         Self {
             config: looks::hero_rules(&catalog, config),
+            metahuman: metahuman.map(MetaHumanLook::sanitized).unwrap_or_default(),
             catalog,
+            mh_catalog: MetaHumanCatalog::cached(),
             section: Section::Body,
             detailed: [false; 5],
             heroic: true,
@@ -120,11 +138,18 @@ impl Creator {
     pub fn roll(&mut self, seed: u32) {
         self.rolls += 1;
         self.config = Self::random_look(&self.catalog, seed.wrapping_add(self.rolls));
+        self.metahuman = MetaHumanLook::default();
     }
 
     /// The looks as they stand, kept to the hero rules.
     pub fn look(&self) -> CharacterConfig {
         looks::hero_rules(&self.catalog, &self.config)
+    }
+
+    /// Sanitized MetaHuman overrides, or `None` when none are set.
+    pub fn metahuman_look(&self) -> Option<MetaHumanLook> {
+        let s = self.metahuman.sanitized();
+        (!s.is_empty()).then_some(s)
     }
 
     /// Puts the open section on its Detailed (or Simple) tab.
@@ -169,16 +194,31 @@ impl Creator {
     /// The open section's controls. Returns true when the looks changed.
     pub fn ui(&mut self, ui: &mut egui::Ui) -> bool {
         let before = self.config.clone();
+        let before_mh = self.metahuman.clone();
         let detailed = self.detailed[self.tab()];
         let cat = self.catalog.clone();
+        let mh_cat = self.mh_catalog.clone();
         match self.section {
             Section::Body => body(ui, &cat, &mut self.config, detailed),
-            Section::Face => face(ui, &cat, &mut self.config, detailed),
+            Section::Face => {
+                if let Some(mh_cat) = mh_cat.as_deref().filter(|_| !self.config.robot) {
+                    metahuman_face(
+                        ui,
+                        &cat,
+                        mh_cat,
+                        &mut self.config,
+                        &mut self.metahuman,
+                        detailed,
+                    );
+                } else {
+                    face(ui, &cat, &mut self.config, detailed);
+                }
+            }
             Section::Costume => costume(ui, &cat, &mut self.config, detailed),
             Section::Kit => kit(ui, &cat, &mut self.config, detailed, &mut self.emblem),
             Section::Colours => colours(ui, &cat, &mut self.config, detailed),
         }
-        self.config != before
+        self.config != before || self.metahuman != before_mh
     }
 }
 
@@ -480,6 +520,155 @@ fn face(ui: &mut egui::Ui, cat: &CharacterCatalog, c: &mut CharacterConfig, deta
     });
     shape(ui, c, "Face");
     fine_detail(ui, cat, c, true);
+}
+
+/// MetaHuman Face & Hair section: preset picker, groom pickers (hair, eyebrows,
+/// beard, mustache), hair/eye colours, and live `face:*` sliders that drive
+/// GPU morph targets without rebuilding the model.
+fn metahuman_face(
+    ui: &mut egui::Ui,
+    cat: &CharacterCatalog,
+    mh_cat: &MetaHumanCatalog,
+    c: &mut CharacterConfig,
+    mh: &mut MetaHumanLook,
+    detailed: bool,
+) {
+    if mh_cat.presets.len() > 1 {
+        let mut current = mh.preset.clone().unwrap_or_default();
+        let mut options = vec![(String::new(), "Auto (from gender)".to_string())];
+        for p in &mh_cat.presets {
+            let label = if p.entry.label.is_empty() {
+                p.entry.id.clone()
+            } else {
+                p.entry.label.clone()
+            };
+            options.push((p.entry.id.clone(), label));
+        }
+        combo(ui, "Head & body preset", &mut current, &options);
+        mh.preset = (!current.is_empty()).then_some(current);
+    }
+
+    let Some(preset) = mh_cat.preset_for(Some(mh), c.body.gender < 0.5) else {
+        face(ui, cat, c, detailed);
+        return;
+    };
+
+    groom_combo(ui, "Hair", &mut mh.hair, &preset.entry.grooms.hair);
+    ui.label(RichText::new("Hair colour").strong());
+    let mut hc = c.hair_color.clone();
+    swatches(
+        ui,
+        &mut hc,
+        cat.hair_colors.iter().map(|h| (&h.id, &h.label)),
+        "Natural",
+    );
+    c.hair_color = hc;
+
+    groom_combo(
+        ui,
+        "Eyebrows",
+        &mut mh.eyebrows,
+        &preset.entry.grooms.eyebrows,
+    );
+    if !preset.entry.grooms.beard.is_empty() {
+        groom_combo(ui, "Beard", &mut mh.beard, &preset.entry.grooms.beard);
+    }
+    if detailed && !preset.entry.grooms.mustache.is_empty() {
+        groom_combo(
+            ui,
+            "Mustache",
+            &mut mh.mustache,
+            &preset.entry.grooms.mustache,
+        );
+    }
+
+    ui.separator();
+    ui.horizontal(|ui| {
+        ui.add_sized([130.0, 20.0], egui::Label::new("Eye colour"));
+        colour_pick(ui, &mut c.eye_color, "#5a7a9a");
+    });
+    slider(ui, "Eye glow", &mut c.eye_glow, 0.0..=1.0);
+
+    metahuman_face_sliders(ui, preset, mh, detailed);
+}
+
+fn groom_combo(ui: &mut egui::Ui, label: &str, slot: &mut Option<String>, grooms: &[String]) {
+    if grooms.is_empty() {
+        return;
+    }
+    let mut current = slot.clone().unwrap_or_default();
+    let mut options = vec![
+        (String::new(), "Auto".to_string()),
+        ("none".to_string(), "None".to_string()),
+    ];
+    for g in grooms {
+        options.push((g.clone(), format_groom_label(g)));
+    }
+    combo(ui, label, &mut current, &options);
+    *slot = (!current.is_empty()).then_some(current);
+}
+
+fn metahuman_face_sliders(
+    ui: &mut egui::Ui,
+    preset: &MetaHumanPreset,
+    mh: &mut MetaHumanLook,
+    detailed: bool,
+) {
+    let curated = curated_face_sliders(preset);
+    if curated.is_empty() {
+        return;
+    }
+    ui.separator();
+    ui.horizontal(|ui| {
+        ui.label(RichText::new("Face sculpt (live)").strong());
+        if !mh.face.is_empty() && ui.small_button("Reset").clicked() {
+            mh.face.clear();
+        }
+    });
+    for s in &curated {
+        mh_slider_row(ui, s, mh);
+    }
+    if detailed {
+        let extras: Vec<_> = preset
+            .look
+            .face_sliders()
+            .iter()
+            .filter(|s| !curated.iter().any(|c| c.name == s.name))
+            .collect();
+        if !extras.is_empty() {
+            egui::CollapsingHeader::new("All face sliders")
+                .id_salt("mh-all-face-sliders")
+                .show(ui, |ui| {
+                    for s in extras {
+                        mh_slider_row(ui, s, mh);
+                    }
+                });
+        }
+    }
+}
+
+fn mh_slider_row(ui: &mut egui::Ui, s: &crate::metahuman::FaceSliderInfo, mh: &mut MetaHumanLook) {
+    let key = s.name.strip_prefix("face:").unwrap_or(&s.name);
+    let lo = s.min.unwrap_or(-1.5).clamp(-FACE_WEIGHT_LIMIT, 0.0) as f64;
+    let hi = s.max.unwrap_or(1.5).clamp(0.0, FACE_WEIGHT_LIMIT) as f64;
+    let (lo, hi) = if hi > lo { (lo, hi) } else { (-1.5, 1.5) };
+    let mut v = mh
+        .face
+        .get(key)
+        .or_else(|| mh.face.get(&s.name))
+        .copied()
+        .unwrap_or(0.0) as f64;
+    let was = v;
+    let label = format_slider_label(s);
+    slider(ui, &label, &mut v, lo..=hi);
+    if (v - was).abs() > 1e-6 {
+        mh.face.remove(&s.name);
+        if v.abs() < 0.005 {
+            mh.face.remove(key);
+        } else {
+            mh.face.insert(key.to_string(), v as f32);
+        }
+    }
 }
 
 fn costume(ui: &mut egui::Ui, cat: &CharacterCatalog, c: &mut CharacterConfig, detailed: bool) {

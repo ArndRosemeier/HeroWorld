@@ -198,6 +198,7 @@ pub struct Title {
 struct ShownHero {
     key: u64,
     entity: EntityId,
+    model: Arc<AnimatedModel>,
     pedestal: EntityId,
     clip: &'static str,
 }
@@ -299,7 +300,14 @@ impl Title {
         let catalog = Arc::new(catalog);
         if std::env::var("HW_TITLE_PANEL").as_deref() == Ok("creator") {
             let look = self.current_look(&catalog);
-            self.creator = Some((Creator::new(catalog.clone(), &look), false));
+            self.creator = Some((
+                Creator::new_with_metahuman(
+                    catalog.clone(),
+                    &look,
+                    self.profile.metahuman.as_ref(),
+                ),
+                false,
+            ));
             if let Ok(s) = std::env::var("HW_CREATOR_SECTION") {
                 if let Some(c) = self.creator.as_mut() {
                     c.0.section = match s.as_str() {
@@ -346,32 +354,51 @@ impl Title {
         })
     }
 
-    /// The looks the foreground hero should wear now: the creator's, or
-    /// the hero we have.
-    fn shown_look(&self) -> Option<CharacterConfig> {
+    /// The looks (plus optional MetaHuman overrides) the foreground hero should
+    /// wear now: the creator's, or the hero we have.
+    fn shown_look_with(
+        &self,
+    ) -> Option<(CharacterConfig, Option<crate::metahuman::MetaHumanLook>)> {
         match (&self.creator, &self.catalog) {
-            (Some((c, _)), _) => Some(c.look()),
+            (Some((c, _)), _) => Some((c.look(), c.metahuman_look())),
             // No hero picked: nobody stands on the pedestal.
             (None, Some(_)) if self.profile.slot.is_none() => None,
-            (None, Some(cat)) => Some(self.current_look(cat)),
+            (None, Some(cat)) => Some((self.current_look(cat), self.profile.metahuman.clone())),
             _ => None,
         }
     }
 
-    /// Looks to build for the foreground hero, once each: (key, looks).
-    pub fn wanted_look(&mut self) -> Option<(u64, CharacterConfig)> {
-        let look = self.shown_look()?;
-        let key = crate::looks::key(&look);
+    /// Looks to build for the foreground hero, once each: (key, looks, metahuman).
+    /// While the creator is open, the key ignores live `face:*` slider weights
+    /// so dragging face sliders updates GPU morphs without triggering a rebuild.
+    pub fn wanted_look(
+        &mut self,
+    ) -> Option<(
+        u64,
+        CharacterConfig,
+        Option<crate::metahuman::MetaHumanLook>,
+    )> {
+        let (look, mh) = self.shown_look_with()?;
+        let key = if self.creator.is_some() {
+            crate::looks::preview_key(&look, mh.as_ref())
+        } else {
+            crate::looks::key_with(&look, mh.as_ref())
+        };
         if self.asked == Some(key) || self.hero.as_ref().is_some_and(|h| h.key == key) {
             return None;
         }
         self.asked = Some(key);
-        Some((key, look))
+        Some((key, look, mh))
     }
 
     /// The key of the looks the foreground hero should wear.
     pub fn wanted_key(&self) -> Option<u64> {
-        self.shown_look().map(|l| crate::looks::key(&l))
+        let (look, mh) = self.shown_look_with()?;
+        Some(if self.creator.is_some() {
+            crate::looks::preview_key(&look, mh.as_ref())
+        } else {
+            crate::looks::key_with(&look, mh.as_ref())
+        })
     }
 
     /// A built hero arrived: shown if it is the one wanted.
@@ -380,17 +407,24 @@ impl Title {
         world: &mut World,
         key: u64,
         model: Arc<AnimatedModel>,
+        initial_morphs: &[(String, f32)],
     ) -> EngineResult<()> {
         if self.wanted_key() != Some(key) {
             return Ok(());
         }
         self.drop_hero(world);
-        let entity = world.spawn_animated_shared(model, Place::new(0.0, -900.0, 0.0))?;
+        let entity = world.spawn_animated_shared(model.clone(), Place::new(0.0, -900.0, 0.0))?;
+        if !initial_morphs.is_empty() {
+            crate::metahuman::apply_initial_morphs(world, entity, initial_morphs);
+        }
+        let _ = world.insert(entity, crate::poses::RigModel(model.clone()));
         world.set_animation_blend(entity, 0.3)?;
+        let _ = world.set_eyes(entity, Some(Eyes::new()));
         let pedestal = world.place(pedestal_mesh()?, Place::new(0.0, -900.0, 0.0))?;
         self.hero = Some(ShownHero {
             key,
             entity,
+            model,
             pedestal,
             clip: "",
         });
@@ -476,6 +510,11 @@ impl Title {
         if h.clip != clip {
             h.clip = clip;
             world.play_animation(h.entity, clip)?;
+        }
+        // Live MetaHuman face sliders update GPU morph weights in place every
+        // frame without triggering a slow model rebuild.
+        if let Some((c, _)) = &self.creator {
+            crate::metahuman::apply_face_morphs(world, h.entity, &h.model, &c.metahuman.face);
         }
         // Gentle gaze toward the viewer so the hero feels alive on the title
         // screen and in the character creator.
@@ -979,7 +1018,14 @@ impl Title {
                         if r.clicked() {
                             sfx.push(Sfx::Click);
                             let look = self.current_look(&cat);
-                            self.creator = Some((Creator::new(cat.clone(), &look), true));
+                            self.creator = Some((
+                                Creator::new_with_metahuman(
+                                    cat.clone(),
+                                    &look,
+                                    self.profile.metahuman.as_ref(),
+                                ),
+                                true,
+                            ));
                         }
                         let tip = if r.hovered() {
                             CREAM
@@ -1188,7 +1234,11 @@ impl Title {
         let (creator, existing) = self.creator.as_mut()?;
         let existing = *existing;
         let mut close = false;
-        let mut start: Option<(String, CharacterConfig)> = None;
+        let mut start: Option<(
+            String,
+            CharacterConfig,
+            Option<crate::metahuman::MetaHumanLook>,
+        )> = None;
         egui::Area::new(egui::Id::new("creator card"))
             .fixed_pos(pos2(left.min(40.0), top))
             .order(egui::Order::Foreground)
@@ -1254,6 +1304,7 @@ impl Title {
                                 if ui.button("Keep these looks").clicked() {
                                     sfx.push(Sfx::Click);
                                     self.profile.look = Some(creator.look());
+                                    self.profile.metahuman = creator.metahuman_look();
                                     self.profile.save();
                                     close = true;
                                 }
@@ -1267,7 +1318,7 @@ impl Title {
                                     .fill(HERO_RED),
                                 );
                                 if go.clicked() {
-                                    start = Some((name, creator.look()));
+                                    start = Some((name, creator.look(), creator.metahuman_look()));
                                 }
                             }
                         });
@@ -1292,10 +1343,9 @@ impl Title {
                     r.on_hover_cursor(egui::CursorIcon::Grab);
                 });
         }
-        let ready = self
-            .hero
-            .as_ref()
-            .is_some_and(|h| Some(h.key) == Some(crate::looks::key(&creator.look())));
+        let preview_k =
+            crate::looks::preview_key(&creator.look(), creator.metahuman_look().as_ref());
+        let ready = self.hero.as_ref().is_some_and(|h| h.key == preview_k);
         if !ready {
             let at = self.hero_rect.map_or(pos2(w * 0.68, h * 0.5), |r| {
                 pos2(r.center().x, r.top() - 10.0)
@@ -1315,8 +1365,8 @@ impl Title {
                     );
                 });
         }
-        if let Some((name, look)) = start {
-            choice = self.new_hero(name, Some(look));
+        if let Some((name, look, mh)) = start {
+            choice = self.new_hero(name, Some(look), mh);
         }
         if close || ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             self.creator = None;
@@ -1378,7 +1428,7 @@ impl Title {
                                         .add_enabled(ok, egui::Button::new("Start the adventure"))
                                         .clicked()
                                     {
-                                        choice = self.new_hero(name, None);
+                                        choice = self.new_hero(name, None, None);
                                     }
                                 } else if let Some(cat) = self.catalog.clone() {
                                     if ui
@@ -1484,9 +1534,17 @@ impl Title {
 
     /// The new hero is made: they take their slot (and are saved there at
     /// once), and the game starts with them.
-    fn new_hero(&mut self, name: String, look: Option<CharacterConfig>) -> Option<Choice> {
+    fn new_hero(
+        &mut self,
+        name: String,
+        look: Option<CharacterConfig>,
+        metahuman: Option<crate::metahuman::MetaHumanLook>,
+    ) -> Option<Choice> {
         let slot = self.new_slot.or_else(Profile::free_slot)?;
-        if !self.profile.start_new(slot, &name, look.clone()) {
+        if !self
+            .profile
+            .start_new_with_metahuman(slot, &name, look.clone(), metahuman)
+        {
             self.status = Some(("That slot is taken.".into(), true));
             return None;
         }
