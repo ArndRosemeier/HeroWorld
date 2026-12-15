@@ -21,7 +21,7 @@ checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 [[package]]
 name = "actors-core"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Actors?rev=52bfec8654345990d88ce44b3e25c8f45ee3906a#52bfec8654345990d88ce44b3e25c8f45ee3906a"
+source = "git+https://github.com/ArndRosemeier/Actors?rev=787ad8005cd213b3fa368df74ee141d1a0aa8653#787ad8005cd213b3fa368df74ee141d1a0aa8653"
 dependencies = [
  "indexmap",
  "regex",
@@ -33,7 +33,7 @@ dependencies = [
 [[package]]
 name = "actors-engine"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Actors?rev=52bfec8654345990d88ce44b3e25c8f45ee3906a#52bfec8654345990d88ce44b3e25c8f45ee3906a"
+source = "git+https://github.com/ArndRosemeier/Actors?rev=787ad8005cd213b3fa368df74ee141d1a0aa8653#787ad8005cd213b3fa368df74ee141d1a0aa8653"
 dependencies = [
  "actors-core",
  "actors-generator",
@@ -47,7 +47,7 @@ dependencies = [
 [[package]]
 name = "actors-generator"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Actors?rev=52bfec8654345990d88ce44b3e25c8f45ee3906a#52bfec8654345990d88ce44b3e25c8f45ee3906a"
+source = "git+https://github.com/ArndRosemeier/Actors?rev=787ad8005cd213b3fa368df74ee141d1a0aa8653#787ad8005cd213b3fa368df74ee141d1a0aa8653"
 dependencies = [
  "actors-core",
  "actors-human",
@@ -59,7 +59,7 @@ dependencies = [
 [[package]]
 name = "actors-human"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Actors?rev=52bfec8654345990d88ce44b3e25c8f45ee3906a#52bfec8654345990d88ce44b3e25c8f45ee3906a"
+source = "git+https://github.com/ArndRosemeier/Actors?rev=787ad8005cd213b3fa368df74ee141d1a0aa8653#787ad8005cd213b3fa368df74ee141d1a0aa8653"
 dependencies = [
  "actors-core",
  "indexmap",
@@ -1215,8 +1215,8 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.344.0"
-source = "git+https://github.com/ArndRosemeier/Engine?branch=main#e52299a58e0df771245b9f97e80f96de1890686f"
+version = "0.346.0"
+source = "git+https://github.com/ArndRosemeier/Engine?branch=main#6dbbfb3bb51f3fbc307248668b9806c4f111d9c5"
 dependencies = [
  "ash",
  "bytemuck",

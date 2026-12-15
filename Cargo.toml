@@ -40,10 +40,10 @@ engine = { git = "https://github.com/ArndRosemeier/Engine", branch = "main" }
 bevy_ecs = { version = "0.20", default-features = false, features = ["std"] }
 # Characters: the Rust port of Actors (pinned; bump the rev to follow it).
 # actors-engine follows Engine main, so both resolve to the one Engine above.
-actors-core = { git = "https://github.com/ArndRosemeier/Actors", rev = "52bfec8654345990d88ce44b3e25c8f45ee3906a" }
-actors-engine = { git = "https://github.com/ArndRosemeier/Actors", rev = "52bfec8654345990d88ce44b3e25c8f45ee3906a" }
-actors-generator = { git = "https://github.com/ArndRosemeier/Actors", rev = "52bfec8654345990d88ce44b3e25c8f45ee3906a" }
-actors-human = { git = "https://github.com/ArndRosemeier/Actors", rev = "52bfec8654345990d88ce44b3e25c8f45ee3906a" }
+actors-core = { git = "https://github.com/ArndRosemeier/Actors", rev = "787ad8005cd213b3fa368df74ee141d1a0aa8653" }
+actors-engine = { git = "https://github.com/ArndRosemeier/Actors", rev = "787ad8005cd213b3fa368df74ee141d1a0aa8653" }
+actors-generator = { git = "https://github.com/ArndRosemeier/Actors", rev = "787ad8005cd213b3fa368df74ee141d1a0aa8653" }
+actors-human = { git = "https://github.com/ArndRosemeier/Actors", rev = "787ad8005cd213b3fa368df74ee141d1a0aa8653" }
 glam = "0.33"
 libm = "0.2"
 # The GameHub lobby and relay: a WebSocket over TLS (ring, so Windows builds need no extra tools).
