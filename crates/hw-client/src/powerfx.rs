@@ -915,6 +915,13 @@ pub struct PowerVfx {
     seed: u32,
 }
 
+/// The width of a volume's eddies (m) from the radius it starts at: a fixed
+/// grain in metres, so flames, smoke and vapour keep their filaments as the
+/// burst swells instead of stretching them (Engine's flowing textures).
+fn eddy(radius: f32, share: f32) -> f32 {
+    (radius * share).clamp(0.12, 1.5)
+}
+
 impl PowerVfx {
     fn next_seed(&mut self) -> u32 {
         self.seed = self.seed.wrapping_add(1).max(1);
@@ -1095,7 +1102,10 @@ impl PowerVfx {
     pub fn fire_burst(&mut self, world: &mut World, at: Vec3, radius: f32, life: f32) {
         self.spawn_volume(
             world,
-            FxVolume::fire(at, radius).heat(4.2).opacity(0.95),
+            FxVolume::fire(at, radius)
+                .heat(4.2)
+                .opacity(0.95)
+                .flow_scale_m(eddy(radius, 0.3)),
             life,
             radius * 1.45,
             0.8,
@@ -1113,7 +1123,9 @@ impl PowerVfx {
     pub fn frost_burst(&mut self, world: &mut World, at: Vec3, radius: f32, life: f32) {
         self.spawn_volume(
             world,
-            FxVolume::frost(at, radius).opacity(0.85),
+            FxVolume::frost(at, radius)
+                .opacity(0.85)
+                .flow_scale_m(eddy(radius, 0.35)),
             life,
             radius * 1.35,
             -0.25,
@@ -1133,7 +1145,8 @@ impl PowerVfx {
             world,
             FxVolume::smoke(at, radius, color)
                 .density(0.75)
-                .opacity(0.85),
+                .opacity(0.85)
+                .flow_scale_m(eddy(radius, 0.4)),
             life,
             radius * 1.6,
             1.1,
@@ -1151,7 +1164,9 @@ impl PowerVfx {
     ) {
         self.spawn_volume(
             world,
-            FxVolume::mist(at, radius, color).opacity(0.9),
+            FxVolume::mist(at, radius, color)
+                .opacity(0.9)
+                .flow_scale_m(eddy(radius, 0.35)),
             life,
             radius * 1.4,
             0.3,

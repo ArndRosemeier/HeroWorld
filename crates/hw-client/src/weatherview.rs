@@ -264,7 +264,6 @@ struct Live {
     curtain: EntityId,
     bow: EntityId,
     lamp_globe: LampId,
-    lamp_flash: LampId,
     /// Rain emitters over the shower and round the camera, and how hard
     /// they were started for.
     rain: Vec<EmitterId>,
@@ -282,14 +281,17 @@ pub struct WeatherView {
     spin: f32,
     needle: f32,
     /// Seconds to the next cloud burst, the next cannon shot, and the
-    /// next thunder flash; how long the flash still shows.
+    /// next thunder flash, and where it was.
     cloud_in: f32,
     cannon_in: f32,
     next_cannon: usize,
     shot: f32,
     flash_in: f32,
-    flash: f32,
     flash_at: Vec3,
+    /// Flashes so far: every other one forks a bolt, each its own shape.
+    flashes: u32,
+    /// `HW_WEATHER=storm`: lightning without a pause, for screenshots.
+    strobe: bool,
     bow_was: bool,
     /// Seconds added to the game clock (screenshots: `HW_WEATHER`).
     shift: f64,
@@ -298,12 +300,13 @@ pub struct WeatherView {
     heard: Heard,
 }
 
-/// `HW_WEATHER=brew|rain|clear|bow|fair`: the round starts at that point
-/// (screenshots of each stage).
+/// `HW_WEATHER=brew|rain|storm|clear|bow|fair`: the round starts at that
+/// point (screenshots of each stage; `storm` is the rain with lightning
+/// striking all the time, so any frame shows a flash and a bolt).
 fn shift_from_env() -> f64 {
     match std::env::var("HW_WEATHER").as_deref() {
         Ok("brew") => 75.0,
-        Ok("rain") => 140.0,
+        Ok("rain" | "storm") => 140.0,
         Ok("clear") => 192.0,
         Ok("bow") => 225.0,
         Ok("fair") => 20.0,
@@ -343,8 +346,9 @@ impl WeatherView {
             next_cannon: 0,
             shot: 0.0,
             flash_in: 6.0,
-            flash: 0.0,
             flash_at: Vec3::ZERO,
+            flashes: 0,
+            strobe: std::env::var("HW_WEATHER").as_deref() == Ok("storm"),
             bow_was: false,
             shift: 0.0,
             now: Shower::default(),
@@ -410,7 +414,6 @@ impl WeatherView {
             curtain: make(world, &p.curtain, false)?,
             bow: make(world, &p.bow, false)?,
             lamp_globe: world.add_lamp(Lamp::point(globe_at, rgb(255, 210, 120), 30.0, 40.0))?,
-            lamp_flash: world.add_lamp(Lamp::point(globe_at, rgb(220, 230, 255), 0.0, 10.0))?,
             rain: Vec::new(),
             near: None,
             tier: 0,
@@ -430,7 +433,6 @@ impl WeatherView {
                 world.despawn(id);
             }
             world.remove_lamp(live.lamp_globe);
-            world.remove_lamp(live.lamp_flash);
             Self::stop_rain(world, &mut live);
         }
         self.heard = Heard::default();
@@ -740,12 +742,14 @@ impl WeatherView {
 
         // Thunder now and then in the heart of the storm: a flash in the
         // cloud lighting the street, the rumble after it.
-        self.flash = (self.flash - dt).max(0.0);
         if s.rain > 0.6 {
             self.flash_in -= dt;
             if self.flash_in <= 0.0 {
-                self.flash_in = self.rng.range(6.0, 15.0);
-                self.flash = 0.35;
+                self.flash_in = if self.strobe {
+                    0.3
+                } else {
+                    self.rng.range(6.0, 15.0)
+                };
                 let a = self.rng.range(0.0, std::f32::consts::TAU);
                 let r = self.rng.range(0.0, WX_RAIN_R as f32 * 0.6);
                 self.flash_at = centre.with_y(cloud_y + 4.0) + Vec3::new(a.sin(), 0.0, a.cos()) * r;
@@ -766,26 +770,21 @@ impl WeatherView {
                         )
                         .with_emissive_intensity(2.5),
                 )?;
+                // Engine's storm lightning: the cloud lit from inside, a
+                // flash over the streets under it and, every other time, a
+                // forked bolt down to the roofs (the double flicker is its own).
+                self.flashes = self.flashes.wrapping_add(1);
+                world.trigger_lightning(
+                    engine::sky::Lightning::at(self.flash_at)
+                        .intensity(1.3)
+                        .light_range(260.0)
+                        .bolt(self.strobe || self.flashes.is_multiple_of(2))
+                        .bolt_seed(self.flashes as u64)
+                        .bolt_end_y(live.origin.y + 6.0),
+                )?;
                 self.heard.thunder.push(self.flash_at);
             }
         }
-        // A double flicker: bright, a dip, bright again.
-        let f = self.flash;
-        let flick = if f > 0.22 || (0.08..0.16).contains(&f) {
-            1.0
-        } else {
-            0.0
-        };
-        world.set_lamp(
-            live.lamp_flash,
-            Lamp::point(
-                self.flash_at - Vec3::Y * 12.0,
-                rgb(215, 225, 255),
-                3500.0 * flick,
-                220.0,
-            ),
-        )?;
-
         // The rainbow: in the sun after the rain, standing beyond the
         // shower and turned to whoever looks at it.
         let bow = (s.bow as f32) * day.powf(1.5);

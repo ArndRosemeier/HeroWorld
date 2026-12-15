@@ -205,6 +205,31 @@ Not needed for the first playable city, but the design depends on them eventuall
   tile drawn rotated and offset, blended at the seams), or a second, larger-scale detail
   layer, would fix it for every textured surface without extra geometry.
 
+## Taken from Engine 0.344 (2026-12-15, HeroWorld 0.337)
+
+HeroWorld moved from Engine 0.234 to 0.344. What the game uses of it:
+
+- **By itself:** the speed waves (cached sun-shadow cascades, GPU-driven instancing and culling,
+  compute skinning, cheaper TAA, SSAO, GI and water), video memory that goes back when town
+  pieces leave and texture sizes that follow memory pressure, hair and cutout rendering, lit
+  rooms through doorways and steady bounce light.
+- **Storm lightning:** `World::trigger_lightning` for the weather tower's storm
+  (`weatherview.rs`), in place of a flickering point lamp.
+- **Living lights:** `LivingLights`, `Swarm` and `GlowCeiling` in Molehaven's great hall
+  (`cavernlife.rs`).
+- **Flowing textures:** `FxVolume::flow_scale_m` on the power bursts (`powerfx.rs`).
+- **Window close:** `World::set_handle_close` / `take_close_requested` send the close button
+  through the menu's Quit, so the hero is saved. Engine's own Ctrl+Enter / Alt+Enter replaced
+  the game's Alt+Enter code.
+
+Not taken yet, and why: `World::reset` (back to the title still restarts the process, the one
+teardown that cannot leak; worth a thread of its own), `AnimatedModel::footfalls` (the hero's
+steps are still timed by stride length; needs the clip clock from the hero view),
+`Label::mark`, `MapPin::Pointer` and the skinned-UI widgets (HeroWorld draws its own labels,
+minimap and UI), Engine's `dress` and loose cloth (Actors fits its garments itself; a change
+for Actors' adapter), `GroundLayers::with_under_land` and `with_scatter` (the town ground is
+not painted ground layers yet).
+
 ## Done for HeroWorld (2026-12-07, Engine 0.173)
 
 - **Far sun shadows for meshes:** `ShadowSettings::far_end_m` extends a fourth cached shadow

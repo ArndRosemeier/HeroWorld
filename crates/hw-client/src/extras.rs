@@ -74,6 +74,8 @@ pub struct TownExtras {
     pub drill: Option<crate::drillview::DrillView>,
     /// The weather tower's cloud, rain and rainbow.
     pub weather: Option<crate::weatherview::WeatherView>,
+    /// Molehaven's glow-jellies and glow-worms.
+    pub cavern_life: Option<crate::cavernlife::CavernLife>,
     pub waterfront: Option<crate::waterfrontview::WaterfrontView>,
     /// The sights: springs, waystones, wisps and the courses' gates.
     pub explore: Option<crate::exploreview::ExploreView>,
@@ -130,6 +132,9 @@ impl TownExtras {
         }
         if let Some(mut w) = self.weather.take() {
             w.clear(world);
+        }
+        if let Some(mut c) = self.cavern_life.take() {
+            c.clear(world);
         }
     }
 }
@@ -435,6 +440,7 @@ fn assemble(
         rocket: Some(crate::rocketview::RocketView::new(town)),
         atom: Some(crate::atomview::AtomView::new(town)),
         weather: Some(crate::weatherview::WeatherView::new(town)),
+        cavern_life: Some(crate::cavernlife::CavernLife::new(town)),
     }
 }
 

@@ -183,6 +183,7 @@ pub fn day_grade() -> ColorGrade {
         shadows: Vec3::new(0.93, 0.97, 1.05),
         highlights: Vec3::new(1.04, 1.01, 0.95),
         vignette: 0.12,
+        colors: Default::default(),
     }
 }
 
@@ -197,6 +198,7 @@ pub fn golden_grade() -> ColorGrade {
         shadows: Vec3::new(0.9, 0.93, 1.08),
         highlights: Vec3::new(1.06, 1.0, 0.9),
         vignette: 0.16,
+        colors: Default::default(),
     }
 }
 
@@ -211,6 +213,7 @@ pub fn night_grade() -> ColorGrade {
         shadows: Vec3::new(0.82, 0.9, 1.12),
         highlights: Vec3::new(1.06, 1.0, 0.92),
         vignette: 0.22,
+        colors: Default::default(),
     }
 }
 

@@ -1229,6 +1229,7 @@ fn costume_part_to_skin_mesh(p: &PartMesh, config: &CharacterConfig) -> SkinMesh
         albedo,
         maps,
         morphs: Vec::new(),
+        push: Vec::new(),
         material: p.name.clone(),
     }
 }
@@ -2460,6 +2461,7 @@ mod tests {
             albedo: None,
             maps: MaterialMaps::default(),
             morphs: Vec::new(),
+            push: Vec::new(),
             material: "skin_body".into(),
         };
 
@@ -2493,6 +2495,8 @@ mod tests {
             clips: vec![make_idle("idle"), make_idle("walk")],
             bind_local,
             morph_targets: vec!["blink".into(), "face:jawWidth".into()],
+            colliders: Vec::new(),
+            cloth: None,
         }
     }
 
@@ -2543,6 +2547,7 @@ mod tests {
             albedo: None,
             maps: MaterialMaps::default(),
             morphs: Vec::new(),
+            push: Vec::new(),
             material: "skin_body".into(),
         };
         let hidden: BTreeSet<u32> = [0, 1, 2, 999].into_iter().collect();
@@ -2576,6 +2581,7 @@ mod tests {
             albedo: None,
             maps: MaterialMaps::default(),
             morphs: Vec::new(),
+            push: Vec::new(),
             material: mat.into(),
         };
         let mut meshes = vec![dummy("hair"), dummy("scalp")];
@@ -3012,6 +3018,7 @@ mod tests {
                 albedo: None,
                 maps: MaterialMaps::default(),
                 morphs: Vec::new(),
+                push: Vec::new(),
                 material: mat.into(),
             }
         };

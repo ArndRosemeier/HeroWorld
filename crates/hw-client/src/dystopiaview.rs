@@ -33,6 +33,7 @@ pub fn grade() -> ColorGrade {
         shadows: Vec3::new(0.78, 0.96, 0.84),
         highlights: Vec3::new(1.08, 0.97, 0.9),
         vignette: 0.5,
+        colors: Default::default(),
     }
 }
 

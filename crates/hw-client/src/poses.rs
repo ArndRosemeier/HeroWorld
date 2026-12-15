@@ -2224,6 +2224,8 @@ mod tests {
             meshes: Vec::new(),
             clips: vec![idle],
             morph_targets: Vec::new(),
+            colliders: Vec::new(),
+            cloth: None,
         }
     }
 

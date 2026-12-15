@@ -240,7 +240,7 @@ pub const CONTROLS: &[(&str, &str)] = &[
         "Escape",
         "Frees the mouse when it is locked; closes the open window",
     ),
-    ("Alt+Enter", "Window or fullscreen"),
+    ("Alt+Enter or Ctrl+Enter", "Window or fullscreen"),
     (
         "Menu button (top right)",
         "Settings, controls, arrange the screen, back to the title screen, quit (Alt frees the mouse to click it)",

@@ -740,6 +740,7 @@ mod tests {
                 albedo: None,
                 maps: Default::default(),
                 morphs: vec![],
+                push: Vec::new(),
                 material: String::new(),
             }],
             clips: [
@@ -755,6 +756,8 @@ mod tests {
             .collect(),
             bind_local: vec![(Vec3::ZERO, Quat::IDENTITY, Vec3::ONE)],
             morph_targets: vec![],
+            colliders: Vec::new(),
+            cloth: None,
         };
         Built {
             who: Who::Citizen(look),

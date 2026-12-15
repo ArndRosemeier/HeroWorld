@@ -106,7 +106,11 @@ impl WorldGenerator for TownGround {
         if green > 0.0 && self.in_town_bounds(p) {
             green *= self.clearance_mask(p);
         }
-        Some(engine::voxel_terrain::GroundCover { green, snow_line })
+        Some(engine::voxel_terrain::GroundCover {
+            green,
+            snow_line,
+            soil: 0.0,
+        })
     }
 
     /// How wild the grass grows (0 mown lawn .. 1 tall wildflower meadow),

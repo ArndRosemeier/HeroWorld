@@ -58,7 +58,7 @@
 //! `hero` (default), `inside`, `sky`, `overview`, `street`, `river`, `cutaway`, `park`, `pad`, `spire`, `plinth` (the spire plaza's edge and steps close up), `lighthouse`, `quay`, `wrecked`, `traffic`, `signals`, `market`, `skylanes`, `lift` (a stair pavilion), `stairs` (part way down its spiral), `tunnel`, `molehaven`, `molegate` (its gate on the street), `molesign` (a signpost to it), `moleramp` (the sign over the ramp down from the tunnels), `moleroom` (a side chamber), `tube` (a tube station's street pavilion), `station`, `tubeline`, `capsule`, `ruin`, `lab`, `kiosk`, `grotto`, `comet`, `cometlobby`, `cometgallery`, `cometstairs`, `comethall`, `cometlift` (a Comet building with its game-scale interior; `HW_COMET=0|1|2` picks the atrium, grand hall or split-level one), `hospital`, `ward`, `pods`, `hospitaldoor` (the nearest hospital: across its plaza, in its Recovery Hall, at its pods, at its door), `rocket`, `rocketpad`, `rocketarm`, `rocketboard` (the rocket port; `HW_ROCKET_T=<s>` freezes its first launch that many seconds in: 5 venting, 25 counting, 31 lit, 40 climbing, 290 landing), `call` (the first call on the police visor, with `HW_INCIDENT`; `HW_VISOR=1` keeps the visor down, `HW_VISOR=0.4` freezes it part way in), `far` (a main road across town, where people and traffic must follow) or
 //! town: 300 a hamlet, 40000 the default, millions a metropolis; joining
 //! players get the host's); `HW_NAME`; `HW_VIEW` =
-//! `hero` (default), `inside`, `sky`, `overview`, `street`, `river`, `cutaway`, `park`, `pad`, `spire`, `plinth` (the spire plaza's edge and steps close up), `lighthouse`, `weather` (the weather tower and its shower; `weathertop`, `weatherfoot`, `weatherstreet` close up; `HW_WEATHER=brew|rain|clear|bow|fair` picks the moment), `quay`, `wrecked`, `traffic`, `signals`, `market`, `skylanes`, `lift` (a stair pavilion), `stairs` (part way down its spiral), `tunnel`, `molehaven`, `molegate` (its gate on the street), `molesign` (a signpost to it), `moleramp` (the sign over the ramp down from the tunnels), `moleroom` (a side chamber), `tube` (a tube station's street pavilion), `station`, `tubeline`, `capsule`, `ruin`, `lab`, `kiosk`, `grotto`, `far` (a main road across town, where people and traffic must follow) or
+//! `hero` (default), `inside`, `sky`, `overview`, `street`, `river`, `cutaway`, `park`, `pad`, `spire`, `plinth` (the spire plaza's edge and steps close up), `lighthouse`, `weather` (the weather tower and its shower; `weathertop`, `weatherfoot`, `weatherstreet` close up; `HW_WEATHER=brew|rain|storm|clear|bow|fair` picks the moment), `quay`, `wrecked`, `traffic`, `signals`, `market`, `skylanes`, `lift` (a stair pavilion), `stairs` (part way down its spiral), `tunnel`, `molehaven`, `molegate` (its gate on the street), `molesign` (a signpost to it), `moleramp` (the sign over the ramp down from the tunnels), `moleroom` (a side chamber), `tube` (a tube station's street pavilion), `station`, `tubeline`, `capsule`, `ruin`, `lab`, `kiosk`, `grotto`, `far` (a main road across town, where people and traffic must follow) or
 //! `props` picks the starting camera (handy with `ENGINE_SCREENSHOT`; `props` looks at the
 //! nearest prop whose kind contains `HW_PROP`, a car by default); `HW_CUT_LEVEL` the floor shown
 //! cut open; `HW_WALK=1` makes the hero run forward on its own (for tests);
@@ -2470,18 +2470,6 @@ fn main() -> EngineResult<()> {
         move |world, frame| {
             // Notices late frames and writes what went on (see `hitch.rs`).
             let _hitch = hw_client::hitch::begin(world, frame.time);
-            // Alt+Enter: window or fullscreen. The key is taken here, so the
-            // chat's Enter does not see it, and Alt does not free the mouse
-            // for this frame (see `cursor_needed`).
-            let alt_enter = frame.ui.ctx().input_mut(|i| {
-                i.consume_key(
-                    engine::ui::egui::Modifiers::ALT,
-                    engine::ui::egui::Key::Enter,
-                )
-            });
-            if alt_enter {
-                world.set_fullscreen(!world.fullscreen());
-            }
             if hide_hud {
                 // Every layer egui knows of is moved far off screen.
                 use engine::ui::egui::{emath::TSTransform, vec2};
@@ -3114,7 +3102,15 @@ fn main() -> EngineResult<()> {
             // The menu (settings, controls, quit) opens from its button.
             menu.button(frame.ui.ctx());
             menu.hosting = open_at.is_some() || session.room_code().is_some();
-            match menu.show(&frame.ui, world) {
+            // The window's close button (and Alt+F4) while a hero plays goes
+            // the menu's Quit way, so the hero is on disk first. Before this
+            // point (loading, the title) Engine closes at once: nothing to save.
+            world.set_handle_close(true);
+            let mut menu_exit = menu.show(&frame.ui, world);
+            if world.take_close_requested() {
+                menu_exit = hw_client::settings::MenuExit::Quit;
+            }
+            match menu_exit {
                 hw_client::settings::MenuExit::Stay => {}
                 hw_client::settings::MenuExit::Quit => {
                     // The hero is on disk before the window closes.
@@ -3461,6 +3457,11 @@ fn main() -> EngineResult<()> {
             hw_client::hitch::mark("atom");
             if let Some(a) = extras.atom.as_mut() {
                 a.update(world, frame.dt)?;
+            }
+            hw_client::hitch::mark("cavern life");
+            if let Some(c) = extras.cavern_life.as_mut() {
+                let eye = world.camera().eye();
+                c.update(world, eye, frame.dt)?;
             }
             hw_client::hitch::mark("drill rig");
             if let Some(d) = extras.drill.as_mut() {
@@ -6597,7 +6598,7 @@ fn main() -> EngineResult<()> {
                     || town_map.open
                     || case_file.taking_pointer()
                     || police.taking_pointer()
-                    || (frame.ui.ctx().input(|i| i.modifiers.alt) && !alt_enter);
+                    || frame.ui.ctx().input(|i| i.modifiers.alt);
                 let clicked_in_world = frame.input.mouse_clicked(MouseButton::Left)
                     && !frame.ui.ctx().is_pointer_over_area();
                 if let Some(lock) = mouselook.update(

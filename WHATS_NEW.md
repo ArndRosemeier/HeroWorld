@@ -3,6 +3,14 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.337 (2026-12-15)
+
+- The game now runs on the newest Engine (0.344, 110 releases on) and Actors: frames are cheaper across the board (shadows, grass, characters, culling and lighting were all reworked for speed with the same picture), video memory is given back when you leave a part of town and textures step down by themselves when the graphics card runs short, hair is fuller with soft wisps at the edges, doorways no longer go black as you walk up to them, and lamp-lit rooms stop shimmering.
+- Storms over the weather tower have real lightning: the cloud lights up from inside, the streets under it flash, and every other strike forks a bolt down to the roofs.
+- Molehaven has living lights: glow-jellies drift under the roof of the great hall, each carrying its own soft light, and drifts of blue glow-worms hang on the rock above them.
+- Flames, smoke, frost vapour and dark mist from powers keep their fine curls as a burst swells, instead of stretching.
+- Closing the window (its close button or Alt+F4) now saves your hero first, the same as Quit. Ctrl+Enter switches between window and full screen too, like Alt+Enter.
+
 ## 0.336 (2026-12-09)
 
 - Upgraded heroes with MetaHuman presets: realistic faces, living eyes, live face-sculpt sliders in the Hero Creator, classic hairstyles, eyebrows, beards and mustaches, plus full support for your superhero suits, capes, masks, belts, glowing eyes and chest emblems — shared across co-op and falling back cleanly when optional character packs are not installed.

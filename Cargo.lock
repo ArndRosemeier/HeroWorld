@@ -21,7 +21,7 @@ checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 [[package]]
 name = "actors-core"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Actors?rev=7c449921f2e5509d4de2d437b930bf3893e1d9f7#7c449921f2e5509d4de2d437b930bf3893e1d9f7"
+source = "git+https://github.com/ArndRosemeier/Actors?rev=52bfec8654345990d88ce44b3e25c8f45ee3906a#52bfec8654345990d88ce44b3e25c8f45ee3906a"
 dependencies = [
  "indexmap",
  "regex",
@@ -33,7 +33,7 @@ dependencies = [
 [[package]]
 name = "actors-engine"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Actors?rev=7c449921f2e5509d4de2d437b930bf3893e1d9f7#7c449921f2e5509d4de2d437b930bf3893e1d9f7"
+source = "git+https://github.com/ArndRosemeier/Actors?rev=52bfec8654345990d88ce44b3e25c8f45ee3906a#52bfec8654345990d88ce44b3e25c8f45ee3906a"
 dependencies = [
  "actors-core",
  "actors-generator",
@@ -47,7 +47,7 @@ dependencies = [
 [[package]]
 name = "actors-generator"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Actors?rev=7c449921f2e5509d4de2d437b930bf3893e1d9f7#7c449921f2e5509d4de2d437b930bf3893e1d9f7"
+source = "git+https://github.com/ArndRosemeier/Actors?rev=52bfec8654345990d88ce44b3e25c8f45ee3906a#52bfec8654345990d88ce44b3e25c8f45ee3906a"
 dependencies = [
  "actors-core",
  "actors-human",
@@ -59,7 +59,7 @@ dependencies = [
 [[package]]
 name = "actors-human"
 version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Actors?rev=7c449921f2e5509d4de2d437b930bf3893e1d9f7#7c449921f2e5509d4de2d437b930bf3893e1d9f7"
+source = "git+https://github.com/ArndRosemeier/Actors?rev=52bfec8654345990d88ce44b3e25c8f45ee3906a#52bfec8654345990d88ce44b3e25c8f45ee3906a"
 dependencies = [
  "actors-core",
  "indexmap",
@@ -1215,8 +1215,8 @@ dependencies = [
 
 [[package]]
 name = "engine"
-version = "0.1.0"
-source = "git+https://github.com/ArndRosemeier/Engine?branch=main#cdc106735adefa8efb2cbbe4050afc38bd5a178f"
+version = "0.344.0"
+source = "git+https://github.com/ArndRosemeier/Engine?branch=main#e52299a58e0df771245b9f97e80f96de1890686f"
 dependencies = [
  "ash",
  "bytemuck",
@@ -1227,6 +1227,7 @@ dependencies = [
  "flate2",
  "glam 0.33.12",
  "gltf",
+ "half",
  "image",
  "libc",
  "meshopt",
@@ -1241,6 +1242,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tiny-skia",
  "wgpu",
+ "wgpu-core",
  "windows-sys 0.59.0",
  "winit",
 ]
@@ -4739,7 +4741,7 @@ checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
 [[package]]
 name = "wgpu"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?branch=main#cdc106735adefa8efb2cbbe4050afc38bd5a178f"
+source = "git+https://github.com/ArndRosemeier/Engine?branch=main#e52299a58e0df771245b9f97e80f96de1890686f"
 dependencies = [
  "arrayvec",
  "bitflags 2.13.2",
@@ -4766,7 +4768,7 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "25.0.2"
-source = "git+https://github.com/ArndRosemeier/Engine?branch=main#cdc106735adefa8efb2cbbe4050afc38bd5a178f"
+source = "git+https://github.com/ArndRosemeier/Engine?branch=main#e52299a58e0df771245b9f97e80f96de1890686f"
 dependencies = [
  "arrayvec",
  "bit-set",

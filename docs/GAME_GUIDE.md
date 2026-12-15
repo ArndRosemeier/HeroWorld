@@ -109,7 +109,7 @@ elsewhere). One saving thread writes it (the game thread only hands over text, s
 cannot hitch), each write is atomic (temp file, sync, rename, old file kept as `.bak`), a
 broken file falls back to its `.bak` and is never overwritten, and lifetime karma on disk
 never goes down. The settings (world, volumes, picture, mouse, voice, the slot played)
-are in `profile.json`. Quitting saves, and if shutting down hangs, a watchdog flushes and
+are in `profile.json`. Quitting saves, and so does closing the window (its close button or Alt+F4 goes the same way as Quit, 0.337); if shutting down hangs, a watchdog flushes and
 ends the process after 5 s. A joiner brings their own picked hero into a friend's world.
 
 The game client keeps **no world save** between runs in single player: damage, broken
@@ -156,7 +156,7 @@ From `settings::CONTROLS` (shown in the game under the menu button → Controls)
 | Enter or / | Chat: type a line, Enter says it (in a speech bubble over your head and in the chat window), Escape cancels |
 | K | Knock nearby townspeople over (a ragdoll test, still in the game) |
 | Escape | Frees a locked mouse and closes the open window; it no longer opens the menu |
-| Alt+Enter | Window or fullscreen (borderless); the chat and the mouse stay as they were |
+| Alt+Enter or Ctrl+Enter | Window or fullscreen (borderless); the chat and the mouse stay as they were |
 | Menu button (round, top right under the police computer icon; Alt frees the mouse to click it) | Menu: back, settings, controls, arrange the screen, back to the title screen (asks first when hosting), quit. A draggable, resizable HUD piece (`menu` in `ui_layout.json`) |
 
 On foot the hero steps up and down ledges up to 0.45 m (`collision::STEP`) without
@@ -1597,8 +1597,10 @@ the sky greys over and the sun goes in. No rain falls indoors or underground.
 Gameplay: a house fire under the rain (rain over half strength) burns at half pace, so the
 people inside hold out twice as long. Sound: the machinery's whirr (160 m), a whoomp per cannon
 shot (300 m), the rain's rush (all round you under the shower, 250 m), thunder (1.5 km), a
-sparkle as the rainbow comes out. Views: `HW_VIEW=weather`, `weathertop`, `weatherfoot`,
-`weatherstreet`; `HW_WEATHER=brew|rain|clear|bow|fair` picks the moment. Debug menu: Places,
+sparkle as the rainbow comes out. Each thunder is a lightning flash of Engine's (0.337,
+`World::trigger_lightning`): the cloud lit from inside, the streets within 260 m flashing,
+and every other one a forked bolt from the cloud down to 6 m over the tower's foot. Views: `HW_VIEW=weather`, `weathertop`, `weatherfoot`,
+`weatherstreet`; `HW_WEATHER=brew|rain|storm|clear|bow|fair` picks the moment. Debug menu: Places,
 "Weather tower".
 
 ### The villain quarter (`hw-gen/src/urban/dystopia.rs`, `hw-sim/src/quarter.rs`)
@@ -1714,7 +1716,12 @@ thread near the works. Views: `HW_VIEW=works`, `worksline`, `worksdock`, `worksh
   stands down there is solid (`MolehavenLayout::footprints`) and keeps clear of the ways in.
   Short, pale mole folk in goggles keep the stalls, run errands, stroll round the well and
   chat in the side chambers. The first side chamber has the **stair down to the Deeps**, a
-  railed hole in its floor. Views: `HW_VIEW=molehaven`, `market`, `moleroom`, `molegate`,
+  railed hole in its floor. **Living lights** (0.337, `hw-client/src/cavernlife.rs`, Engine's
+  living lights; looks only, nothing solid): three shoals of glow-jellies (6 cyan, 5 amber,
+  6 cyan, two lamps a shoal) drift 8.5 m and more above the floor, over every roof and clear
+  of the columns, stalactites and the drill's bore, and drifts of glow-worms (up to 5 000)
+  hang on the roof. Shoals more than 70 m from the camera sleep with their lamps out.
+  Views: `HW_VIEW=molehaven`, `market`, `moleroom`, `molegate`,
   `molesign`, `moleramp`.
 - **The mole drill** (`hw-gen/src/urban/drillrig.rs`, `hw-client/src/drillview.rs`), right
   over Molehaven's great hall (the cavern is planned under it; its bore comes down over the

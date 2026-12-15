@@ -2531,6 +2531,7 @@ mod tests {
             }),
             maps: Default::default(),
             morphs: vec![],
+            push: Vec::new(),
             material: String::new(),
         };
         bronze(&mut m);
