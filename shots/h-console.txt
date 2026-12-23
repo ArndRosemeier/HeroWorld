@@ -1,0 +1,5 @@
+Console of the 9afda60 runs (25 h- pictures, 2 benches).
+Searched stdout and stderr of every run for: error, warning, panic, refused, missing, too many, limit, over budget.
+No line matched. Every run exited by itself with exit code 0 (none killed), 44 to 63 s each. No crash report was written.
+Same for the 3a468ee runs (cat-1 and the two benches bench-g-*).
+Note: the first try of bench-h ran with a screenshot variable still set and ended after 52 s without a report; it was repeated cleanly, and bench-h-*.txt are from the clean run.
