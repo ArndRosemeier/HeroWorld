@@ -1,0 +1,38 @@
+HeroWorld 0.337 benchmark "street", 22:14:33.315 UTC
+  machine: windows x86_64, 12 threads
+  GPU: NVIDIA GeForce RTX 5070 (Vulkan, driver 610.88)
+  picture: 2400x1350, quality ultra at the end (setting ultra), smooth true, vsync false
+  world: seed 20102, 40000 people
+  meshes in RAM: 2 MB, ground 42 MB (16312 released after upload, Release)
+  render scale: 100%
+  occlusion: Auto: 269 meshes tested a frame, 116 hidden (43%)
+  timings: plain
+  route: 60 s, 420 m along the main roads at 7 m/s, 0.3 m up
+  frames: 4995, 83.2 fps on average, 33 hitches
+  frame (ms):        average  12.0, median   9.6, 95%  23.6, 99%  36.6, worst  285.5
+  game update (ms):  average   5.8, median   5.2, 95%   8.3, 99%  13.3, worst  194.2
+  Engine after (ms): average   6.2, median   4.6, 95%  15.6, 99%  25.1, worst  143.9  (animation, uploads, drawing, waiting for the GPU)
+  frames over 16.7 ms: 659, over 33 ms: 68, over 50 ms: 27
+  memory: 5089 MB at the start, 5245 MB at the end, 6013 MB at most
+  game update by section (ms per frame on average / worst frame):
+    town                 2.11 /   37.7
+    crowd and traffic    1.47 /   23.8
+    camera               1.06 /    7.6
+    people built         0.19 /   45.6
+    heroes               0.14 /   19.6
+    radio                0.12 /    1.4
+    mast                 0.11 /    3.0
+    fight screen         0.10 /   23.3
+    traffic view         0.06 /    1.3
+    sky and lights       0.06 /   82.8
+    riders               0.05 /    0.2
+    doors                0.05 /    4.4
+    menus                0.03 /    0.7
+    minimap              0.03 /    0.4
+    sights               0.02 /    0.3
+    underground          0.02 /    1.0
+    news                 0.02 /   48.2
+    sounds               0.02 /    0.9
+    props                0.01 /    3.9
+  counted: server busy us 2345833 (39097.2/s), srv traffic us 937292 (15621.5/s), prop places re-sent 51290 (854.8/s), srv physics us 37249 (620.8/s), town meshes spawned 8713 (145.2/s), srv incidents+crimes us 4506 (75.1/s), srv every-second us 4058 (67.6/s), srv doors+karma+levels+rubble us 3995 (66.6/s), srv story+missions us 3856 (64.3/s), srv schedule us 3019 (50.3/s), srv combat us 2572 (42.9/s), server ticks 1795 (29.9/s), combat gather 1329 (22.1/s), prop tiles loaded 420 (7.0/s), prop kinds re-sent 374 (6.2/s), town cells placed 264 (4.4/s), skyline tiles placed 201 (3.4/s), characters taken in 39 (0.7/s), town blocks switched detail 38 (0.6/s), town cells drawn too late 2 (0.0/s), vehicle models uploaded 2 (0.0/s)
+
