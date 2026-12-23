@@ -1,0 +1,40 @@
+{
+  "spec_version": 1,
+  "id": "cat_black",
+  "generator": "mesh.source",
+  "materials": {
+    "hide": {
+      "base_color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "roughness": 1.0,
+      "metallic": 1.0
+    }
+  },
+  "params": {
+    "base": "creature_house_cat",
+    "mutate": {
+      "scale": 1.0,
+      "bulk": 1.0,
+      "recolour": [
+        {
+          "hue": [
+            5.0,
+            45.0
+          ],
+          "to": "#262321"
+        }
+      ]
+    }
+  },
+  "qa": {
+    "max_triangles": 16000,
+    "require_uvs": true,
+    "require_manifold": false,
+    "require_origin_at_base": true,
+    "max_dimension_m": 3.15
+  }
+}

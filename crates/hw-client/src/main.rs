@@ -794,6 +794,7 @@ fn main() -> EngineResult<()> {
     let mut sweepers = hw_client::sweeperview::SweeperView::new();
     // The town's animals (`HW_CRITTERS=0` leaves them out, to measure without).
     let mut critters = hw_client::critterview::CritterView::new();
+    let mut cats = hw_client::catview::CatView::new();
     let critters_on = std::env::var("HW_CRITTERS").map_or(true, |v| v != "0");
     let mut ambient_critters: Option<Critters> = if critters_on {
         Critters::new(CritterSettings::default(), generated.world.seed.0).ok()
@@ -2718,6 +2719,7 @@ fn main() -> EngineResult<()> {
                     crowd.clear(world);
                     sweepers.clear(world);
                     critters.clear(world);
+                    cats.clear(world);
                     if let Some(ac) = ambient_critters.as_mut() {
                         ac.clear(world);
                     }
@@ -4085,6 +4087,7 @@ fn main() -> EngineResult<()> {
                         crowd.clear(world);
                         sweepers.clear(world);
                         critters.clear(world);
+                        cats.clear(world);
                         if let Some(ac) = ambient_critters.as_mut() {
                             ac.clear(world);
                         }
@@ -5546,6 +5549,36 @@ fn main() -> EngineResult<()> {
             } else {
                 fight.startles.clear();
             }
+            // House cats round the hero, while they are out on the streets.
+            hw_client::hitch::mark("cats");
+            if critters_on && {
+                // (Nobody sees them from below ground.)
+                let eye = world.camera().eye();
+                let at = glam::DVec2::new(eye.x as f64, eye.z as f64);
+                eye.y as f64 > generated.world.ground(at) - 3.0
+            } {
+                let me = session.my_position(&heroes);
+                let focus = me.map_or_else(|| world.camera().eye(), |p| p.as_vec3());
+                let others: Vec<Vec3> = heroes
+                    .iter()
+                    .map(|h| Vec3::new(h.pos[0] as f32, h.pos[1] as f32, h.pos[2] as f32))
+                    .filter(|p| {
+                        let d = p.distance(focus);
+                        d > 0.5 && d < 40.0
+                    })
+                    .take(8)
+                    .collect();
+                let daylight = ((hour - 5.5).min(20.0 - hour) / 2.0).clamp(0.0, 1.0);
+                cats.update(
+                    world,
+                    &generated.world,
+                    &town.green,
+                    focus,
+                    &others,
+                    daylight,
+                    frame.dt,
+                )?;
+            }
             // Fame, after the crowd moved: fans' looks, the autograph book,
             // what those who stopped say, the paper.
             {
@@ -5727,6 +5760,25 @@ fn main() -> EngineResult<()> {
                 "driftbell" => Some(hw_sim::citizens::critters::Species::Driftbell),
                 _ => None,
             };
+            // `HW_VIEW=cat`: a close-up of the nearest cat; `HW_VIEW=tunnel
+            // HW_RAT=1`: of the nearest rat.
+            let pet = match view.as_str() {
+                "cat" => cats.nearest(eye).map(|(at, yaw)| (at, yaw, 1.5)),
+                "tunnel" if std::env::var("HW_RAT").is_ok_and(|v| v == "1") => {
+                    extras.rats.nearest().map(|(at, yaw)| (at, yaw, 0.7))
+                }
+                _ => None,
+            };
+            if let Some((at, yaw, away)) = pet {
+                let yaw = (yaw + 50.0).to_radians();
+                let off = Vec3::new(yaw.sin(), 0.0, yaw.cos()) * away + Vec3::Y * away * 0.33;
+                let look = Vec3::Y * 0.1 * away - off;
+                let pitch = (look.y / glam::Vec2::new(look.x, look.z).length())
+                    .atan()
+                    .to_degrees();
+                let p = at + off;
+                fly = FlyCamera::new((p.x, p.y, p.z), look.x.atan2(look.z).to_degrees(), pitch);
+            }
             // (`HW_WIBBET=cling`: one up a lamp post.)
             let cling = std::env::var("HW_WIBBET").is_ok_and(|v| v == "cling");
             if let Some((at, yaw, _)) = species.and_then(|s| critters.nearest(s, eye, cling)) {

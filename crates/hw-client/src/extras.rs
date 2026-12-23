@@ -87,6 +87,7 @@ impl TownExtras {
         let _ = world.set_stream(None);
         self.hall_furniture.clear(world);
         self.hall_insides.clear(world);
+        self.rats.clear(world);
         for id in self.lods.drain(..) {
             world.despawn_lod(id);
         }

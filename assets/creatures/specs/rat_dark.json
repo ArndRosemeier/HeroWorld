@@ -1,0 +1,31 @@
+{
+  "spec_version": 1,
+  "id": "rat_dark",
+  "generator": "mesh.source",
+  "materials": {
+    "hide": {
+      "base_color": [
+        0.085,
+        0.068,
+        0.06,
+        1.0
+      ],
+      "roughness": 1.0,
+      "metallic": 1.0
+    }
+  },
+  "params": {
+    "base": "creature_cavern_rat",
+    "mutate": {
+      "scale": 0.17,
+      "bulk": 1.0
+    }
+  },
+  "qa": {
+    "max_triangles": 16000,
+    "require_uvs": true,
+    "require_manifold": false,
+    "require_origin_at_base": true,
+    "max_dimension_m": 3.0
+  }
+}

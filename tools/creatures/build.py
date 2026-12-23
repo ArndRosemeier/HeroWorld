@@ -4,7 +4,7 @@
     BLENDER_PYTHON=... python tools/creatures/build.py [--ag ../AssetGenerator] [ids...]
 
 Runs `ag.py generate` on each spec in assets/creatures/specs/ and copies the model and its
-two lighter levels (`<id>_lod1.glb`, `<id>_lod2.glb`) here. AssetGenerator bakes colour, not
+lighter levels (`<id>_lod1.glb`, `<id>_lod2.glb`, where the spec asks for them) here. AssetGenerator bakes colour, not
 light, so every material whose name starts with `glow` is made to shine with its own colours
 (a wibbet's feeler lights, a driftbell's bell and heart).
 """
@@ -69,13 +69,27 @@ def main() -> int:
     failed = []
     for ident in ids:
         spec = SPECS / f"{ident}.json"
+        # A creature made from one of AssetGenerator's own (`params.base`,
+        # `params.source`) names files beside AssetGenerator's specs: it is
+        # built from a copy there, taken away again afterwards.
+        borrowed = None
+        doc = json.loads(spec.read_text())
+        if {"base", "source"} & doc["params"].keys():
+            borrowed = ag / "assets" / "specs" / spec.name
+            if borrowed.exists():
+                sys.exit(f"{borrowed} exists already")
+            shutil.copy(spec, borrowed)
+            spec = borrowed
         r = subprocess.run(
             [sys.executable, str(ag / "tools" / "ag.py"), "generate", str(spec), "--no-preview"],
             cwd=ag,
             capture_output=True,
             text=True,
         )
-        levels = [ident, f"{ident}_lod1", f"{ident}_lod2"]
+        if borrowed:
+            borrowed.unlink()
+        # Those have no lighter levels: Engine simplifies them for its crowds.
+        levels = [ident] + [f"{ident}_lod{k + 1}" for k in range(len(doc.get("lods", [])))]
         if r.returncode != 0 or not all((ag / "assets" / "out" / f"{n}.glb").is_file() for n in levels):
             print(r.stdout[-3000:], r.stderr[-2000:])
             failed.append(ident)

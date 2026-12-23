@@ -11,6 +11,7 @@ pub mod camclip;
 pub mod carmesh;
 pub mod casefile;
 pub mod casegauge;
+pub mod catview;
 pub mod cavernlife;
 pub mod chat;
 pub mod citybuild;
