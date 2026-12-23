@@ -64,37 +64,57 @@ fn slab(b: &mut MeshBuilder, s: &Slab, bays: &[Bay]) {
         dark(),
     );
     for side in [-1.0, 1.0] {
-        let foot = s.a.0 + s.a.1 * side * (edge + PARAPET_OUT);
-        let bay = bays.iter().find(|y| y.a.distance(foot) < 0.01);
+        let line = |e: (DVec2, DVec2)| e.0 + e.1 * side * (edge + PARAPET_OUT);
+        let (fa, fb) = (line(s.a), line(s.b));
+        let run = (fb - fa).length_squared().max(1e-9);
+        let along = |p: DVec2| (p - fa).dot(fb - fa) / run;
+        let on = |p: DVec2| {
+            let t = along(p);
+            (-0.001..=1.001).contains(&t) && p.distance(fa.lerp(fb, t)) < 0.01
+        };
+        let bay = bays.iter().find(|y| on(y.a) && on(y.b));
         let out = up((s.a.1 + s.b.1) * side, 0.0);
         // The edge carries the parapet on a lip beside the pavement; with
         // another road there the slab ends under the pavement.
-        let (o, top) = match bay {
-            Some(y) => (side * s.half, y.deck),
-            None => (side * edge, s.deck),
+        let (t0, t1) = bay.map_or((0.0, 0.0), |y| {
+            (along(y.a).clamp(0.0, 1.0), along(y.b).clamp(0.0, 1.0))
+        });
+        let part = |t: f64, o: f64, y: f64| {
+            let e = (s.a.0.lerp(s.b.0, t), s.a.1.lerp(s.b.1, t));
+            at(e, o, y)
         };
-        b.quad(
-            [
-                at(s.a, o, under),
-                at(s.b, o, under),
-                at(s.b, o, top),
-                at(s.a, o, top),
-            ],
-            out,
-            concrete(),
-        );
-        if bay.is_some() {
+        let spans = [(0.0, t0, None), (t0, t1, bay), (t1, 1.0, None)];
+        for (u, v, bay) in spans {
+            if v - u < 0.001 {
+                continue;
+            }
             let i = side * edge;
+            let (o, top) = match bay {
+                Some(y) => (side * s.half, y.deck),
+                None => (i, s.deck),
+            };
             b.quad(
                 [
-                    at(s.a, i, top),
-                    at(s.b, i, top),
-                    at(s.b, o, top),
-                    at(s.a, o, top),
+                    part(u, o, under),
+                    part(v, o, under),
+                    part(v, o, top),
+                    part(u, o, top),
                 ],
-                DVec3::Y,
+                out,
                 concrete(),
             );
+            if bay.is_some() {
+                b.quad(
+                    [
+                        part(u, i, top),
+                        part(v, i, top),
+                        part(v, o, top),
+                        part(u, o, top),
+                    ],
+                    DVec3::Y,
+                    concrete(),
+                );
+            }
         }
     }
     if let Some(foot) = s.pier {

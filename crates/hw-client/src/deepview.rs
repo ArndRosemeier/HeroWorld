@@ -168,7 +168,15 @@ pub fn build(town: &TownWorld, key: Key) -> Built {
             VoidKind::Tube => {
                 let (l, pi) = parts.get(&(i as u32)).copied().unwrap_or((0, 0));
                 let liv = net.livery(town.seed, l as usize, pi as usize);
-                tube_shell(&mut inner, v, &other, &liv, l.wrapping_mul(7919) ^ pi);
+                let meets = Meets::new(town, t.key, i, v);
+                tube_shell(
+                    &mut inner,
+                    v,
+                    &meets,
+                    &other,
+                    &liv,
+                    l.wrapping_mul(7919) ^ pi,
+                );
             }
             VoidKind::Service => service_room(&mut inner, v, &other),
             VoidKind::Station => station_hall(&mut inner, v, &other),
@@ -242,14 +250,14 @@ pub fn build(town: &TownWorld, key: Key) -> Built {
             // A room's rock is carved a metre or so beyond it: pave under
             // the lumps (the rest is hidden in the rock). A gallery keeps
             // inside its own sides.
-            let grow = if v.kind == VoidKind::Grotto {
-                1.3
+            let (grow, up) = if v.kind == VoidKind::Grotto {
+                (1.3, 0.036)
             } else {
-                -0.1
+                (-0.1, 0.031)
             };
             let k = v.corners().map(|p| {
                 let p = p + (p - c).normalize_or_zero() * grow;
-                v3(p, v.floor_at(p) + 0.03)
+                v3(p, v.floor_at(p) + up)
             });
             inner.quad(k, DVec3::Y, colour);
         }
@@ -448,11 +456,87 @@ fn box_room(b: &mut MeshBuilder, v: &Void, fin: &Finish, other: &dyn Fn(DVec3) -
     }
 }
 
+/// Where a tube stretch opens into others: the round of every tube that
+/// meets it and the boxes of the rooms.
+struct Meets<'a> {
+    town: &'a TownWorld,
+    /// Whether the other tube's walkway keeps the floor where both lie.
+    tubes: Vec<(Void, bool)>,
+    rooms: Vec<Void>,
+}
+
+impl<'a> Meets<'a> {
+    fn new(town: &'a TownWorld, key: TileKey, i: usize, v: &Void) -> Self {
+        let mid = v.world((v.min + v.max) * 0.5);
+        let reach = (v.max - v.min).length() * 0.5 + SHELL * 2.0;
+        let mut m = Self {
+            town,
+            tubes: Vec::new(),
+            rooms: Vec::new(),
+        };
+        for t in town.deep_near(mid, reach) {
+            for j in t.near(mid, reach) {
+                if t.key == key && j == i {
+                    continue;
+                }
+                let o = t.voids[j].clone();
+                if o.kind == VoidKind::Tube {
+                    m.tubes.push((o, (t.key, j) < (key, i)));
+                } else {
+                    m.rooms.push(o);
+                }
+            }
+        }
+        m
+    }
+
+    /// Is `p` in the open space of a room (or the shallow underground)?
+    fn room(&self, p: DVec3) -> bool {
+        self.town.core_underground().open_at(p) || self.rooms.iter().any(|v| v.contains(p))
+    }
+
+    /// Is `p` inside another tube, nearer than `r` to its axis and at
+    /// least `end` within its ends?
+    fn tube(&self, p: DVec3, r: f64, end: f64) -> bool {
+        self.tubes
+            .iter()
+            .any(|(v, _)| across(v, p, end).is_some_and(|(y, h)| y.hypot(h - AXIS) < r))
+    }
+
+    /// Does another tube's walkway, which comes first, lie at `p`?
+    fn deck(&self, p: DVec3, half: f64) -> bool {
+        self.tubes.iter().any(|(v, first)| {
+            *first && across(v, p, 0.0).is_some_and(|(y, h)| y.abs() < half && h.abs() < 0.3)
+        })
+    }
+}
+
+/// `p` across tube `v`: sideways from its axis and up from its floor, if it
+/// is at least `end` within the tube's ends.
+fn across(v: &Void, p: DVec3, end: f64) -> Option<(f64, f64)> {
+    let q = DVec2::new(p.x, p.z);
+    let l = v.local(q);
+    (l.x >= end && l.x <= v.max.x - v.max.y - end).then(|| (l.y, p.y - v.floor_at(q)))
+}
+
+/// The stretches of `open` that are closed: from, to (past the last).
+fn runs(open: &[bool]) -> Vec<(usize, usize)> {
+    let mut out: Vec<(usize, usize)> = Vec::new();
+    for (k, _) in open.iter().enumerate().filter(|(_, o)| !**o) {
+        match out.last_mut() {
+            Some(r) if r.1 == k => r.1 = k + 1,
+            _ => out.push((k, k + 1)),
+        }
+    }
+    out
+}
+
 /// The walkway and shell of a tube stretch: a cream enamelled tube with
 /// brass ribs and a lit crown, open where gates and junctions meet it.
 fn tube_shell(
     b: &mut MeshBuilder,
     v: &Void,
+    meets: &Meets,
     other: &dyn Fn(DVec3) -> bool,
     liv: &hw_gen::urban::deep::Livery,
     look: u32,
@@ -474,19 +558,37 @@ fn tube_shell(
         let f = v.floor_at(p);
         v3(p + side * (r * a.cos()), f + AXIS + r * a.sin())
     };
+    let round = |a: f64| -v3(side * a.cos(), a.sin());
+    // Is the shell open at `x`, `a`? The stretch runs on a little past its
+    // ends, to close the outside of a bend; there it gives way wherever the
+    // next stretch has its own wall.
+    let gone = |x: f64, a: f64| {
+        let out = if (0.0..=len).contains(&x) {
+            -0.02
+        } else {
+            0.05
+        };
+        meets.tube(point(x, a, SHELL), SHELL + out, 0.0) || meets.room(point(x, a, SHELL + 0.45))
+    };
     let (cream, rim) = (paint.shell, paint.rim);
     let rust = rgb(132, 82, 54);
-    for i in 0..n {
-        let (x0, x1) = (len * i as f64 / n as f64, len * (i + 1) as f64 / n as f64);
+    // The stretch in steps: (index for the pattern, from, to).
+    let steps: Vec<(usize, f64, f64)> = std::iter::once((n + 1, -SHELL, 0.0))
+        .chain((0..n).map(|i| {
+            let at = |i: usize| len * i as f64 / n as f64;
+            (i, at(i), at(i + 1))
+        }))
+        .chain(std::iter::once((n, len, len + SHELL)))
+        .collect();
+    // A piece the opening cuts through is made of this many by this many.
+    const FINE: (usize, usize) = (16, 3);
+    let part = |a: f64, b: f64, k: usize, of: usize| a + (b - a) * k as f64 / of as f64;
+    for &(i, x0, x1) in &steps {
         for j in 0..segs {
             let (b0, b1) = (
                 a0 + (a1 - a0) * j as f64 / segs as f64,
                 a0 + (a1 - a0) * (j + 1) as f64 / segs as f64,
             );
-            let mid = point((x0 + x1) * 0.5, (b0 + b1) * 0.5, SHELL + 0.45);
-            if other(mid) {
-                continue;
-            }
             let c = if j < 2 || j >= segs - 2 {
                 rim
             } else if crate::tubenooks::patched(look, i, j, liv.mole) {
@@ -504,15 +606,34 @@ fn tube_shell(
                     _ => cream,
                 }
             };
-            let axis_mid = point((x0 + x1) * 0.5, FRAC_PI_2, 0.0);
-            let pts = [
-                point(x0, b0, SHELL),
-                point(x1, b0, SHELL),
-                point(x1, b1, SHELL),
-                point(x0, b1, SHELL),
-            ];
-            let centre = (pts[0] + pts[2]) * 0.5;
-            b.quad(pts, axis_mid - centre, c);
+            // The middles of the fine pieces.
+            let open: Vec<bool> = (0..FINE.0 * FINE.1)
+                .map(|k| {
+                    let (s, t) = (k % FINE.0, k / FINE.0);
+                    gone(
+                        part(x0, x1, 2 * s + 1, 2 * FINE.0),
+                        part(b0, b1, 2 * t + 1, 2 * FINE.1),
+                    )
+                })
+                .collect();
+            // Runs of closed pieces along the tube, one quad each, on the
+            // flat of the whole piece so that they meet its neighbours.
+            let whole = open.iter().all(|o| !o);
+            let rows = if whole { 1 } else { FINE.1 };
+            for t in 0..rows {
+                let (s0, s1) = (t as f64 / rows as f64, (t + 1) as f64 / rows as f64);
+                let row = &open[t * FINE.0..(t + 1) * FINE.0];
+                for (k0, k1) in runs(row) {
+                    let (xa, xb) = (part(x0, x1, k0, FINE.0), part(x0, x1, k1, FINE.0));
+                    let at = |x: f64, s: f64| point(x, b0, SHELL).lerp(point(x, b1, SHELL), s);
+                    let n = |s: f64| round(b0 + (b1 - b0) * s);
+                    b.round_quad(
+                        [at(xa, s0), at(xb, s0), at(xb, s1), at(xa, s1)],
+                        [n(s0), n(s0), n(s1), n(s1)],
+                        c,
+                    );
+                }
+            }
         }
         // The walkway: a ribbed metal plate.
         let w = (SHELL * SHELL - AXIS * AXIS).sqrt();
@@ -524,57 +645,86 @@ fn tube_shell(
         } else {
             rgb(92, 92, 90)
         };
-        b.quad(
-            [
-                point(x0, PI, w),
-                point(x1, PI, w),
-                point(x1, 0.0, w),
-                point(x0, 0.0, w),
-            ]
-            .map(|p| p - DVec3::Y * (AXIS - 0.02)),
-            DVec3::Y,
-            deck,
-        );
-        let seam = |x: f64| {
-            [
-                point(x, PI, w),
-                point(x + 0.06, PI, w),
-                point(x + 0.06, 0.0, w),
-                point(x, 0.0, w),
-            ]
-            .map(|p| p - DVec3::Y * (AXIS - 0.03))
+        let plate = |xa: f64, xb: f64, o0: f64, o1: f64, up: f64| {
+            let at = |x: f64, o: f64| point(x, 0.0, 0.0) + v3(side * o, up - AXIS);
+            [at(xa, o0), at(xb, o0), at(xb, o1), at(xa, o1)]
         };
-        b.quad(seam(x0), DVec3::Y, rgb(40, 40, 42));
+        // Where two tubes meet, one of them has the floor.
+        const ACROSS: usize = 12;
+        let inside = (0.0..len).contains(&x0);
+        let open: Vec<bool> = (0..FINE.0 * ACROSS)
+            .map(|k| {
+                let (s, t) = (k % FINE.0, k / FINE.0);
+                let x = part(x0, x1, 2 * s + 1, 2 * FINE.0);
+                let o = part(-w, w, 2 * t + 1, 2 * ACROSS);
+                let p = point(x, 0.0, 0.0) + v3(side * o, 0.02 - AXIS);
+                meets.deck(p, w) || !inside && (meets.tube(p, SHELL, 0.0) || meets.room(p))
+            })
+            .collect();
+        let whole = open.iter().all(|o| !o);
+        let rows = if whole { 1 } else { ACROSS };
+        for t in 0..rows {
+            let (o0, o1) = (part(-w, w, t, rows), part(-w, w, t + 1, rows));
+            for (k0, k1) in runs(&open[t * FINE.0..(t + 1) * FINE.0]) {
+                let (xa, xb) = (part(x0, x1, k0, FINE.0), part(x0, x1, k1, FINE.0));
+                b.quad(plate(xa, xb, o0, o1, 0.02), DVec3::Y, deck);
+                if k0 == 0 && inside {
+                    b.quad(
+                        plate(x0, x0 + 0.06, o0, o1, 0.026),
+                        DVec3::Y,
+                        rgb(40, 40, 42),
+                    );
+                }
+            }
+        }
     }
     // Brass ribs every four metres.
     let ribs = (len / 4.0).floor() as usize;
     for k in 0..=ribs {
         let x = (k as f64 * 4.0).min(len);
-        let ring: Vec<DVec3> = (0..=24)
-            .map(|s| point(x, a0 + (a1 - a0) * s as f64 / 24.0, SHELL - 0.04))
-            .collect();
-        if ring
-            .iter()
-            .any(|p| other(*p + (*p - point(x, FRAC_PI_2, 0.0)).normalize() * 0.5))
-        {
+        let turns: Vec<f64> = (0..=32).map(|s| part(a0, a1, s, 32)).collect();
+        if turns.iter().any(|&a| {
+            meets.tube(point(x, a, SHELL - 0.04), SHELL, 0.1)
+                || meets.room(point(x, a, SHELL + 0.45))
+        }) {
             continue;
         }
-        crate::carmesh::tube(b, &ring, (0.07, 0.07), 8, Some((Surf::Metal, paint.rib)));
+        // Round in section, square to the wall all the way (a tube bent
+        // along the line twists where the wall stands upright).
+        let along = v3(v.along, 0.0);
+        let rows: Vec<Vec<DVec3>> = turns
+            .iter()
+            .map(|&a| {
+                (0..10)
+                    .map(|s| {
+                        let (y, z) = (TAU * s as f64 / 10.0).sin_cos();
+                        point(x, a, SHELL - 0.04) + (round(a) * y + along * z) * 0.07
+                    })
+                    .collect()
+            })
+            .collect();
+        let out = {
+            let (r, c) = (rows[1][0] - rows[0][0], rows[0][1] - rows[0][0]);
+            r.cross(c).dot(along) > 0.0
+        };
+        b.grid(&rows, true, out, |_, _| Some((Surf::Metal, paint.rib)));
     }
     // The Aether strip along the crown.
     b.surf = Surf::Glow;
     let w = 0.09;
-    for i in 0..n {
-        let (x0, x1) = (len * i as f64 / n as f64, len * (i + 1) as f64 / n as f64);
+    for &(_, x0, x1) in &steps {
         let top = |x: f64, o: f64| point(x, FRAC_PI_2, SHELL - 0.06) + v3(side * o, 0.0);
-        if other(point((x0 + x1) * 0.5, FRAC_PI_2, SHELL + 0.45)) {
-            continue;
+        let open: Vec<bool> = (0..FINE.0)
+            .map(|s| gone(part(x0, x1, 2 * s + 1, 2 * FINE.0), FRAC_PI_2))
+            .collect();
+        for (k0, k1) in runs(&open) {
+            let (xa, xb) = (part(x0, x1, k0, FINE.0), part(x0, x1, k1, FINE.0));
+            b.quad(
+                [top(xa, -w), top(xb, -w), top(xb, w), top(xa, w)],
+                -DVec3::Y,
+                paint.strip,
+            );
         }
-        b.quad(
-            [top(x0, -w), top(x1, -w), top(x1, w), top(x0, w)],
-            -DVec3::Y,
-            paint.strip,
-        );
     }
     b.surf = Surf::Plain;
     // The mole folk's sections: their glyphs on the walls, here and there.

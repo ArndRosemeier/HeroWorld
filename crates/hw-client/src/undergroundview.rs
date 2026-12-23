@@ -271,16 +271,13 @@ fn lining(b: &mut MeshBuilder, u: &Underground, i: usize, town: &TownWorld) {
         v,
         town,
         |mid, f| {
+            // (Two caverns share out their floors by [`cavern_floor`].)
             !u.at(mid).any(|(j, o)| {
-                j < i && (o.floor_at(mid) - f).abs() < 0.6 && o.kind != VoidKind::Shaft
-            }) && !(v.kind == VoidKind::Cavern
-                && !v.covers(mid, 0.0)
-                && u.near(mid, CAVERN_LUMPS).into_iter().any(|j| {
-                    // Floors under the lumps of two caverns: the first one's.
-                    j < i
-                        && u.voids[j].kind == VoidKind::Cavern
-                        && u.voids[j].covers(mid, CAVERN_LUMPS)
-                }))
+                j < i
+                    && (o.floor_at(mid) - f).abs() < 0.6
+                    && o.kind != VoidKind::Shaft
+                    && !(v.kind == VoidKind::Cavern && o.kind == VoidKind::Cavern)
+            })
         },
         &near,
         |p| open_elsewhere(u, i, p),
@@ -320,6 +317,63 @@ fn minus_rect(poly: &[DVec2], s: &Void) -> Vec<Vec<DVec2>> {
         .into_iter()
         .filter(|p| p.len() >= 3)
         .collect()
+}
+
+/// Void `v` grown by `by` on every side, in plan.
+fn grown(v: &Void, by: f64) -> Void {
+    let mut g = v.clone();
+    g.min -= DVec2::splat(by);
+    g.max += DVec2::splat(by);
+    g
+}
+
+/// The part of convex `poly` that cavern `v` floors, cut exactly where
+/// another cavern's floor begins: each point belongs to a cavern whose box
+/// holds it, then to one whose lumps reach over it; between two such, to
+/// the one further west.
+fn cavern_floor(poly: Vec<DVec2>, v: &Void, others: &[&Void]) -> Vec<Vec<DVec2>> {
+    let f = v.floor_at(v.world((v.min + v.max) * 0.5));
+    let caverns: Vec<&Void> = others
+        .iter()
+        .copied()
+        .filter(|o| {
+            let mid = o.world((o.min + o.max) * 0.5);
+            o.kind == VoidKind::Cavern && (o.floor_at(mid) - f).abs() < 0.6
+        })
+        .collect();
+    if caverns.is_empty() {
+        return vec![poly];
+    }
+    let place = |v: &Void| v.world((v.min + v.max) * 0.5);
+    let first = |o: &Void| {
+        let (a, b) = (place(o), place(v));
+        (a.x, a.y) < (b.x, b.y)
+    };
+    let less = |pieces: Vec<Vec<DVec2>>, s: &Void| -> Vec<Vec<DVec2>> {
+        pieces.iter().flat_map(|p| minus_rect(p, s)).collect()
+    };
+    // Under the lumps...
+    let mut lumps = minus_rect(&poly, v);
+    for o in &caverns {
+        lumps = less(lumps, o);
+        if first(o) {
+            lumps = less(lumps, &grown(o, CAVERN_LUMPS));
+        }
+    }
+    // ...and in its own box.
+    let (ax, ay) = (v.along, v.inward());
+    let (x, y) = (v.origin.dot(ax), v.origin.dot(ay));
+    let mut own = clip(&poly, ax, x + v.max.x);
+    for (n, d) in [(-ax, -x - v.min.x), (ay, y + v.max.y), (-ay, -y - v.min.y)] {
+        own = clip(&own, n, d);
+    }
+    let mut own = vec![own];
+    own.retain(|p| p.len() >= 3);
+    for o in caverns.iter().filter(|o| first(o)) {
+        own = less(own, o);
+    }
+    own.extend(lumps);
+    own
 }
 
 /// Does the floor of shaft `s` lie wholly on another void's floor at the
@@ -405,7 +459,13 @@ pub(crate) fn lining_of(
             let owns = if v.kind == VoidKind::Shaft {
                 shaft_floor
             } else {
-                !hole && owns_floor(mid, f) && !(under_lumps && elsewhere(v3(mid, f + 1.0)))
+                let in_cavern = cavern
+                    && others
+                        .iter()
+                        .any(|o| o.kind == VoidKind::Cavern && o.covers(mid, 0.0));
+                !hole
+                    && owns_floor(mid, f)
+                    && !(under_lumps && !in_cavern && elsewhere(v3(mid, f + 1.0)))
             };
             if owns {
                 b.tex = Some(
@@ -418,7 +478,11 @@ pub(crate) fn lining_of(
                         GroundLayer::Paving.into()
                     },
                 );
-                let mut pieces = vec![corners.to_vec()];
+                let mut pieces = if cavern {
+                    cavern_floor(corners.to_vec(), v, others)
+                } else {
+                    vec![corners.to_vec()]
+                };
                 for o in shafts.iter().filter(|o| (o.floor_at(mid) - f).abs() < 0.6) {
                     pieces = pieces.iter().flat_map(|p| minus_rect(p, o)).collect();
                 }
@@ -486,7 +550,7 @@ pub(crate) fn lining_of(
             b.tex = None;
             // A painted band at waist height in the tunnels.
             if v.kind != VoidKind::Shaft {
-                let inset = -out * 0.01;
+                let inset = -out * 0.02;
                 b.quad(
                     [
                         v3(p0 + inset, v.floor_at(p0) + 0.9),
@@ -807,7 +871,8 @@ pub(crate) fn spiral_stair(b: &mut MeshBuilder, sp: &Spiral) {
                 }
                 // Chrome nosing on the edge.
                 if i > 0 {
-                    let y = s.top - 0.022;
+                    // (Its flat top a few millimetres over the tread.)
+                    let y = s.top - 0.016;
                     let (a, d) = (e0 + t * 0.01 + n * 0.006, e1 - t * 0.01 + n * 0.006);
                     crate::carmesh::tube(
                         b,
@@ -984,7 +1049,7 @@ fn pillar(b: &mut MeshBuilder, sp: &Spiral, steps: &[Step]) {
     // On the cap, flush with the street: a chrome rim and an inlaid atom
     // (a lit ring round a chrome bead), stood a few millimetres proud.
     let rim: Vec<DVec3> = [(-k, -k), (k, -k), (k, k), (-k, k), (-k, -k)]
-        .map(|(x, z)| w(DVec2::new(x, z) * 0.97, sp.top))
+        .map(|(x, z)| w(DVec2::new(x, z) * 0.97, sp.top + 0.004))
         .to_vec();
     crate::carmesh::tube(
         b,
@@ -1510,5 +1575,37 @@ pub(crate) fn crystal(b: &mut MeshBuilder, p: DVec2, y: f64, h: f64, col: Color)
             b.quad([lo[i], lo[j], hi[j], hi[i]], out, col);
             b.tri([hi[i], hi[j], tip], out + axis * r, col);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The tunnels and Molehaven under the middle of a town: no two faces
+    /// lie in one plane.
+    #[test]
+    #[ignore = "on demand (looks): scripts/check.sh --on-demand"]
+    fn the_underground_has_no_z_fighting() {
+        let w = TownWorld::generate(
+            hw_core::Seed(1),
+            hw_gen::urban::TownParams::sample(hw_core::Seed(1), 40_000.0),
+        );
+        // Rooms and tunnels are looked at from close by, where a stripe
+        // 5 mm off its wall holds still.
+        let mut check = engine::zfight::ZFightCheck::new().options(crate::zfight::Options {
+            gap: 0.003,
+            ..crate::zfight::city_options()
+        });
+        for x in -3..=2 {
+            for z in -3..=2 {
+                for m in build(&w, (Layer::Below, x, z)).meshes {
+                    let name = format!("underground {x} {z}");
+                    check.add_built(name, m.built(), glam::Mat4::IDENTITY);
+                }
+            }
+        }
+        let report = check.run();
+        assert!(report.is_clean(), "{}", report.summary(30));
     }
 }

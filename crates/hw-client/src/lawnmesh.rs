@@ -43,7 +43,7 @@ fn texture(s: Sward) -> Layer {
 
 /// What a turf texture averages (linear): a little over the brightest grass
 /// tinted with it, since a tint only darkens.
-const TURF_MEAN: [f32; 3] = [0.38, 0.27, 0.12];
+const TURF_MEAN: [f32; 3] = [0.40, 0.42, 0.18];
 
 /// A grass texture lifted to [`TURF_MEAN`]. Engine's grass layers are dark
 /// (they lie under blades of grass): tinted as they are, every lawn came out
@@ -102,12 +102,14 @@ pub fn sward_colour(s: Sward, region: Region) -> [f32; 3] {
     let lush = match s {
         Sward::Lawn => Color::rgb(84, 118, 48),
         Sward::Park => Color::rgb(90, 122, 50),
-        Sward::Meadow => Color::rgb(104, 118, 56),
+        // What Engine's own grassland averages: the country past the drawn
+        // cells is that, and a meadow of another colour ended in a square.
+        Sward::Meadow => Color::rgb(142, 159, 98),
         Sward::Rough => Color::rgb(118, 112, 66),
     };
     let dry = match s {
         Sward::Lawn | Sward::Park => Color::rgb(128, 128, 66),
-        Sward::Meadow => Color::rgb(160, 142, 84),
+        Sward::Meadow => Color::rgb(154, 160, 106),
         Sward::Rough => Color::rgb(150, 128, 86),
     };
     let (_, d) = climate(region);
@@ -194,7 +196,11 @@ const EDGE_SPLIT: usize = 4;
 /// The lawn and meadow skin over the square `lo`..`hi`, with grid squares of
 /// `step` metres: one mesh per texture.
 pub fn lawn(w: &TownWorld, g: &Greenery, lo: DVec2, hi: DVec2, step: f64) -> Vec<Mesh> {
-    let n = ((hi - lo).max_element() / step).round().max(1.0) as usize;
+    // Whole squares from edge to edge: a rounded count alone left a bare
+    // strip along the cell where the step does not divide it.
+    let size = (hi - lo).max_element();
+    let n = (size / step).round().max(1.0) as usize;
+    let step = size / n as f64;
     let swards = SwardMap::new(w, g, lo, hi);
     // The field at every grid corner: grass reaches a little way under the
     // pavements (hidden by them), but not into the sand or the walls.

@@ -707,6 +707,19 @@ impl MeshBuilder {
         self.target_for(tex).add_face(&ids).expect("quad");
     }
 
+    /// A quad with a normal of its own at each corner, for a curved
+    /// surface: neighbours given the same normals shade round.
+    pub fn round_quad(&mut self, pts: [DVec3; 4], normals: [DVec3; 4], color: Color) {
+        let n = (pts[1] - pts[0]).cross(pts[2] - pts[0]);
+        let order = if n.dot(normals.iter().sum()) >= 0.0 {
+            [0, 1, 2, 3]
+        } else {
+            [0, 3, 2, 1]
+        };
+        let ids = order.map(|i| self.point(pts[i], normals[i], color, None));
+        self.target_for(None).add_face(&ids).expect("quad");
+    }
+
     /// A box with centre `c`, unit axes `u` (horizontal) and `v = up × u`
     /// handled for you, and half sizes (along u, up, along v).
     pub fn oriented_box(&mut self, c: DVec3, u: DVec3, half: DVec3, color: Color) {

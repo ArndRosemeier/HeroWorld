@@ -824,7 +824,7 @@ fn workbench(b: &mut MeshBuilder, p: DVec2, front: DVec2, y: f64, s: DVec3, look
             b,
             at(x, -s.z, y + 1.6 + hh),
             [v3(side, 0.0), DVec3::Y],
-            DVec3::new(0.07, 0.03, 0.015),
+            DVec3::new(0.07, 0.03, 0.02),
             rgb(150, 40, 36),
         );
     }

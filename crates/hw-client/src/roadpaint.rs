@@ -47,7 +47,10 @@ impl<'a> RoadPaint<'a> {
                 && r.style != Some(StreetStyle::Lanes)
                 && r.class != Some(RoadClass::Country)
         };
-        let painted = big(road);
+        // A country road has its centre line, but no zebras: `junction`
+        // knows only the roads of `others`.
+        let country = road.class == Some(RoadClass::Country) && road.has_traffic();
+        let painted = big(road) || country;
         let (lo, hi) = roads_box(std::slice::from_ref(road));
         let meets = |o: &WorldRoad| {
             let (a, b) = roads_box(std::slice::from_ref(o));
@@ -57,7 +60,7 @@ impl<'a> RoadPaint<'a> {
             road,
             others: cover
                 .iter()
-                .filter(|o| painted && o.id != road.id && big(o) && meets(o))
+                .filter(|o| big(road) && o.id != road.id && big(o) && meets(o))
                 .collect(),
             pts,
             painted,
@@ -67,6 +70,15 @@ impl<'a> RoadPaint<'a> {
 
     fn mid(&self, k: usize) -> DVec2 {
         self.pts[k].0.lerp(self.pts[k + 1].0, 0.5)
+    }
+
+    /// Whether an edge of step `k` runs against the road.
+    fn folds(&self, k: usize) -> bool {
+        let ((p, n), (q, m)) = (self.pts[k], self.pts[k + 1]);
+        let half = self.road.half;
+        [-half, half]
+            .into_iter()
+            .any(|o| ((q + m * o) - (p + n * o)).dot(q - p) <= 0.0)
     }
 
     /// Is step `k` inside a junction of three or more ways?
@@ -99,10 +111,13 @@ impl<'a> RoadPaint<'a> {
     pub fn step(&self, k: usize) -> Vec<Stretch> {
         let half = self.road.half;
         let bare = |v: Vec<(f64, f64, Color)>| -> Vec<Band> { fill(half, v) };
-        if !self.painted {
+        let steps = self.pts.len() - 1;
+        // In a bend so sharp that the inside kerb runs backwards the steps
+        // lie over each other: bare asphalt there.
+        let folds = (k.saturating_sub(1)..=k + 1).any(|j| j < steps && self.folds(j));
+        if !self.painted || folds {
             return vec![(0.0, 1.0, bare(Vec::new()))];
         }
-        let steps = self.pts.len() - 1;
         let at = |j: Option<usize>| j.is_some_and(|j| j < steps && self.junction(j));
         if at(Some(k)) {
             return vec![(0.0, 1.0, bare(Vec::new()))];

@@ -134,10 +134,10 @@ pub fn tunnel_stream(b: &mut MeshBuilder, u: &Underground, i: usize) {
             let (c0, c1) = (x0 + 0.1, x0 + 0.7);
             b.quad(
                 [
-                    at(c0, o * 0.5 - 0.2, STREAM_UP + 0.004),
-                    at(c1, o * 0.5 - 0.2, STREAM_UP + 0.004),
-                    at(c1, o * 0.5 + 0.2, STREAM_UP + 0.004),
-                    at(c0, o * 0.5 + 0.2, STREAM_UP + 0.004),
+                    at(c0, o * 0.5 - 0.2, STREAM_UP + 0.008),
+                    at(c1, o * 0.5 - 0.2, STREAM_UP + 0.008),
+                    at(c1, o * 0.5 + 0.2, STREAM_UP + 0.008),
+                    at(c0, o * 0.5 + 0.2, STREAM_UP + 0.008),
                 ],
                 DVec3::Y,
                 if h.is_multiple_of(2) {
@@ -354,9 +354,12 @@ fn furniture(b: &mut MeshBuilder, p: &Prop) {
         PropKind::Crate => {
             let col =
                 [rgb(150, 112, 70), rgb(128, 96, 62), rgb(112, 108, 80)][(p.look % 3) as usize];
-            boxp(b, p, 0.0, p.height, DVec2::new(1.0, 1.0), col);
-            boxp(b, p, 0.0, p.height, DVec2::new(1.02, 0.2), rgb(86, 62, 40));
-            boxp(b, p, 0.0, p.height, DVec2::new(0.2, 1.02), rgb(86, 62, 40));
+            // The straps stand a little proud of the boards all round, one
+            // over the other where they cross.
+            let (h, strap) = (p.height, rgb(86, 62, 40));
+            boxp(b, p, 0.02, h - 0.04, DVec2::new(1.0, 1.0), col);
+            boxp(b, p, 0.0, h, DVec2::new(1.02, 0.2), strap);
+            boxp(b, p, 0.01, h - 0.02, DVec2::new(0.2, 1.02), strap);
         }
         PropKind::Barrel => {
             b.cylinder(

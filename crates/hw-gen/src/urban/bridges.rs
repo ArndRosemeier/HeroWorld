@@ -95,6 +95,49 @@ impl BridgeParts {
     }
 }
 
+/// The longest stretch of `a`..`b` on which `clear` holds, to a few
+/// centimetres; all of it, unchanged, where nothing is in the way.
+fn clear_part(a: DVec2, b: DVec2, clear: &impl Fn(DVec2) -> bool) -> Option<(DVec2, DVec2)> {
+    const PARTS: usize = 8;
+    let at = |t: f64| a.lerp(b, t);
+    let ok: Vec<bool> = (0..=PARTS)
+        .map(|i| clear(at(i as f64 / PARTS as f64)))
+        .collect();
+    if ok.iter().all(|&c| c) {
+        return Some((a, b));
+    }
+    // The longest run of clear points.
+    let mut best: Option<(usize, usize)> = None;
+    let mut from = None;
+    for (i, &c) in ok.iter().enumerate() {
+        if !c {
+            from = None;
+            continue;
+        }
+        let f = *from.get_or_insert(i);
+        if best.is_none_or(|(p, q)| i - f > q - p) {
+            best = Some((f, i));
+        }
+    }
+    let (p, q) = best?;
+    // From the last clear point towards the first one that is not.
+    let edge = |good: usize, bad: usize| {
+        let (mut g, mut x) = (good as f64 / PARTS as f64, bad as f64 / PARTS as f64);
+        for _ in 0..6 {
+            let m = (g + x) * 0.5;
+            if clear(at(m)) {
+                g = m;
+            } else {
+                x = m;
+            }
+        }
+        at(g)
+    };
+    let start = if p == 0 { a } else { edge(p, p - 1) };
+    let end = if q == PARTS { b } else { edge(q, q + 1) };
+    Some((start, end))
+}
+
 impl TownWorld {
     /// The bridge parts whose road step has its middle in the box.
     pub fn bridge_parts_in(&self, lo: DVec2, hi: DVec2) -> BridgeParts {
@@ -148,8 +191,14 @@ impl TownWorld {
                 for side in [-1.0, 1.0] {
                     let o = side * (total + PARAPET_OUT);
                     let (a, b) = (w[0].0 + w[0].1 * o, w[1].0 + w[1].1 * o);
-                    let c = (a + b) * 0.5;
-                    if a.distance(b) < 0.3 || !wet(c) || ![a, c, b].into_iter().all(clear) {
+                    if !wet((a + b) * 0.5) {
+                        continue;
+                    }
+                    // Where another road comes in, the bay ends at it.
+                    let Some((a, b)) = clear_part(a, b, &clear) else {
+                        continue;
+                    };
+                    if a.distance(b) < 0.3 {
                         continue;
                     }
                     let out_dir = ((w[0].1 + w[1].1) * side).normalize_or_zero();
