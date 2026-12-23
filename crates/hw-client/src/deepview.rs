@@ -531,6 +531,31 @@ fn runs(open: &[bool]) -> Vec<(usize, usize)> {
     out
 }
 
+/// Where along the tube an opening begins, near the step from the closed
+/// `shut` to the open `wide`: there, or up to a few steps to either side.
+fn edge(shut: f64, wide: f64, open: &dyn Fn(f64) -> bool) -> f64 {
+    let step = wide - shut;
+    let (mut a, mut b) = (shut, wide);
+    for _ in 0..6 {
+        if open(a) {
+            (a, b) = (a - step, a);
+        } else if !open(b) {
+            (a, b) = (b, b + step);
+        } else {
+            break;
+        }
+    }
+    for _ in 0..8 {
+        let m = (a + b) * 0.5;
+        if open(m) {
+            b = m;
+        } else {
+            a = m;
+        }
+    }
+    (a + b) * 0.5
+}
+
 /// The walkway and shell of a tube stretch: a cream enamelled tube with
 /// brass ribs and a lit crown, open where gates and junctions meet it.
 fn tube_shell(
@@ -583,6 +608,23 @@ fn tube_shell(
     // A piece the opening cuts through is made of this many by this many.
     const FINE: (usize, usize) = (16, 3);
     let part = |a: f64, b: f64, k: usize, of: usize| a + (b - a) * k as f64 / of as f64;
+    // The ends of the run of closed pieces `k` of step `x0`..`x1`: on the
+    // step's border, or where the opening really begins, so that the seam of
+    // two tubes is a line and not a row of teeth.
+    let ends = |(x0, x1): (f64, f64), k: (usize, usize), open: &dyn Fn(f64) -> bool| {
+        let mid = |k: usize| part(x0, x1, 2 * k + 1, 2 * FINE.0);
+        let a = if k.0 == 0 {
+            x0
+        } else {
+            edge(mid(k.0), mid(k.0 - 1), open).max(x0)
+        };
+        let b = if k.1 == FINE.0 {
+            x1
+        } else {
+            edge(mid(k.1 - 1), mid(k.1), open).min(x1)
+        };
+        (a, b.max(a))
+    };
     for &(i, x0, x1) in &steps {
         for j in 0..segs {
             let (b0, b1) = (
@@ -623,12 +665,13 @@ fn tube_shell(
             for t in 0..rows {
                 let (s0, s1) = (t as f64 / rows as f64, (t + 1) as f64 / rows as f64);
                 let row = &open[t * FINE.0..(t + 1) * FINE.0];
-                for (k0, k1) in runs(row) {
-                    let (xa, xb) = (part(x0, x1, k0, FINE.0), part(x0, x1, k1, FINE.0));
+                for k in runs(row) {
+                    let end = |s: f64| ends((x0, x1), k, &|x| gone(x, b0 + (b1 - b0) * s));
+                    let ((xa, xb), (ya, yb)) = (end(s0), end(s1));
                     let at = |x: f64, s: f64| point(x, b0, SHELL).lerp(point(x, b1, SHELL), s);
                     let n = |s: f64| round(b0 + (b1 - b0) * s);
                     b.round_quad(
-                        [at(xa, s0), at(xb, s0), at(xb, s1), at(xa, s1)],
+                        [at(xa, s0), at(xb, s0), at(yb, s1), at(ya, s1)],
                         [n(s0), n(s0), n(s1), n(s1)],
                         c,
                     );
@@ -652,23 +695,29 @@ fn tube_shell(
         // Where two tubes meet, one of them has the floor.
         const ACROSS: usize = 12;
         let inside = (0.0..len).contains(&x0);
+        let taken = |x: f64, o: f64| {
+            let p = point(x, 0.0, 0.0) + v3(side * o, 0.02 - AXIS);
+            meets.deck(p, w) || !inside && (meets.tube(p, SHELL, 0.0) || meets.room(p))
+        };
         let open: Vec<bool> = (0..FINE.0 * ACROSS)
             .map(|k| {
-                let (s, t) = (k % FINE.0, k / FINE.0);
-                let x = part(x0, x1, 2 * s + 1, 2 * FINE.0);
-                let o = part(-w, w, 2 * t + 1, 2 * ACROSS);
-                let p = point(x, 0.0, 0.0) + v3(side * o, 0.02 - AXIS);
-                meets.deck(p, w) || !inside && (meets.tube(p, SHELL, 0.0) || meets.room(p))
+                taken(
+                    part(x0, x1, 2 * (k % FINE.0) + 1, 2 * FINE.0),
+                    part(-w, w, 2 * (k / FINE.0) + 1, 2 * ACROSS),
+                )
             })
             .collect();
         let whole = open.iter().all(|o| !o);
         let rows = if whole { 1 } else { ACROSS };
         for t in 0..rows {
             let (o0, o1) = (part(-w, w, t, rows), part(-w, w, t + 1, rows));
-            for (k0, k1) in runs(&open[t * FINE.0..(t + 1) * FINE.0]) {
-                let (xa, xb) = (part(x0, x1, k0, FINE.0), part(x0, x1, k1, FINE.0));
-                b.quad(plate(xa, xb, o0, o1, 0.02), DVec3::Y, deck);
-                if k0 == 0 && inside {
+            for k in runs(&open[t * FINE.0..(t + 1) * FINE.0]) {
+                let end = |o: f64| ends((x0, x1), k, &|x| taken(x, o));
+                let ((xa, xb), (ya, yb)) = (end(o0), end(o1));
+                let [p, q, _, _] = plate(xa, xb, o0, o1, 0.02);
+                let [_, _, r, s] = plate(ya, yb, o0, o1, 0.02);
+                b.quad([p, q, r, s], DVec3::Y, deck);
+                if k.0 == 0 && inside {
                     b.quad(
                         plate(x0, x0 + 0.06, o0, o1, 0.026),
                         DVec3::Y,
@@ -717,8 +766,8 @@ fn tube_shell(
         let open: Vec<bool> = (0..FINE.0)
             .map(|s| gone(part(x0, x1, 2 * s + 1, 2 * FINE.0), FRAC_PI_2))
             .collect();
-        for (k0, k1) in runs(&open) {
-            let (xa, xb) = (part(x0, x1, k0, FINE.0), part(x0, x1, k1, FINE.0));
+        for k in runs(&open) {
+            let (xa, xb) = ends((x0, x1), k, &|x| gone(x, FRAC_PI_2));
             b.quad(
                 [top(xa, -w), top(xb, -w), top(xb, w), top(xa, w)],
                 -DVec3::Y,

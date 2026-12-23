@@ -72,15 +72,6 @@ impl<'a> RoadPaint<'a> {
         self.pts[k].0.lerp(self.pts[k + 1].0, 0.5)
     }
 
-    /// Whether an edge of step `k` runs against the road.
-    fn folds(&self, k: usize) -> bool {
-        let ((p, n), (q, m)) = (self.pts[k], self.pts[k + 1]);
-        let half = self.road.half;
-        [-half, half]
-            .into_iter()
-            .any(|o| ((q + m * o) - (p + n * o)).dot(q - p) <= 0.0)
-    }
-
     /// Is step `k` inside a junction of three or more ways?
     fn junction(&self, k: usize) -> bool {
         if let Some(j) = self.known.borrow()[k] {
@@ -110,12 +101,9 @@ impl<'a> RoadPaint<'a> {
     /// The paint of step `k`.
     pub fn step(&self, k: usize) -> Vec<Stretch> {
         let half = self.road.half;
-        let bare = |v: Vec<(f64, f64, Color)>| -> Vec<Band> { fill(half, v) };
+        let bare = |v: Vec<Band>| -> Vec<Band> { fill(half, v) };
         let steps = self.pts.len() - 1;
-        // In a bend so sharp that the inside kerb runs backwards the steps
-        // lie over each other: bare asphalt there.
-        let folds = (k.saturating_sub(1)..=k + 1).any(|j| j < steps && self.folds(j));
-        if !self.painted || folds {
+        if !self.painted {
             return vec![(0.0, 1.0, bare(Vec::new()))];
         }
         let at = |j: Option<usize>| j.is_some_and(|j| j < steps && self.junction(j));
@@ -129,7 +117,7 @@ impl<'a> RoadPaint<'a> {
             let bars = (0..n)
                 .map(|j| {
                     let o = (j as f64 - (n - 1) as f64 * 0.5) * 1.0;
-                    (o - 0.25, o + 0.25, white())
+                    (o - 0.25, o + 0.25, Some(white()))
                 })
                 .filter(|(a, b, _)| *a > -half + 0.2 && *b < half - 0.2)
                 .collect();
@@ -142,7 +130,7 @@ impl<'a> RoadPaint<'a> {
         // Cars keep right: up to the junction on the right of the line.
         let stop_ahead = at(Some(k + 2));
         let stop_behind = at(k.checked_sub(2));
-        let line = |from: f64, to: f64, c| (from, to, c);
+        let line = |from: f64, to: f64, c| (from, to, Some(c));
         let centre = if self.road.class == Some(RoadClass::Boulevard) {
             vec![
                 line(-0.1 - 2.0 * LINE, -0.1, yellow()),
@@ -151,10 +139,13 @@ impl<'a> RoadPaint<'a> {
         } else if k.is_multiple_of(3) || stop_ahead || stop_behind {
             vec![line(-LINE, LINE, white())]
         } else {
-            Vec::new()
+            // Bare between the dashes, but in the same pieces: neighbours
+            // split elsewhere overlap by a rounding error far from the
+            // town's middle.
+            vec![(-LINE, LINE, None)]
         };
         let stop = |ahead: bool| {
-            let side = (0.35, half - 0.25, white());
+            let side = (0.35, half - 0.25, Some(white()));
             let mut v = centre.clone();
             v.push(if ahead {
                 side
@@ -203,7 +194,7 @@ fn ways_at(r: &WorldRoad, p: DVec2) -> usize {
 
 /// The bands from kerb to kerb: the paint asked for (in any order, kept
 /// inside the carriageway) and bare asphalt between.
-fn fill(half: f64, mut paint: Vec<(f64, f64, Color)>) -> Vec<Band> {
+fn fill(half: f64, mut paint: Vec<Band>) -> Vec<Band> {
     paint.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut out = Vec::new();
     let mut at = -half;
@@ -215,7 +206,7 @@ fn fill(half: f64, mut paint: Vec<(f64, f64, Color)>) -> Vec<Band> {
         if a - at > 1e-6 {
             out.push((at, a, None));
         }
-        out.push((a, b, Some(c)));
+        out.push((a, b, c));
         at = b;
     }
     if half - at > 1e-6 {
