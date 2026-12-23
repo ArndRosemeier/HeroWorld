@@ -460,7 +460,33 @@ fn species(s: Species) -> TreeSpecies {
     }
 }
 
-/// The detail levels of one kind of prop.
+/// The far look of the wild's trees, from their models in the order of
+/// [`PropKind::all`]: what the woods past the last drawn tree are coloured
+/// and raised with. One individual speaks for its kind.
+pub fn crowns(models: &[Vec<LodLevel>]) -> crate::townmesh::Crowns {
+    let crown = |levels: &[LodLevel]| {
+        let far = levels.last()?.mesh.clone();
+        let (_, top) = far.bounds()?;
+        engine::vegetation::TreeModel {
+            near: Mesh::new(),
+            mid: Mesh::new(),
+            height: top.y,
+            trunk_radius: 0.0,
+            crown_radius: top.x,
+            far,
+        }
+        .far_foliage()
+    };
+    std::sync::Arc::new(
+        PropKind::all()
+            .into_iter()
+            .zip(models)
+            .filter(|(k, _)| matches!(k, PropKind::Tree(_, 0) | PropKind::Bloom(_, 0)))
+            .filter_map(|(k, levels)| Some((k, crown(levels)?)))
+            .collect(),
+    )
+}
+
 /// A model's bounds, from its closest level.
 pub fn model_bounds(levels: &[LodLevel]) -> (Vec3, Vec3) {
     levels
@@ -469,6 +495,7 @@ pub fn model_bounds(levels: &[LodLevel]) -> (Vec3, Vec3) {
         .unwrap_or((Vec3::ZERO, Vec3::ONE))
 }
 
+/// The detail levels of one kind of prop.
 pub fn model_levels(kind: PropKind) -> EngineResult<Vec<LodLevel>> {
     use crate::gravemesh as gm;
     use crate::propmesh as pm;

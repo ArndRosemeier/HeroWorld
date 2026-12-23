@@ -1038,6 +1038,9 @@ impl FightView {
                     self.vfx
                         .energy_beam(world, origin, at, (core, edge), 0.08, 0.3);
                     self.vfx.sigil_ring(world, at, 0.95, core, 0.04, 0.7);
+                    let feet = all.iter().find(|x| x.id == e.to).map_or(at, pos);
+                    self.vfx
+                        .seal(world, SealArt::Ward, feet + Vec3::Y * 0.1, 1.5, core, 0.9);
                     rings(world, at, core, 1.0);
                     self.play(world, |s| &s.bind, at, 0.9, 1.0);
                     let ui = fx_ui_colour(e);
@@ -1223,12 +1226,13 @@ impl FightView {
                     let _ = world.spawn_decal(ring);
                     self.vfx
                         .sigil_ring(world, at + Vec3::Y * 0.15, r, edge, 0.09, delay + 0.15);
-                    self.vfx.sigil_ring(
+                    // A target sight painted on the street.
+                    self.vfx.seal(
                         world,
+                        SealArt::Mark,
                         at + Vec3::Y * 0.2,
-                        r * 0.58,
+                        r * 0.94,
                         core,
-                        0.05,
                         delay + 0.15,
                     );
                     rings(world, at + Vec3::Y * 0.4, core, r / 2.0);

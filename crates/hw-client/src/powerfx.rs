@@ -1066,6 +1066,22 @@ impl PowerVfx {
         );
     }
 
+    /// A painted seal on the ground round `center`, laid over slopes, kerbs
+    /// and rubble; it draws itself round its rim.
+    pub fn seal(
+        &mut self,
+        world: &mut World,
+        art: SealArt,
+        center: Vec3,
+        radius: f32,
+        color: Color,
+        life: f32,
+    ) {
+        let turn = wobble(self.next_seed()) * std::f32::consts::TAU;
+        let line = FxLine::seal(art, (center, Vec3::Y), radius, turn, 1.5, color).glow(3.4);
+        self.spawn_line(world, line, life);
+    }
+
     /// Spawns a fading/expanding [`FxVolume`], evicting the oldest if at cap.
     pub fn spawn_volume(
         &mut self,
@@ -1346,8 +1362,13 @@ impl PowerVfx {
                 return false;
             }
             let u = (l.age / l.life).clamp(0.0, 1.0);
-            let fade = (1.0 - u) * (1.0 - u);
             if let Some(slot) = world.fx_lines_mut().get_mut(l.id) {
+                // A seal draws itself, stands, and goes; a line flashes.
+                let fade = if slot.seal.is_some() {
+                    (u / 0.25).min((1.0 - u) / 0.2).min(1.0)
+                } else {
+                    (1.0 - u) * (1.0 - u)
+                };
                 slot.opacity = (l.opacity * fade).clamp(0.0, 1.0);
             }
             true

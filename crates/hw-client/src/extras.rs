@@ -143,6 +143,8 @@ impl TownExtras {
 pub struct ExtrasParts {
     /// One per kind of [`PropKind::all`], in that order.
     props: Vec<Vec<LodLevel>>,
+    /// The trees' far look, from those models.
+    crowns: crate::townmesh::Crowns,
     landmarks: Vec<(Vec<LodLevel>, Place)>,
     /// The furniture of the Comet buildings: a model per look and where
     /// each stands.
@@ -156,8 +158,10 @@ impl ExtrasParts {
     /// Makes the meshes on `threads` threads (the main thread keeps a core
     /// of its own while the title shows).
     pub fn build(town: &TownWorld, threads: usize) -> EngineResult<Self> {
+        let props = PropView::models(threads)?;
         Ok(Self {
-            props: PropView::models(threads)?,
+            crowns: propview::crowns(&props),
+            props,
             landmarks: LandmarkView::models(town),
             furniture: crate::cometmesh::furniture_models(town),
             roost: factionview::roost_parts(town),
@@ -207,6 +211,7 @@ pub struct ExtrasLoad {
     total: usize,
     // What is in the world so far (taken out again by `abandon`).
     prop_sets: Vec<LodId>,
+    crowns: crate::townmesh::Crowns,
     prop_bounds: Vec<(Vec3, Vec3)>,
     landmark_sets: Vec<LodId>,
     roost_lods: Vec<LodId>,
@@ -318,6 +323,7 @@ impl ExtrasLoad {
         self.steps
             .extend(p.harbour.into_iter().map(|(l, at)| Step::Furniture(l, at)));
         self.steps.extend(p.roost.map(|r| Step::Roost(Box::new(r))));
+        self.crowns = p.crowns;
         self.steps.push_back(Step::Stream);
         self.steps.push_back(Step::Ground(None));
         self.total = self.steps.len();
@@ -354,6 +360,7 @@ impl ExtrasLoad {
                     self.green.clone(),
                     &kinds,
                     &self.prop_sets,
+                    self.crowns.clone(),
                 )?;
                 self.streamed = true;
             }
@@ -485,6 +492,7 @@ impl ExtrasLoad {
             steps: VecDeque::new(),
             total: 0,
             prop_sets: Vec::new(),
+            crowns: Default::default(),
             prop_bounds: Vec::new(),
             landmark_sets: Vec::new(),
             roost_lods: Vec::new(),
@@ -509,6 +517,7 @@ pub fn set_town_stream(
     green: Arc<Greenery>,
     kinds: &[PropKind],
     prop_sets: &[LodId],
+    crowns: crate::townmesh::Crowns,
 ) -> EngineResult<()> {
     let trees: BTreeMap<PropKind, LodId> = kinds
         .iter()
@@ -535,6 +544,7 @@ pub fn set_town_stream(
         town: town.clone(),
         green,
         trees,
+        crowns,
     };
     let stream = WorldStream::new(ground, settings)
         // Colourful country (Arnd 2026-11-14): wildflower fields on the

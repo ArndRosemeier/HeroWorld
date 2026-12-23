@@ -443,6 +443,41 @@ impl Greenery {
 /// Spacing of the grid the woods are scattered on (m).
 const WOOD_STEP: f64 = 7.0;
 
+/// Below this mean temperature the woods are conifers (°C).
+const COLD: f64 = 6.0;
+
+/// The share of planting spots a copse takes, by the woods' noise.
+fn copse(wood: f64) -> f64 {
+    if wood > 0.32 {
+        0.7
+    } else if wood > 0.22 {
+        0.22
+    } else {
+        0.01
+    }
+}
+
+/// How wooded a spot of the country is, by the woods' noise and the
+/// planet's own tree cover there.
+fn wooded(wood: f64, trees: f64) -> f64 {
+    let closed = if wood > 0.1 { 0.5 * trees * trees } else { 0.0 };
+    f64::min(copse(wood) * 1.25, 1.0) * trees + closed
+}
+
+/// Which of the six kinds of grove a stretch of country leans to.
+fn grove_band(grove: f64) -> usize {
+    ((grove + 0.5) * 9.0).rem_euclid(6.0) as usize
+}
+
+/// The woods at a spot as they look from afar ([`Greenery::far_stand`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FarStand {
+    /// Share of the ground under crowns, 0..1.
+    pub cover: f64,
+    /// The tree its colour comes from.
+    pub kind: PropKind,
+}
+
 /// Too steep for a tree to stand on?
 fn steep(w: &TownWorld, p: DVec2) -> bool {
     let e = 2.0;
@@ -499,6 +534,17 @@ enum Habitat {
 }
 
 impl Habitat {
+    /// The share of planting spots with a tree. Mesa country is open:
+    /// parkland on the floor, sparse on the tables, a ribbon of trees along
+    /// the water.
+    fn trees(self, woods: f64, trees: f64) -> f64 {
+        match self {
+            Habitat::Floor | Habitat::Foot => 0.5 * woods + 0.022 * trees.sqrt(),
+            Habitat::Table => 0.22 * woods + 0.03 * trees.sqrt(),
+            Habitat::Bank => woods.max(0.3 * trees.sqrt()),
+        }
+    }
+
     fn at(w: &TownWorld, planet: &crate::planet::PlanetPatch, p: DVec2, h: f64) -> Habitat {
         if w.outer_rivers().is_some_and(|o| o.canyon(p) < 0.75) {
             return Habitat::Bank;
@@ -525,7 +571,7 @@ impl Habitat {
 fn mesa_flora(place: Habitat, grove: f64, region: Region, h: f64, rng: &mut hw_core::Rng) -> Flora {
     use Flora::{Bloom, Tree};
     // The grove's own tree, two times in three.
-    let band = ((grove + 0.5) * 9.0).rem_euclid(6.0) as usize;
+    let band = grove_band(grove);
     let own = rng.chance(0.66);
     match place {
         Habitat::Bank => match rng.weighted(&[0.42, 0.26, 0.12, 0.2]) {
@@ -620,6 +666,54 @@ fn wild_rock(place: Habitat, cliff: bool, p: DVec2, h: f64, rng: &mut hw_core::R
 }
 
 impl Greenery {
+    /// The country's woods at `p` (ground `h` high) for the far land, where
+    /// no single tree is drawn: by the rules [`Greenery::wild_trees`]
+    /// plants by. None in the town, on cliffs, on the shore and where
+    /// hardly a tree stands.
+    pub fn far_stand(&self, w: &TownWorld, p: DVec2, h: f64) -> Option<FarStand> {
+        let planet = w.planet()?;
+        if p.x.abs().max(p.y.abs()) <= w.half() - 20.0 {
+            return None;
+        }
+        let cover = planet.cover(p, h);
+        if cover.trees <= 0.0 || cover.green < 0.15 {
+            return None;
+        }
+        let noise = Noise::new(w.seed.child("wild-trees").child("woods"));
+        let woods = wooded(noise.fbm(p.x * 0.004, p.y * 0.004, 4), cover.trees);
+        // The foot of a cliff grows what the open floor does.
+        let place = if w.outer_rivers().is_some_and(|o| o.canyon(p) < 0.75) {
+            Habitat::Bank
+        } else if h - planet.lowland(p) > 25.0 {
+            Habitat::Table
+        } else {
+            Habitat::Floor
+        };
+        // A crown shades about as much ground as its planting spot has.
+        let share = place.trees(woods, cover.trees).clamp(0.0, 1.0);
+        if share < 0.06 || h - w.water_level(p) < SAND_TOP + 0.8 || steep(w, p) {
+            return None;
+        }
+        let grove = noise.fbm(p.x * 0.0023 + 31.0, p.y * 0.0023 + 77.0, 2);
+        let kind = if cover.temp < COLD {
+            PropKind::Tree(Species::Pine, 0)
+        } else {
+            match (place, grove_band(grove)) {
+                (Habitat::Bank, _) => PropKind::Tree(Species::Willow, 0),
+                (Habitat::Table, 1) => PropKind::Bloom(Blossom::Violet, 0),
+                (Habitat::Table, 4) => PropKind::Bloom(Blossom::Teal, 0),
+                (Habitat::Table, _) => PropKind::Tree(Species::Juniper, 0),
+                (_, 0) => PropKind::Tree(Species::Acacia, 0),
+                (_, 1) => PropKind::Bloom(Blossom::Flame, 0),
+                (_, 2) => PropKind::Bloom(Blossom::Violet, 0),
+                (_, 3) => PropKind::Bloom(Blossom::Rose, 0),
+                (_, 4) => PropKind::Tree(Species::Baobab, 0),
+                _ => PropKind::Tree(Species::Oak, 0),
+            }
+        };
+        Some(FarStand { cover: share, kind })
+    }
+
     /// The woods, copses and lone field trees of the open country whose
     /// foot lies in `lo`..`hi`. Not street props: the client streams them
     /// in tiles around the camera (Engine's world streaming), so the
@@ -668,13 +762,7 @@ impl Greenery {
                     continue;
                 }
                 let wood = noise.fbm(p.x * 0.004, p.y * 0.004, 4);
-                let take = if wood > 0.32 {
-                    0.7
-                } else if wood > 0.22 {
-                    0.22
-                } else {
-                    0.01
-                };
+                let take = copse(wood);
                 // Beyond the town the planet says how wooded the country is.
                 let outside = p.x.abs().max(p.y.abs()) > half;
                 if outside {
@@ -683,12 +771,7 @@ impl Greenery {
                     let cover = planet.cover(p, h);
                     // Closed forest where the land is wooded, the same
                     // copses and lone trees where it is open.
-                    let woods = f64::min(take * 1.25, 1.0) * cover.trees
-                        + if wood > 0.1 {
-                            0.5 * cover.trees * cover.trees
-                        } else {
-                            0.0
-                        };
+                    let woods = wooded(wood, cover.trees);
                     // Not in the water, the sea's or a river pool's.
                     let dry = h - w.water_level(p);
                     if dry < SAND_TOP + 0.8 {
@@ -711,13 +794,7 @@ impl Greenery {
                     if cliff || cover.green < 0.15 {
                         continue;
                     }
-                    // Mesa country is open: parkland on the floor, sparse
-                    // on the tables, a ribbon of trees along the water.
-                    let take = match place {
-                        Habitat::Floor | Habitat::Foot => 0.5 * woods + 0.022 * cover.trees.sqrt(),
-                        Habitat::Table => 0.22 * woods + 0.03 * cover.trees.sqrt(),
-                        Habitat::Bank => woods.max(0.3 * cover.trees.sqrt()),
-                    };
+                    let take = place.trees(woods, cover.trees);
                     let roll = rng.unit();
                     if roll > take {
                         // Flowering bushes in the open, in drifts of one colour.
@@ -729,7 +806,7 @@ impl Greenery {
                         continue;
                     }
                     // Conifers where it is cold, up the mountains.
-                    let kind = if cover.temp < 6.0 && rng.chance(0.85) {
+                    let kind = if cover.temp < COLD && rng.chance(0.85) {
                         Flora::Tree(Species::Pine)
                     } else {
                         // Groves: a stretch of country leans to one kind.
@@ -862,6 +939,55 @@ mod tests {
             assert!(!super::built(&w.town, p.pos));
             assert!(!g.on_road(&w, p.pos, 0.0));
         }
+    }
+
+    /// The far land's woods stand where the trees do: over many blocks of
+    /// country the canopy it claims agrees with the trees planted there.
+    #[test]
+    #[ignore = "on demand (looks): scripts/check.sh --on-demand"]
+    fn far_woods_agree_with_the_planted_trees() {
+        use crate::planet::{choose_home, PlanetMap, PlanetPatch};
+        use crate::urban::props::PropKind;
+        let seed = Seed(1);
+        let map = PlanetMap::build(seed, 96);
+        let patch = std::sync::Arc::new(PlanetPatch::new(&map, choose_home(&map)));
+        let params = TownParams::on_planet(seed, 20_000.0, &patch);
+        let w = TownWorld::generate_on_or_stop(seed, params, None, &hw_core::Cancel::new())
+            .expect("not cancelled");
+        let g = Greenery::new(&w);
+        let (mut far, mut near, mut dense) = (0.0, 0.0, 0);
+        let mut agree = 0;
+        let start = std::time::Instant::now();
+        let mut samples = 0;
+        for k in 0..60 {
+            let lo = hw_core::det::dir2(k as f64 * 0.7) * (w.half() + 300.0 + 90.0 * k as f64);
+            let mut claimed = 0.0;
+            for j in 0..10 {
+                for i in 0..10 {
+                    let p = lo + DVec2::new(i as f64 + 0.5, j as f64 + 0.5) * 12.6;
+                    claimed += g.far_stand(&w, p, w.ground(p)).map_or(0.0, |s| s.cover) / 100.0;
+                    samples += 1;
+                }
+            }
+            let trees = g
+                .wild_trees(&w, lo, lo + DVec2::splat(126.0))
+                .iter()
+                .filter(|t| matches!(t.kind, PropKind::Tree(..) | PropKind::Bloom(..)))
+                .count() as f64
+                / (126.0f64 / WOOD_STEP).powi(2);
+            far += claimed;
+            near += trees;
+            if trees > 0.1 {
+                dense += 1;
+                agree += usize::from((claimed - trees).abs() < 0.5 * trees);
+            }
+        }
+        eprintln!(
+            "far {far:.2} near {near:.2}, {agree} of {dense} wooded blocks agree, {:?} for {samples} samples and the trees",
+            start.elapsed()
+        );
+        assert!(dense >= 5 && agree * 10 >= dense * 8);
+        assert!((far - near).abs() < 0.35 * near, "far {far} near {near}");
     }
 
     /// Mesa country (Arnd 2026-11-14: fitting, colourful vegetation): the

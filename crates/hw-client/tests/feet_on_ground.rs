@@ -290,7 +290,8 @@ fn feet_stand_on_what_is_drawn() {
     let mut props = PropView::spawn(&mut world, w.clone()).expect("props");
     LandmarkView::spawn(&mut world, &w).expect("landmarks");
     let mut under = UndergroundView::new(w.clone());
-    hw_client::extras::set_town_stream(&mut world, &w, green, &[], &[]).expect("stream");
+    hw_client::extras::set_town_stream(&mut world, &w, green, &[], &[], Default::default())
+        .expect("stream");
     let mut cells = TownView::new(w.clone());
 
     let mut failures = Vec::new();

@@ -52,7 +52,12 @@ pub struct TownGround {
     pub green: Arc<Greenery>,
     /// The LOD set each tree kind is drawn with (templates the tiles copy).
     pub trees: BTreeMap<PropKind, LodId>,
+    /// What each tree kind's crowns look like from afar.
+    pub crowns: Crowns,
 }
+
+/// The far look of the wild's trees, by kind ([`crate::propview::crowns`]).
+pub type Crowns = Arc<BTreeMap<PropKind, engine::stream::FarFoliage>>;
 
 impl TownGround {
     fn world(&self) -> &TownWorld {
@@ -132,6 +137,23 @@ impl WorldGenerator for TownGround {
         base * self.clearance_mask(p)
     }
 
+    /// The woods beyond the trees drawn one by one, to the horizon.
+    fn far_foliage(
+        &self,
+        x: f32,
+        z: f32,
+        height: f32,
+        _green: f32,
+    ) -> Option<engine::stream::FarFoliage> {
+        let p = DVec2::new(x as f64, z as f64);
+        let stand = self.green.far_stand(&self.town, p, height as f64)?;
+        let crown = *self.crowns.get(&stand.kind)?;
+        Some(engine::stream::FarFoliage {
+            coverage: crown.coverage * stand.cover as f32,
+            ..crown
+        })
+    }
+
     /// Woods and field trees outside the town.
     fn populate(&self, tile: &mut engine::stream::Tile) -> EngineResult<()> {
         let (lo, hi) = (tile.min(), tile.max());
@@ -165,7 +187,20 @@ impl WorldGenerator for TownGround {
     /// at [`WATER_LEVEL`]: Engine's far sea at that height is all of it to the
     /// horizon, wherever the ground dips below it.
     fn sea(&self) -> Option<engine::water::Sea> {
-        Some(engine::water::Sea::calm(WATER_LEVEL as f32))
+        // Swell out at sea and waves that break on the open beaches.
+        // Harbours, rivers and lakes stay calm: Engine tells them apart.
+        Some(
+            engine::water::Sea::calm(WATER_LEVEL as f32)
+                .with_swell(engine::water::Swell {
+                    height: 0.35,
+                    period: 7.0,
+                    direction_deg: 70.0,
+                })
+                .with_surf(engine::water::Surf {
+                    height: 0.7,
+                    period: 7.0,
+                }),
+        )
     }
 
     /// Beyond the town a river climbs in pools, each at its own level
@@ -2197,6 +2232,7 @@ mod tests {
             town: w.clone(),
             green: green.clone(),
             trees: BTreeMap::new(),
+            crowns: Default::default(),
         };
 
         // Road centre in the town core must have zero green cover and zero wild.
