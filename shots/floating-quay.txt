@@ -1,0 +1,78 @@
+== stdout ==
+HeroWorld 0.337: a town of 40000 people, 4621 buildings around the start, planned in 5.3 s. Right mouse to look, WASD to run, Space to jump, V to fly, Tab for the free camera.
+floating watch on (100 m around the camera): what hangs in the air is marked with cyan posts
+floating: 10219 bodies checked in 1402 ms, 5422 hang in the air (0 more shine by themselves)
+  at (-459.34, 3.42, -141.31)  151.80 x 3.23 x 16.70 m  0.02 m off its neighbour  0.25 m over the ground  town cell -3 -1 + LOD set 1231 (entity 6417) + LOD set 1234 (entity 6426)  (10 bodies)
+  at (-536.98, 1.88, -255.03)  11.86 x 0.54 x 96.11 m  0.03 m off its neighbour  0.10 m over the ground  town cell -3 -2
+  at (-454.77, 4.29, -96.74)  11.57 x 1.63 x 95.41 m  0.03 m off its neighbour  0.25 m over the ground  town cell -3 -1 + LOD set 1239 (entity 6441) + LOD set 1265 (entity 6518)  (6 bodies)
+  at (-545.95, 1.87, -347.27)  12.07 x 0.52 x 77.25 m  0.03 m off its neighbour  0.10 m over the ground  town cell -3 -2
+  at (-408.46, 4.16, -353.11)  11.39 x 0.06 x 61.28 m  0.03 m off its neighbour  0.20 m over the ground  town cell -3 -2
+  at (-459.19, 3.58, -178.35)  10.81 x 0.09 x 59.80 m  0.03 m off its neighbour  0.25 m over the ground  town cell -3 -1 + town cell -3 -2  (2 bodies)
+  at (-454.95, 3.52, -178.63)  5.32 x 0.03 x 59.45 m  0.03 m off its neighbour  0.15 m over the ground  town cell -3 -1 + town cell -3 -2  (2 bodies)
+  at (-427.02, 4.02, -359.24)  16.89 x 0.12 x 53.27 m  0.03 m off its neighbour  0.20 m over the ground  town cell -3 -2
+  at (-421.28, 3.98, -360.79)  9.61 x 0.05 x 51.37 m  0.03 m off its neighbour  0.10 m over the ground  town cell -3 -2
+  at (-413.57, 4.03, -359.70)  4.15 x 0.03 x 47.75 m  0.03 m off its neighbour  0.10 m over the ground  town cell -3 -2
+  at (-460.43, 3.47, -21.73)  11.46 x 0.11 x 46.16 m  0.03 m off its neighbour  0.25 m over the ground  town cell -3 -1
+  at (-456.20, 3.41, -21.02)  5.96 x 0.07 x 45.01 m  0.03 m off its neighbour  0.15 m over the ground  town cell -3 -1
+  at (-422.82, 3.85, -19.16)  9.14 x 0.12 x 40.62 m  0.03 m off its neighbour  0.25 m over the ground  town cell -3 -1
+  at (-440.11, 3.62, -40.42)  34.00 x 0.36 x 6.15 m  0.03 m off its neighbour  0.15 m over the ground  town cell -3 -1
+  at (-439.95, 29.15, -196.36)  30.20 x 14.00 x 17.88 m  nothing near  18.75 m over the ground  town cell -3 -2 + town cell -3 -2 + town cell -3 -2  (17 bodies)
+  ... and 5407 more
+== stderr ==
+hitch log: logs\hitches.log
+Actors packs loaded in 0.1 s
+built Look(18439035060532138710) in 0.57 s (18 meshes, 35 MB of maps)
+built Villain(Brute, 0) in 0.18 s (10 meshes, 10 MB of maps)
+built Villain(Brute, 1) in 0.05 s (10 meshes, 9 MB of maps)
+built Villain(Brute, 2) in 0.10 s (10 meshes, 10 MB of maps)
+built Villain(Technician, 0) in 0.31 s (12 meshes, 13 MB of maps)
+built Villain(Technician, 1) in 0.20 s (12 meshes, 16 MB of maps)
+built Villain(Technician, 2) in 0.16 s (12 meshes, 16 MB of maps)
+built Villain(Greaser, 0) in 0.21 s (10 meshes, 13 MB of maps)
+built Villain(Greaser, 1) in 0.16 s (9 meshes, 12 MB of maps)
+built Villain(Greaser, 2) in 0.14 s (10 meshes, 15 MB of maps)
+built Villain(Gunsel, 0) in 0.15 s (11 meshes, 16 MB of maps)
+built Villain(Gunsel, 1) in 0.16 s (11 meshes, 13 MB of maps)
+built Villain(Gunsel, 2) in 0.18 s (11 meshes, 12 MB of maps)
+built Citizen(0) in 0.19 s (11 meshes, 9 MB of maps)
+built Citizen(1) in 0.19 s (11 meshes, 11 MB of maps)
+built Citizen(2) in 0.20 s (11 meshes, 10 MB of maps)
+built Citizen(3) in 0.17 s (13 meshes, 16 MB of maps)
+built Citizen(4) in 0.16 s (10 meshes, 14 MB of maps)
+built Citizen(5) in 0.20 s (12 meshes, 13 MB of maps)
+built Citizen(6) in 0.21 s (11 meshes, 11 MB of maps)
+built Citizen(7) in 0.20 s (10 meshes, 13 MB of maps)
+built Citizen(8) in 0.15 s (11 meshes, 13 MB of maps)
+built Citizen(9) in 0.19 s (11 meshes, 10 MB of maps)
+built Citizen(10) in 0.18 s (14 meshes, 17 MB of maps)
+built Citizen(11) in 0.20 s (13 meshes, 12 MB of maps)
+built Citizen(12) in 0.20 s (11 meshes, 12 MB of maps)
+built Citizen(13) in 0.24 s (12 meshes, 10 MB of maps)
+built Citizen(14) in 0.16 s (11 meshes, 14 MB of maps)
+built Citizen(15) in 0.19 s (10 meshes, 11 MB of maps)
+built Citizen(16) in 0.19 s (10 meshes, 9 MB of maps)
+built Citizen(17) in 0.19 s (11 meshes, 12 MB of maps)
+built Citizen(18) in 0.19 s (11 meshes, 10 MB of maps)
+built Citizen(19) in 0.18 s (13 meshes, 9 MB of maps)
+built Citizen(20) in 0.19 s (10 meshes, 13 MB of maps)
+built Citizen(21) in 0.19 s (12 meshes, 11 MB of maps)
+built Citizen(22) in 0.20 s (12 meshes, 12 MB of maps)
+built Citizen(23) in 0.17 s (12 meshes, 13 MB of maps)
+built Citizen(24) in 0.15 s (10 meshes, 9 MB of maps)
+built Citizen(25) in 0.15 s (12 meshes, 10 MB of maps)
+built Citizen(26) in 0.13 s (12 meshes, 10 MB of maps)
+built Citizen(27) in 0.12 s (11 meshes, 10 MB of maps)
+built Medic in 0.16 s (11 meshes, 16 MB of maps)
+built Officer(0) in 0.14 s (13 meshes, 14 MB of maps)
+built Officer(1) in 0.14 s (13 meshes, 16 MB of maps)
+town extras in 15.90 s
+Actors packs loaded in 0.1 s
+built NpcHero(0) in 0.20 s (12 meshes, 32 MB of maps)
+built NpcHero(1) in 0.14 s (13 meshes, 23 MB of maps)
+built NpcHero(2) in 0.09 s (11 meshes, 19 MB of maps)
+built NpcHero(3) in 0.06 s (11 meshes, 26 MB of maps)
+built NpcHero(4) in 0.04 s (13 meshes, 19 MB of maps)
+built Herobot(0) in 0.08 s (6 meshes, 0 MB of maps)
+built Herobot(1) in 0.07 s (5 meshes, 0 MB of maps)
+built Street(Juggler, 0) in 0.37 s (11 meshes, 15 MB of maps)
+wrote screenshot C:/Projekte/HeroWorld-shots/shots-console/floating-quay.png

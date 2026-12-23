@@ -1,0 +1,6 @@
+Console notes, sweep of 3118e70 (Engine 0.508), 43 picture runs (36 views, 3 night, 3 fight, title).
+Searched every run's stdout and stderr for: error, warning, panic, refused, missing, too many, limit, over budget.
+No line matched in any run. Every run exited by itself with exit code 0 (none killed), 44 to 58 s each.
+Crash reports: none written (HW_CRASH_DIR pointed at an empty folder that stayed empty).
+Besides the 'built <character>' lines the console only shows: hitch log path, 'Actors packs loaded in 0.1 s', 'town extras in ~16 s', 'wrote screenshot'.
+Pictures come out 1920x1080: ENGINE_WIDTH/HEIGHT 1536x864 times the 125 % display scaling.
