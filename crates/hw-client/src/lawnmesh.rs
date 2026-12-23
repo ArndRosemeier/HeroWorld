@@ -17,6 +17,8 @@ use glam::{DVec2, DVec3};
 use hw_gen::style::Region;
 use hw_gen::urban::greenery::{climate, Greenery, Sward};
 use hw_gen::urban::world::TownWorld;
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// How far the skin floats over the ground (m): under every road surface
 /// (at least [`hw_gen::urban::world::ROAD_LIFT`] + 0.02 up), over Engine's.
@@ -37,6 +39,51 @@ fn texture(s: Sward) -> Layer {
         Sward::Lawn | Sward::Park | Sward::Meadow => NaturalLayer::WildGrass.into(),
         Sward::Rough => NaturalLayer::ChalkTurf.into(),
     }
+}
+
+/// What a turf texture averages (linear): a little over the brightest grass
+/// tinted with it, since a tint only darkens.
+const TURF_MEAN: [f32; 3] = [0.38, 0.27, 0.12];
+
+/// A grass texture lifted to [`TURF_MEAN`]. Engine's grass layers are dark
+/// (they lie under blades of grass): tinted as they are, every lawn came out
+/// at a third of its colour, a dark patch in the pale country from the air.
+struct Turf {
+    layer: engine::texgen::TextureLayer,
+    mean: [f32; 3],
+}
+
+fn turf(l: Layer) -> Arc<Turf> {
+    static MADE: OnceLock<Mutex<HashMap<Layer, Arc<Turf>>>> = OnceLock::new();
+    let made = MADE.get_or_init(Default::default);
+    if let Some(t) = made.lock().expect("turf").get(&l) {
+        return t.clone();
+    }
+    let mut layer = (*engine::texgen::layer(l)).clone();
+    let was = layer_mean(l.into());
+    let gain: [f32; 3] = std::array::from_fn(|k| TURF_MEAN[k] / was[k]);
+    // One table per channel: sRGB in, lifted sRGB out.
+    let lift = gain.map(|g| {
+        std::array::from_fn::<u8, 256, _>(|v| {
+            let lin = engine::srgb::to_linear(v as f32 / 255.0) * g;
+            (engine::srgb::from_linear(lin.min(1.0)) * 255.0).round() as u8
+        })
+    });
+    let mut albedo = layer.albedo.to_vec();
+    let mut sum = [0.0f64; 3];
+    for px in albedo.as_chunks_mut::<4>().0 {
+        for k in 0..3 {
+            px[k] = lift[k][px[k] as usize];
+            sum[k] += engine::srgb::to_linear(px[k] as f32 / 255.0) as f64;
+        }
+    }
+    let n = (albedo.len() / 4).max(1) as f64;
+    layer.albedo = albedo.into();
+    let t = Arc::new(Turf {
+        layer,
+        mean: sum.map(|v| (v / n) as f32),
+    });
+    made.lock().expect("turf").entry(l).or_insert(t).clone()
 }
 
 /// The average colour of a kind of grass in a region (linear).
@@ -179,7 +226,7 @@ pub fn lawn(w: &TownWorld, g: &Greenery, lo: DVec2, hi: DVec2, step: f64) -> Vec
             };
             let (_, mesh, shared) = &mut parts[slot];
             let base = sward_colour(sward, g.region);
-            let mean = layer_mean(layer.into());
+            let mean = turf(layer).mean;
             let add = |mesh: &mut Mesh, p: DVec2| -> PointId {
                 let h = w.ground(p);
                 let id = mesh
@@ -260,7 +307,7 @@ pub fn lawn(w: &TownWorld, g: &Greenery, lo: DVec2, hi: DVec2, step: f64) -> Vec
                 roughness: 0.95,
                 ..SurfaceMaterial::DEFAULT
             });
-            let t = engine::texgen::layer(l);
+            let t = &turf(l).layer;
             // A wider tile repeats less obviously across a park.
             t.apply_scaled(&mut m, t.tile_metres * 1.6)
                 .expect("texture the lawn");
@@ -287,6 +334,21 @@ pub fn ground_normal(w: &TownWorld, p: DVec2) -> DVec3 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A lawn keeps the colour asked for: the texture under it is at least
+    /// as bright as any grass tinted over it, so no tint is cut off at 1.
+    #[test]
+    #[ignore = "on demand (looks): scripts/check.sh --on-demand"]
+    fn no_grass_is_brighter_than_its_texture() {
+        for s in [Sward::Lawn, Sward::Park, Sward::Meadow, Sward::Rough] {
+            let turf = turf(texture(s));
+            for region in [Region::Northern, Region::Southern] {
+                for (want, mean) in sward_colour(s, region).iter().zip(turf.mean) {
+                    assert!(want * 1.09 <= mean, "{s:?}: {want} over {mean}");
+                }
+            }
+        }
+    }
 
     /// Is `p` inside the lawn skin drawn with grid squares of `step`?
     fn covered(w: &TownWorld, g: &Greenery, lo: DVec2, step: f64, p: DVec2) -> bool {

@@ -3041,8 +3041,10 @@ pub fn poker_table(m: &mut Maker) {
             (0.3, 0.07),
             (0.11, 0.13),
             (0.1, 0.66),
+            // (Up into the table top, which hides its end.)
             (0.3, 0.7),
-            (0.0, 0.7),
+            (0.3, 0.72),
+            (0.0, 0.72),
         ],
     );
     m.lathe(
@@ -3103,8 +3105,9 @@ pub fn poker_table(m: &mut Maker) {
         let mut c = m.sub(DVec3::new(0.05, top, 0.05), a);
         c.block(
             Mat::Paint(rgb(240, 236, 224)),
-            DVec3::new(-0.03, 0.0, -0.05 + k as f64 * 0.003),
-            DVec3::new(0.03, 0.004, 0.05 + k as f64 * 0.003),
+            // Each lies on the one before.
+            DVec3::new(-0.03, -0.002, -0.05 + k as f64 * 0.003),
+            DVec3::new(0.03, 0.006 + k as f64 * 0.005, 0.05 + k as f64 * 0.003),
         );
     }
     m.lathe(

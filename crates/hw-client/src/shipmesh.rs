@@ -570,6 +570,35 @@ fn hatch(b: &mut MeshBuilder, z0: f64, z1: f64, half: f64, y: f64, lod: Lod) {
         })
         .collect();
     b.grid(&rows, false, false, |_, _| Some((Surf::Plain, tarp)));
+    if lod != Lod::Near {
+        return;
+    }
+    // Close up: rope lashings over the tarpaulin, and the iron cleats along
+    // the coaming that hold its edge down.
+    let rope = Some((Surf::Plain, rgb(176, 156, 112)));
+    let iron = rgb(52, 50, 48);
+    let len = z1 - z0 - 1.6;
+    let lashings = (len / 2.4).round().max(2.0) as usize;
+    for i in 0..=lashings {
+        let z = z0 + 0.8 + len * i as f64 / lashings as f64;
+        let mut over: Vec<DVec3> = vec![v(-half - 0.03, y + 0.45, z)];
+        over.extend((0..=n).map(|k| {
+            let a = PI * k as f64 / n as f64;
+            v(-(half - 0.17) * a.cos(), y + 1.13 + 0.45 * a.sin(), z)
+        }));
+        over.push(v(half + 0.03, y + 0.45, z));
+        tube(b, &over, (0.03, 0.03), 5, rope);
+        for side in [-1.0, 1.0] {
+            b.cylinder(
+                v(side * (half + 0.05), y + 0.3, z),
+                (0.07, 0.05),
+                0.22,
+                8,
+                true,
+                iron,
+            );
+        }
+    }
 }
 
 /// A derrick boom from a post, cocked over a hatch.
