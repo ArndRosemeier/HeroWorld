@@ -581,6 +581,9 @@ fn make_cell(job: CellJob) -> CellMeshes {
             draw_join(&mut b, &world, &roads, j, &joins);
         }
     }
+    // Bridges: slab edges, piers and parapets.
+    let parts = world.bridge_parts_in(lo, hi);
+    crate::bridgemesh::draw(&mut b, &parts, detail);
     // Full detail: the buildings go into blocks, each drawn in full and in
     // far detail (see BLOCK_NEAR).
     let blocked = detail == Detail::Near;
@@ -1754,7 +1757,20 @@ fn draw_road(
         fine_strip(b, w, run, (-r.half, r.half), lc, asphalt, &middle);
     } else {
         b.mottle = 0.06;
-        strip(b, w, run, (-r.half, r.half), lc, asphalt, &middle);
+        let paint = crate::roadpaint::RoadPaint::new(r, &whole, cover);
+        let tex = b.tex;
+        for (k, s) in run.windows(2).enumerate() {
+            for (t0, t1, bands) in paint.step(first + k) {
+                let cut = |t: f64| (s[0].0.lerp(s[1].0, t), s[0].1.lerp(s[1].1, t));
+                let part = [cut(t0), cut(t1)];
+                let here = |_: usize, q: [DVec2; 4]| middle(k, q);
+                for (from, to, line) in bands {
+                    b.tex = if line.is_some() { None } else { tex };
+                    let c = line.unwrap_or(asphalt);
+                    strip(b, w, &part, (from, to), lc, c, &here);
+                }
+            }
+        }
     }
     b.mottle = 0.0;
     b.tex = None;
@@ -1931,8 +1947,8 @@ fn subtract_convex(p: &[DVec2], c: &[DVec2]) -> Vec<Vec<DVec2>> {
 }
 
 /// The roads within `lo..hi` as [`TownView`] draws them, one mesh per road
-/// (named "road <id>") and one for the plates where road ends meet
-/// ("joins"): for the z-fighting check ([`crate::zfight::town_roads`]).
+/// (named "road <id>"), one for the plates where road ends meet
+/// ("joins") and one for the bridges: for the z-fighting check ([`crate::zfight::town_roads`]).
 pub fn road_meshes(w: &TownWorld, lo: DVec2, hi: DVec2) -> Vec<(String, engine::mesh::Mesh)> {
     let roads = w.roads_in(lo, hi);
     let mut out = Vec::new();
@@ -1947,6 +1963,9 @@ pub fn road_meshes(w: &TownWorld, lo: DVec2, hi: DVec2) -> Vec<(String, engine::
         draw_join(&mut b, w, &roads, j, &joins);
     }
     out.push(("joins".to_string(), b.finish()));
+    let mut b = MeshBuilder::new();
+    crate::bridgemesh::draw(&mut b, &w.bridge_parts_in(lo, hi), Detail::Near);
+    out.push(("bridges".to_string(), b.finish()));
     out
 }
 

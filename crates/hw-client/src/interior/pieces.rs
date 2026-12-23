@@ -3062,7 +3062,14 @@ pub fn poker_table(m: &mut Maker) {
     m.lathe(
         Mat::Cloth(rgb(30, 104, 66)),
         DVec3::new(0.0, 0.7, 0.0),
-        &[(0.0, 0.0), (0.85, 0.0), (0.85, 0.07), (0.0, 0.07)],
+        // (Its underside ends inside the rail.)
+        &[
+            (0.0, 0.0),
+            (0.838, 0.0),
+            (0.85, 0.02),
+            (0.85, 0.07),
+            (0.0, 0.07),
+        ],
     );
     let top = 0.77;
     let chips = [
@@ -3107,7 +3114,7 @@ pub fn poker_table(m: &mut Maker) {
             Mat::Paint(rgb(240, 236, 224)),
             // Each lies on the one before.
             DVec3::new(-0.03, -0.002, -0.05 + k as f64 * 0.003),
-            DVec3::new(0.03, 0.006 + k as f64 * 0.005, 0.05 + k as f64 * 0.003),
+            DVec3::new(0.03, 0.012 + k as f64 * 0.005, 0.05 + k as f64 * 0.003),
         );
     }
     m.lathe(
@@ -3441,13 +3448,13 @@ pub fn pin_board(m: &mut Maker, w: f64) {
         m.block(
             Mat::Paint(rgb(150, 142, 124)),
             DVec3::new(-hw + 0.28, y, -0.125),
-            DVec3::new(hw - 0.43, y + 0.012, -0.12),
+            DVec3::new(hw - 0.43, y + 0.012, -0.114),
         );
     }
     m.block(
         Mat::Paint(rgb(110, 160, 200)),
         DVec3::new(-hw + 0.5, 0.97, -0.125),
-        DVec3::new(-hw + 0.6, 1.73, -0.118),
+        DVec3::new(-hw + 0.6, 1.73, -0.103),
     );
     // Photographs and pins, joined by string.
     let spots = [
@@ -3462,12 +3469,12 @@ pub fn pin_board(m: &mut Maker, w: f64) {
         m.block(
             Mat::Paint(rgb(230, 230, 222)),
             DVec3::new(x - 0.08, y - 0.1, -0.12),
-            DVec3::new(x + 0.08, y + 0.1, -0.105),
+            DVec3::new(x + 0.08, y + 0.1, -0.09),
         );
         m.block(
             Mat::Paint(rgb(70, 70, 76)),
-            DVec3::new(x - 0.065, y - 0.04, -0.105),
-            DVec3::new(x + 0.065, y + 0.085, -0.1),
+            DVec3::new(x - 0.065, y - 0.04, -0.09),
+            DVec3::new(x + 0.065, y + 0.085, -0.079),
         );
         m.blob(
             Mat::Plain(if k % 2 == 0 {
@@ -3475,7 +3482,7 @@ pub fn pin_board(m: &mut Maker, w: f64) {
             } else {
                 rgb(230, 190, 40)
             }),
-            DVec3::new(x, y + 0.12, -0.09),
+            DVec3::new(x, y + 0.12, -0.07),
             DVec3::splat(0.018),
             0.0,
             (1.0, 1.0),
@@ -3485,8 +3492,8 @@ pub fn pin_board(m: &mut Maker, w: f64) {
             m.tube(
                 Mat::Plain(rgb(190, 30, 36)),
                 &[
-                    DVec3::new(x, y + 0.12, -0.085),
-                    DVec3::new(nx, ny + 0.12, -0.085),
+                    DVec3::new(x, y + 0.12, -0.065),
+                    DVec3::new(nx, ny + 0.12, -0.065),
                 ],
                 0.004,
             );
@@ -3534,7 +3541,7 @@ pub fn drums(m: &mut Maker) {
             m.lathe(
                 Mat::Plain(rgb(28, 28, 30)),
                 DVec3::new(x, h * 0.45, z),
-                &[(0.279, 0.0), (0.285, 0.0), (0.285, 0.16), (0.279, 0.16)],
+                &[(0.278, 0.0), (0.293, 0.006), (0.293, 0.154), (0.278, 0.16)],
             );
         }
     }

@@ -93,6 +93,18 @@ pub fn weathering() -> Weathering {
         .unwrap_or(Weathering::NONE)
 }
 
+/// What keeps the tunnels, halls and caverns readable between two lamps: a
+/// faint warm light from everywhere and a thin mist far walls fade into.
+pub fn under_land() -> UnderLandLight {
+    UnderLandLight {
+        fill: rgb(255, 222, 184),
+        strength: 0.045,
+        mist: rgb(120, 140, 150),
+        mist_strength: 0.012,
+        mist_per_m: 0.006,
+    }
+}
+
 /// Restrained auto exposure: opens gently indoors and at night without
 /// flattening the mood of dusk, dawn, or bright golden-age daylight.
 pub fn eye_adaptation() -> EyeAdaptation {
@@ -141,6 +153,7 @@ pub fn apply_quality(world: &mut World, q: Quality) {
     let _ = world.set_volumetric_clouds(clouds(q));
     let _ = world.set_light_shafts(light_shafts(q, 12.0));
     let _ = world.set_air_glow(1.2);
+    let _ = world.set_under_land_light(Some(under_land()));
     world.set_eye_adaptation(Some(eye_adaptation()));
     if world.ambient_occlusion().is_some() {
         world.set_ambient_occlusion(Some(occlusion()));
@@ -322,6 +335,7 @@ mod tests {
     #[test]
     fn atmosphere_clouds_shafts_and_lens_validate() {
         atmosphere().validate().unwrap();
+        under_land().validate().unwrap();
         assert!(clouds(Quality::Low).is_none());
         for q in [Quality::Medium, Quality::High, Quality::Ultra] {
             clouds(q).expect("clouds on Medium+").validate().unwrap();

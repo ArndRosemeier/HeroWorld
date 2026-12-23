@@ -62,11 +62,22 @@ fn turf(l: Layer) -> Arc<Turf> {
     let mut layer = (*engine::texgen::layer(l)).clone();
     let was = layer_mean(l.into());
     let gain: [f32; 3] = std::array::from_fn(|k| TURF_MEAN[k] / was[k]);
-    // One table per channel: sRGB in, lifted sRGB out.
-    let lift = gain.map(|g| {
-        std::array::from_fn::<u8, 256, _>(|v| {
-            let lin = engine::srgb::to_linear(v as f32 / 255.0) * g;
-            (engine::srgb::from_linear(lin.min(1.0)) * 255.0).round() as u8
+    let mut texels = [[0usize; 256]; 3];
+    for px in layer.albedo.as_chunks::<4>().0 {
+        for k in 0..3 {
+            texels[k][px[k] as usize] += 1;
+        }
+    }
+    let count = (layer.albedo.len() / 4).max(1) as f32;
+    // One table per channel: sRGB in, lifted sRGB out. Where the grass has
+    // next to none of a colour (its blue), a gain finds nothing to lift:
+    // the rest is added to every texel.
+    let lift: [[u8; 256]; 3] = std::array::from_fn(|k| {
+        let lin = |v: usize| (engine::srgb::to_linear(v as f32 / 255.0) * gain[k]).min(1.0);
+        let got: f32 = (0..256).map(|v| lin(v) * texels[k][v] as f32).sum::<f32>() / count;
+        let more = (TURF_MEAN[k] - got).max(0.0);
+        std::array::from_fn(|v| {
+            (engine::srgb::from_linear((lin(v) + more).min(1.0)) * 255.0).round() as u8
         })
     });
     let mut albedo = layer.albedo.to_vec();

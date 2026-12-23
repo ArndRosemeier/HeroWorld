@@ -21,6 +21,7 @@
 pub mod airspace;
 pub mod area;
 pub mod atomic;
+pub mod bridges;
 pub mod comet;
 pub mod deep;
 pub mod drillrig;

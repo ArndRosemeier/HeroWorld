@@ -5,6 +5,7 @@
 pub mod atomview;
 pub mod augmentview;
 pub mod bench;
+pub mod bridgemesh;
 pub mod buildingmesh;
 pub mod busview;
 pub mod camclip;
@@ -85,6 +86,7 @@ pub mod propview;
 pub mod radioview;
 pub mod ratview;
 pub mod riderview;
+pub mod roadpaint;
 pub mod robotview;
 pub mod rocketmesh;
 pub mod rocketview;

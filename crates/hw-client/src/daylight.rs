@@ -25,8 +25,26 @@ pub const HABITS: usize = 5;
 
 /// The glow channel of a room with this light and habit (1 to 15).
 pub fn channel(tone: Tone, habit: usize) -> u8 {
+    // The last orange lampshades go on with the fourth household's: their
+    // own channel lights the street lamps ([`STREET`]).
+    let habit = if tone == Tone::Lamp {
+        habit.min(HABITS - 2)
+    } else {
+        habit
+    };
     let t = TONES.iter().position(|t| *t == tone).unwrap_or(2);
     1 + (t * HABITS + habit.min(HABITS - 1)) as u8
+}
+
+/// The glow channel of the street lamps' glass: milky by day, glowing in its
+/// own colour from dusk to dawn.
+pub const STREET: u8 = 2 * HABITS as u8;
+
+/// How brightly the street lamps burn at `hour` (0 off .. 1 on): up while
+/// the sun goes down, full by the time they light the street
+/// ([`crate::nightlights::dark_at`]).
+pub fn street_on(hour: f32) -> f32 {
+    1.0 - smooth(0.12, 0.2, engine::sky::sky_path(hour).y)
 }
 
 /// The surface of a window pane on `channel`: glass, glowing when its room
@@ -86,6 +104,7 @@ pub fn update(world: &mut World, hour: f32) {
             );
         }
     }
+    let _ = world.set_glow_channel(STREET, street_on(hour), None);
 }
 
 #[cfg(test)]
@@ -101,9 +120,25 @@ mod tests {
                 seen.insert(channel(t, h));
             }
         }
+        assert!(!seen.contains(&STREET), "the street lamps' own channel");
+        seen.insert(STREET);
         assert_eq!(seen.len(), 15);
         assert_eq!(*seen.first().unwrap(), 1);
         assert_eq!(*seen.last().unwrap(), 15);
+    }
+
+    #[test]
+    fn street_lamps_burn_from_dusk_to_dawn() {
+        for h in 0..240 {
+            let hour = h as f32 * 0.1;
+            let on = street_on(hour);
+            assert!((0.0..=1.0).contains(&on));
+            if crate::nightlights::dark_at(hour) {
+                assert_eq!(on, 1.0, "{hour}: the street is lit, the lamp is not");
+            }
+        }
+        assert_eq!(street_on(12.0), 0.0);
+        assert_eq!(street_on(15.5), 0.0);
     }
 
     #[test]

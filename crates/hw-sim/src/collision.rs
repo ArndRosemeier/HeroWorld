@@ -35,6 +35,11 @@ pub type ColliderId = u64;
 pub const PROP_BIT: u64 = 1 << 31;
 /// Set in the ids of bridge decks of side streets and district roads.
 pub const BRIDGE_BIT: u64 = 1 << 30;
+/// The ids of the bridges' parapets and piers, one collider a
+/// square of [`PARAPET_CELL`]: this, [`BRIDGE_BIT`] and the square's place.
+const PARAPETS: u64 = 0xFFFF_FFFD << 32;
+/// Edge of a square of parapets that make one collider (m).
+const PARAPET_CELL: f64 = 32.0;
 /// The ids of fixed colliders: this, plus their number.
 pub const FIXED: u64 = 0xFFFF_FFFE << 32;
 
@@ -629,6 +634,28 @@ impl TownSolids {
                         colliders.push((id, self.collider(id, || c)));
                     }
                 }
+            }
+        }
+        // Parapets and piers, by the square their middle stands in. The
+        // planning looks a square and a deck's width further out, so a
+        // square on two tiles is the same collider for both.
+        let m = DVec2::splat(PARAPET_CELL + 24.0);
+        let mut squares: BTreeMap<(i64, i64), Vec<Solid>> = BTreeMap::new();
+        for f in self.world.bridge_parts_in(lo - m, hi + m).footprints() {
+            let c = (f.at() / PARAPET_CELL).floor();
+            let key = (c.x as i64, c.y as i64);
+            squares.entry(key).or_default().extend(solids_of(&f));
+        }
+        for ((x, z), solids) in squares {
+            let near = DVec2::new(x as f64, z as f64) * PARAPET_CELL;
+            if !inside(near - DVec2::splat(24.0), near + m) {
+                continue;
+            }
+            let c = fixed_collider(solids);
+            if inside(c.lo, c.hi) {
+                let place = ((x & 0x7FFF) << 15 | (z & 0x7FFF)) as u64;
+                let id = PARAPETS | BRIDGE_BIT | place;
+                colliders.push((id, self.collider(id, || c)));
             }
         }
         colliders.sort_by_key(|c| c.0);
@@ -2689,6 +2716,35 @@ mod tests {
     /// What the town draws is what stops a body: every prop's solid parts,
     /// the landmarks' towers and stairs, and the plinths as raised ground
     /// that a runner from the low side cannot walk into.
+    #[test]
+    #[ignore = "daily (gameplay): scripts/check.sh --daily, and CI's first run of the day"]
+    fn parapets_are_solid() {
+        use hw_core::Seed;
+        use hw_gen::urban::world::TownWorld;
+        use hw_gen::urban::TownParams;
+        let w = Arc::new(TownWorld::generate(
+            Seed(3),
+            TownParams::sample(Seed(3), 20_000.0),
+        ));
+        let ground = w.clone();
+        let o = Obstacles::from_town(&w, Terrain(Arc::new(move |p| ground.ground(p))));
+        let h = DVec2::splat(w.half());
+        let parts = w.bridge_parts(&w.everything().roads, -h, h);
+        assert!(!parts.bays.is_empty(), "no parapets");
+        for b in &parts.bays {
+            let c = b.footprint().at();
+            assert!(
+                o.solid_at(DVec3::new(c.x, b.deck + 0.5, c.y)),
+                "the parapet at {c} can be walked through"
+            );
+        }
+        for f in parts.slabs.iter().filter_map(|s| s.pier_footprint()) {
+            let c = f.at();
+            let y = f.span().1 - 0.2;
+            assert!(o.solid_at(DVec3::new(c.x, y, c.y)), "the pier at {c}");
+        }
+    }
+
     #[test]
     fn visible_things_are_solid() {
         use hw_core::Seed;

@@ -464,6 +464,10 @@ impl UnderView {
         gone: Vec<Key>,
         budget: usize,
     ) {
+        if !put.is_empty() || !gone.is_empty() {
+            // Its lamps came or went too: light them though the eye stands.
+            self.at = None;
+        }
         self.waiting.extend(put);
         for k in gone {
             self.waiting.retain(|w| w.0 != k);

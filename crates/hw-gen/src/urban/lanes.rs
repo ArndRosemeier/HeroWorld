@@ -537,6 +537,11 @@ mod tests {
                     solids.entry(key(f.at())).or_default().push(f);
                 }
             }
+            let h = DVec2::splat(w.half());
+            for f in w.bridge_parts(&all.roads, -h, h).bays {
+                let f = f.footprint();
+                solids.entry(key(f.at())).or_default().push(f);
+            }
             for (_, b) in &all.buildings {
                 let st = &b.site;
                 let f = crate::urban::footprint::Footprint::Box {

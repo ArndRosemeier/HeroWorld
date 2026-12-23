@@ -23,10 +23,15 @@ fn glow(c: Color) -> Paint {
     Some((Surf::Glow, c))
 }
 
+/// A street lamp's glass: lit from dusk to dawn.
+fn street_glass(c: Color) -> Paint {
+    Some((Surf::Lit(crate::daylight::STREET), c))
+}
+
 const WARM: Color = Color {
     r: 1.0,
-    g: 0.70,
-    b: 0.36,
+    g: 0.76,
+    b: 0.46,
     a: 1.0,
 };
 
@@ -104,7 +109,7 @@ pub fn lamp(style: LampStyle, lod: Lod) -> Mesh {
                     (0.0, 0.58),
                 ],
                 seg,
-                |_| glow(WARM),
+                |_| street_glass(WARM),
             );
             lathe(
                 &mut b,
@@ -191,7 +196,7 @@ pub fn lamp(style: LampStyle, lod: Lod) -> Mesh {
                         (0.27 * a.sin(), 0.06 + 0.27 * (1.0 - a.cos()))
                     })
                     .collect();
-                lathe(&mut b, c, -DVec3::Y, &globe, seg, |_| glow(WARM));
+                lathe(&mut b, c, -DVec3::Y, &globe, seg, |_| street_glass(WARM));
             }
             lathe(
                 &mut b,
@@ -268,7 +273,7 @@ pub fn lamp(style: LampStyle, lod: Lod) -> Mesh {
                 ],
                 sides(lod, 32),
                 |k| match k {
-                    0 => glow(rgb(225, 245, 255)),
+                    0 => street_glass(rgb(225, 245, 255)),
                     1..=3 => metal(chrome),
                     _ => plain(accent),
                 },
