@@ -478,7 +478,6 @@ fn cut(
         let surface = built
             .surface_overrides
             .get(t[0] as usize)
-            .copied()
             .unwrap_or(built.surface);
         let s = match surfaces.iter().position(|x| *x == surface) {
             Some(k) => k,

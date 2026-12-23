@@ -2516,13 +2516,13 @@ mod tests {
     #[ignore = "on demand (looks): scripts/check.sh --on-demand"]
     fn bronze_keeps_light_and_dark_apart() {
         let mut m = engine::anim::SkinMesh {
-            positions: vec![],
-            normals: vec![],
-            colors: vec![],
-            uvs: vec![],
-            joints: vec![],
-            weights: vec![],
-            indices: vec![],
+            positions: vec![].into(),
+            normals: vec![].into(),
+            colors: vec![].into(),
+            uvs: vec![].into(),
+            joints: vec![].into(),
+            weights: vec![].into(),
+            indices: vec![].into(),
             double_sided: false,
             albedo: Some(AlbedoMap {
                 width: 2,
@@ -2531,7 +2531,7 @@ mod tests {
             }),
             maps: Default::default(),
             morphs: vec![],
-            push: Vec::new(),
+            push: Vec::new().into(),
             material: String::new(),
         };
         bronze(&mut m);

@@ -1951,15 +1951,17 @@ fn make_clip_from(
             pos[j].push(locals[j].0);
         }
     }
+    // One list of key times, shared by every joint's tracks.
+    let times: engine::shared::Shared<f32> = times.into();
     let channels = (0..n)
         .map(|j| JointChannels {
             translation: Some(Vec3Track {
                 times: times.clone(),
-                values: std::mem::take(&mut pos[j]),
+                values: std::mem::take(&mut pos[j]).into(),
             }),
             rotation: Some(QuatTrack {
                 times: times.clone(),
-                values: std::mem::take(&mut rot[j]),
+                values: std::mem::take(&mut rot[j]).into(),
             }),
             scale: base.channels[j].scale.clone(),
         })
@@ -2210,7 +2212,7 @@ mod tests {
         let idle = AnimationClip {
             name: "idle".into(),
             duration: 1.0,
-            channels: vec![JointChannels::default(); n],
+            channels: vec![JointChannels::default(); n].into(),
         };
         AnimatedModel {
             skeleton: Skeleton {

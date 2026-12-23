@@ -739,7 +739,7 @@ pub fn strip_hidden_body_triangles(
             kept.extend_from_slice(tri);
         }
     }
-    mesh.indices = kept;
+    mesh.indices = kept.into();
 }
 
 /// Applies HeroWorld garment tint and [`actors_generator::COSTUME_FINISHES`]
@@ -1222,14 +1222,14 @@ fn costume_part_to_skin_mesh(p: &PartMesh, config: &CharacterConfig) -> SkinMesh
             })
             .collect(),
         uvs: (0..n).map(|i| [p.uvs[i * 2], p.uvs[i * 2 + 1]]).collect(),
-        joints: p.joints.as_chunks::<4>().0.to_vec(),
-        weights: p.weights.as_chunks::<4>().0.to_vec(),
-        indices: p.indices.clone(),
+        joints: p.joints.as_chunks::<4>().0.to_vec().into(),
+        weights: p.weights.as_chunks::<4>().0.to_vec().into(),
+        indices: p.indices.clone().into(),
         double_sided: true,
         albedo,
         maps,
         morphs: Vec::new(),
-        push: Vec::new(),
+        push: Vec::new().into(),
         material: p.name.clone(),
     }
 }
@@ -1930,7 +1930,7 @@ pub fn strip_triangles_below_y(mesh: &mut SkinMesh, y_cut: f32) {
             kept.extend_from_slice(tri);
         }
     }
-    mesh.indices = kept;
+    mesh.indices = kept.into();
 }
 
 /// Computes the front-centre neckline `max_y` of a full-body `tights` mesh.
@@ -2450,18 +2450,18 @@ mod tests {
         }
         let vcount = body_pos.len();
         let skin_body = SkinMesh {
-            positions: body_pos,
-            normals: body_nrm,
-            colors: vec![Vec4::ONE; vcount],
-            uvs: body_uv,
-            joints: body_j,
-            weights: body_w,
-            indices: body_idx,
+            positions: body_pos.into(),
+            normals: body_nrm.into(),
+            colors: vec![Vec4::ONE; vcount].into(),
+            uvs: body_uv.into(),
+            joints: body_j.into(),
+            weights: body_w.into(),
+            indices: body_idx.into(),
             double_sided: false,
             albedo: None,
             maps: MaterialMaps::default(),
             morphs: Vec::new(),
-            push: Vec::new(),
+            push: Vec::new().into(),
             material: "skin_body".into(),
         };
 
@@ -2471,12 +2471,12 @@ mod tests {
             channels: (0..n)
                 .map(|j| JointChannels {
                     translation: Some(Vec3Track {
-                        times: vec![0.0, 1.0],
-                        values: vec![bind_local[j].0, bind_local[j].0],
+                        times: vec![0.0, 1.0].into(),
+                        values: vec![bind_local[j].0, bind_local[j].0].into(),
                     }),
                     rotation: Some(QuatTrack {
-                        times: vec![0.0, 1.0],
-                        values: vec![bind_local[j].1, bind_local[j].1],
+                        times: vec![0.0, 1.0].into(),
+                        values: vec![bind_local[j].1, bind_local[j].1].into(),
                     }),
                     scale: None,
                 })
@@ -2533,21 +2533,22 @@ mod tests {
                 Vec3::new(0.0, 1.0, 0.0),
                 Vec3::new(1.0, 1.0, 0.0),
                 Vec3::new(2.0, 0.0, 0.0),
-            ],
-            normals: vec![Vec3::Z; 5],
-            colors: vec![Vec4::ONE; 5],
-            uvs: vec![[0.0, 0.0]; 5],
-            joints: vec![[0; 4]; 5],
-            weights: vec![[1.0, 0.0, 0.0, 0.0]; 5],
+            ]
+            .into(),
+            normals: vec![Vec3::Z; 5].into(),
+            colors: vec![Vec4::ONE; 5].into(),
+            uvs: vec![[0.0, 0.0]; 5].into(),
+            joints: vec![[0; 4]; 5].into(),
+            weights: vec![[1.0, 0.0, 0.0, 0.0]; 5].into(),
             // tri0: (0,1,2) fully hidden -> removed
             // tri1: (1,2,3) only 2 hidden -> kept
             // tri2: (2,3,4) only 1 hidden -> kept
-            indices: vec![0, 1, 2, 1, 2, 3, 2, 3, 4],
+            indices: vec![0, 1, 2, 1, 2, 3, 2, 3, 4].into(),
             double_sided: false,
             albedo: None,
             maps: MaterialMaps::default(),
             morphs: Vec::new(),
-            push: Vec::new(),
+            push: Vec::new().into(),
             material: "skin_body".into(),
         };
         let hidden: BTreeSet<u32> = [0, 1, 2, 999].into_iter().collect();
@@ -2570,18 +2571,18 @@ mod tests {
         }
 
         let dummy = |mat: &str| SkinMesh {
-            positions: vec![Vec3::ZERO],
-            normals: vec![Vec3::Y],
-            colors: vec![Vec4::ONE],
-            uvs: vec![[0.0, 0.0]],
-            joints: vec![[0; 4]],
-            weights: vec![[1.0, 0.0, 0.0, 0.0]],
-            indices: vec![],
+            positions: vec![Vec3::ZERO].into(),
+            normals: vec![Vec3::Y].into(),
+            colors: vec![Vec4::ONE].into(),
+            uvs: vec![[0.0, 0.0]].into(),
+            joints: vec![[0; 4]].into(),
+            weights: vec![[1.0, 0.0, 0.0, 0.0]].into(),
+            indices: vec![].into(),
             double_sided: true,
             albedo: None,
             maps: MaterialMaps::default(),
             morphs: Vec::new(),
-            push: Vec::new(),
+            push: Vec::new().into(),
             material: mat.into(),
         };
         let mut meshes = vec![dummy("hair"), dummy("scalp")];
@@ -3007,18 +3008,18 @@ mod tests {
         let mk = |positions: Vec<Vec3>, normals: Vec<Vec3>, indices: Vec<u32>, mat: &str| {
             let n = positions.len();
             SkinMesh {
-                positions,
-                normals,
-                colors: vec![Vec4::ONE; n],
-                uvs: vec![[0.0, 0.0]; n],
-                joints: vec![[0; 4]; n],
-                weights: vec![[1.0, 0.0, 0.0, 0.0]; n],
-                indices,
+                positions: positions.into(),
+                normals: normals.into(),
+                colors: vec![Vec4::ONE; n].into(),
+                uvs: vec![[0.0, 0.0]; n].into(),
+                joints: vec![[0; 4]; n].into(),
+                weights: vec![[1.0, 0.0, 0.0, 0.0]; n].into(),
+                indices: indices.into(),
                 double_sided: true,
                 albedo: None,
                 maps: MaterialMaps::default(),
                 morphs: Vec::new(),
-                push: Vec::new(),
+                push: Vec::new().into(),
                 material: mat.into(),
             }
         };

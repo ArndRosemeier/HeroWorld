@@ -79,7 +79,7 @@ fn prop_light(town: &TownWorld, id: DetailId, p: &Prop) -> Option<Lamp> {
         let q = p.pos + p.dir * fwd;
         Vec3::new(q.x as f32, (p.y + up * p.scale) as f32, q.y as f32)
     };
-    let lamp = match p.kind {
+    let mut lamp = match p.kind {
         PropKind::Lamp(LampStyle::Lantern) => street(at(0.0, 4.1), rgb(255, 196, 132), 10.0, 16.0),
         PropKind::Lamp(LampStyle::Deco) => street(at(0.0, 5.7), rgb(255, 214, 170), 14.0, 20.0),
         PropKind::Lamp(LampStyle::Atomic) => street(at(1.75, 6.6), rgb(205, 236, 255), 16.0, 22.0),
@@ -89,20 +89,13 @@ fn prop_light(town: &TownWorld, id: DetailId, p: &Prop) -> Option<Lamp> {
         PropKind::BusStop => Lamp::point(at(0.5, 2.3), rgb(255, 232, 190), 5.0, 8.0),
         _ => return None,
     };
-    Some(if held {
-        Lamp {
-            color: rgb(170, 230, 140),
-            flicker: 0.7,
-            ..lamp
-        }
+    if held {
+        lamp.color = rgb(170, 230, 140);
+        lamp.flicker = 0.7;
     } else if fraying && i.is_multiple_of(3) {
-        Lamp {
-            flicker: 0.5,
-            ..lamp
-        }
-    } else {
-        lamp
-    })
+        lamp.flicker = 0.5;
+    }
+    Some(lamp)
 }
 
 impl NightLights {

@@ -718,7 +718,7 @@ mod tests {
         let clip = |name: &str| AnimationClip {
             name: name.into(),
             duration: 1.0,
-            channels: vec![JointChannels::default()],
+            channels: vec![JointChannels::default()].into(),
         };
         let model = AnimatedModel {
             skeleton: Skeleton {
@@ -729,18 +729,18 @@ mod tests {
                 root_transforms: vec![Mat4::IDENTITY],
             },
             meshes: vec![SkinMesh {
-                positions: vec![Vec3::ZERO, Vec3::X, Vec3::Y],
-                normals: vec![Vec3::Z; 3],
-                colors: vec![glam::Vec4::ONE; 3],
-                uvs: vec![[0.0; 2]; 3],
-                joints: vec![[0; 4]; 3],
-                weights: vec![[1.0, 0.0, 0.0, 0.0]; 3],
-                indices: vec![0, 1, 2],
+                positions: vec![Vec3::ZERO, Vec3::X, Vec3::Y].into(),
+                normals: vec![Vec3::Z; 3].into(),
+                colors: vec![glam::Vec4::ONE; 3].into(),
+                uvs: vec![[0.0; 2]; 3].into(),
+                joints: vec![[0; 4]; 3].into(),
+                weights: vec![[1.0, 0.0, 0.0, 0.0]; 3].into(),
+                indices: vec![0, 1, 2].into(),
                 double_sided: false,
                 albedo: None,
                 maps: Default::default(),
                 morphs: vec![],
-                push: Vec::new(),
+                push: Vec::new().into(),
                 material: String::new(),
             }],
             clips: [
