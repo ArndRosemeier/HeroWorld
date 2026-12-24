@@ -33,6 +33,9 @@ pub struct RoadPaint<'a> {
     road: &'a WorldRoad,
     /// Main roads with traffic near by, this one left out.
     others: Vec<&'a WorldRoad>,
+    /// Country roads that meet this town road, or the main town roads that
+    /// meet this country road: no line runs on across them.
+    crossing: Vec<&'a WorldRoad>,
     pts: &'a [(DVec2, DVec2)],
     painted: bool,
     /// Whether a step is inside a junction, once looked up.
@@ -56,8 +59,16 @@ impl<'a> RoadPaint<'a> {
             let (a, b) = roads_box(std::slice::from_ref(o));
             a.cmple(hi).all() && b.cmpge(lo).all()
         };
+        let crossing = |o: &WorldRoad| {
+            let c = o.class == Some(RoadClass::Country);
+            c != country && o.has_traffic() && (c || big(o))
+        };
         Self {
             road,
+            crossing: cover
+                .iter()
+                .filter(|o| painted && o.id != road.id && crossing(o) && meets(o))
+                .collect(),
             others: cover
                 .iter()
                 .filter(|o| big(road) && o.id != road.id && big(o) && meets(o))
@@ -103,7 +114,12 @@ impl<'a> RoadPaint<'a> {
         let half = self.road.half;
         let bare = |v: Vec<Band>| -> Vec<Band> { fill(half, v) };
         let steps = self.pts.len() - 1;
-        if !self.painted {
+        let over = |o: &&WorldRoad| {
+            [self.pts[k].0, self.mid(k), self.pts[k + 1].0]
+                .into_iter()
+                .any(|p| within_strip(o, p, o.half + 0.2, 0.3))
+        };
+        if !self.painted || self.crossing.iter().any(over) {
             return vec![(0.0, 1.0, bare(Vec::new()))];
         }
         let at = |j: Option<usize>| j.is_some_and(|j| j < steps && self.junction(j));

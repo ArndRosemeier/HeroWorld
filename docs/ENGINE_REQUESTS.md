@@ -205,6 +205,26 @@ Not needed for the first playable city, but the design depends on them eventuall
   tile drawn rotated and offset, blended at the seams), or a second, larger-scale detail
   layer, would fix it for every textured surface without extra geometry.
 
+## Taken from Engine 0.508 (2026-12-23, HeroWorld 0.338)
+
+HeroWorld moved from Engine 0.344 to 0.508. Measured on an RTX 5070 (2400x1350, ultra): the
+street bench went from 59 to 89 fps (99% frame 46 to 29 ms), the flight bench from 51 to 69 fps
+(43 to 33 ms). What the game uses of it:
+
+- **By itself:** drawing on its own thread, compressed and shared meshes, LOD levels that leave
+  the card, far tiles and shadows that cost less.
+- **Waves:** `Sea::with_swell` and `with_surf` (`townmesh.rs`).
+- **Woods to the horizon:** `WorldGenerator::far_foliage` from the planned stands of trees.
+- **Painted seals:** `FxLine::seal` under ground powers (`powerfx.rs`).
+- **Light underground:** `World::set_under_land_light` (`lighting.rs`).
+- **Cats:** `Cats` with AssetGenerator's cat (`catview.rs`).
+
+Worth asking for: wildflower fields on far land end in hard straight edges; a soft or noisy
+border would hide the pattern.
+
+Not taken yet: what the section below lists (`World::reset`, `footfalls`, `dress` and loose
+cloth, `with_under_land` and `with_scatter`), for the same reasons.
+
 ## Taken from Engine 0.344 (2026-12-15, HeroWorld 0.337)
 
 HeroWorld moved from Engine 0.234 to 0.344. What the game uses of it:

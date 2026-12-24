@@ -589,7 +589,7 @@ fn tube_shell(
     // next stretch has its own wall.
     let gone = |x: f64, a: f64| {
         let out = if (0.0..=len).contains(&x) {
-            -0.02
+            -0.005
         } else {
             0.05
         };

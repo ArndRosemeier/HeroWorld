@@ -3953,7 +3953,7 @@ mod tests {
         fight.recoils.insert(NetId(1), (Vec3::X, 0.05));
         let (push, lean) = fight.recoil(NetId(1)).expect("recoiling");
         assert!(
-            push.x > 0.3 && lean < -10.0,
+            push.x > RECOIL_DISTANCE * 0.9 && lean < -RECOIL_LEAN * 0.9,
             "pushed {push}, leaning {lean}"
         );
         assert_eq!(fight.recoil(NetId(2)), None);

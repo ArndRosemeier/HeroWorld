@@ -3,6 +3,17 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.338 (2026-12-24)
+
+- Much faster: the game runs on the newest Engine (0.508) and Actors. On our test PC the street went from 59 to 89 frames a second and a flight over town from 51 to 69.
+- Waves roll in and break on the open beaches, and the woods go on to the horizon.
+- House cats live in the streets: they nap on benches, hunt at dusk, come over if you stand still and dart off if you rush them. Real rats scurry through the utility tunnels.
+- Bridges have parapets with teal railings and stand on piers. You can no longer walk or drive off their sides.
+- Main roads are painted: centre lines, zebra crossings and stop lines at the junctions. Street lamps go off by day.
+- Powers that work on the ground draw a glowing seal there that follows slopes and kerbs.
+- Underground it is no longer pitch black: tube stations, tunnels, caves, the ruins and the lab are lit from the moment you arrive. Tube tunnels are smooth and meet in clean edges, and floors no longer flicker.
+- Lawns and meadows are brighter, and the country near you has the same green as the land far away, without pale lines across it.
+
 ## 0.337 (2026-12-15)
 
 - The game now runs on the newest Engine (0.344, 110 releases on) and Actors: frames are cheaper across the board (shadows, grass, characters, culling and lighting were all reworked for speed with the same picture), video memory is given back when you leave a part of town and textures step down by themselves when the graphics card runs short, hair is fuller with soft wisps at the edges, doorways no longer go black as you walk up to them, and lamp-lit rooms stop shimmering.
