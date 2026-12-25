@@ -1395,6 +1395,59 @@ impl Obstacles {
         !self.solid_at_with(p, false)
     }
 
+    /// [`Self::passable_at`] for every one of `points`, all within `r` of
+    /// `centre` on the map: the same answer as asking point by point, but
+    /// what stands near is looked up once. A point costs microseconds to
+    /// look up and next to nothing to test, and the villains' path search
+    /// asks eighteen points per cell (`nav::standable`): asked one by one,
+    /// a search took 17 ms on average and up to 80.
+    pub fn all_passable(&self, centre: DVec2, r: f64, points: &[DVec3]) -> bool {
+        if points.iter().any(|&q| self.rock_at(q)) {
+            return false;
+        }
+        let mut sets = self.near_with(centre, r, false);
+        if let Some(d) = &self.deep {
+            if points
+                .iter()
+                .any(|q| d.town.deep_matters(DVec2::new(q.x, q.z), q.y))
+            {
+                sets.extend(d.near(centre, r).into_iter().map(SolidSet::Shared));
+            }
+        }
+        // A building's set holds every wall and desk in it: only what
+        // reaches into the circle (and the points' heights) is tested
+        // against each point.
+        let (lo, hi) = points
+            .iter()
+            .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), q| {
+                (lo.min(q.y), hi.max(q.y))
+            });
+        let close: Vec<&Solid> = sets
+            .iter()
+            .flat_map(|x| x.iter())
+            .filter(|s| {
+                let l = s.to_local(centre);
+                hi > s.y0
+                    && lo < s.y1
+                    && l.x > s.min.x - r
+                    && l.x < s.max.x + r
+                    && l.y > s.min.y - r
+                    && l.y < s.max.y + r
+            })
+            .collect();
+        !points.iter().any(|&q| {
+            close.iter().any(|s| {
+                let l = s.to_local(DVec2::new(q.x, q.z));
+                q.y > s.y0
+                    && q.y < s.y1
+                    && l.x > s.min.x
+                    && l.x < s.max.x
+                    && l.y > s.min.y
+                    && l.y < s.max.y
+            })
+        })
+    }
+
     fn solid_at_with(&self, p: DVec3, doors: bool) -> bool {
         if self.rock_at(p) {
             return true;

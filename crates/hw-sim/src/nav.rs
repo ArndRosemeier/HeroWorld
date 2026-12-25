@@ -19,7 +19,8 @@ const MAX_SPAN: i32 = 120;
 const SHOULDER: f64 = crate::collision::BODY_RADIUS * 0.85;
 /// Highest step up or down between neighbouring cells (m).
 const MAX_STEP: f64 = 0.6;
-/// A search gives up after looking at this many cells (about 5 ms: each cell costs 18 probes of the solids): a walker
+/// A search gives up after looking at this many cells (about 7 ms on average in a real town, measured in
+/// `a_search_in_a_real_town_is_cheap_and_asks_the_same`; each cell asks for its floor and for 18 points of room): a walker
 /// with no way is not worth more, and one tick must stay cheap.
 const MAX_EXPANDED: i32 = 600;
 
@@ -33,7 +34,7 @@ fn standable(solids: &Obstacles, p: DVec2, near_y: f64) -> Option<f64> {
     // Room for a body: the middle and a ring round it, at knee and head.
     let r = SHOULDER;
     let d = r * std::f64::consts::FRAC_1_SQRT_2;
-    let free = [
+    let ring = [
         (0.0, 0.0),
         (r, 0.0),
         (-r, 0.0),
@@ -43,12 +44,13 @@ fn standable(solids: &Obstacles, p: DVec2, near_y: f64) -> Option<f64> {
         (d, -d),
         (-d, d),
         (-d, -d),
-    ]
-    .iter()
-    .all(|(dx, dz)| {
-        solids.passable_at(DVec3::new(p.x + dx, y + 0.5, p.y + dz))
-            && solids.passable_at(DVec3::new(p.x + dx, y + 1.5, p.y + dz))
-    });
+    ];
+    let mut points = [DVec3::ZERO; 18];
+    for (k, (dx, dz)) in ring.iter().enumerate() {
+        points[2 * k] = DVec3::new(p.x + dx, y + 0.5, p.y + dz);
+        points[2 * k + 1] = DVec3::new(p.x + dx, y + 1.5, p.y + dz);
+    }
+    let free = solids.all_passable(p, r, &points);
     free.then_some(y)
 }
 
@@ -63,11 +65,31 @@ pub fn walkable_line(solids: &Obstacles, a: DVec3, b: DVec3) -> bool {
     let n = (flat.length() / 0.5).ceil().max(1.0) as usize;
     let side = flat.normalize_or_zero().perp() * SHOULDER;
     let side = DVec3::new(side.x, 0.0, side.y);
-    (1..=n).all(|i| {
-        let p = a + d * (i as f64 / n as f64);
-        [p, p + side, p - side].iter().all(|q| {
-            solids.passable_at(*q + DVec3::Y * 0.5) && solids.passable_at(*q + DVec3::Y * 1.5)
-        })
+    let (knee, head) = (DVec3::Y * 0.5, DVec3::Y * 1.5);
+    // Eight steps (4 m) at a time: one look at what stands there, then
+    // every point of the stretch against it.
+    const RUN: usize = 8;
+    let steps: Vec<usize> = (1..=n).collect();
+    steps.chunks(RUN).all(|run| {
+        let at = |i: usize| a + d * (i as f64 / n as f64);
+        let (first, last) = (at(run[0]), at(run[run.len() - 1]));
+        let mid = (first + last) * 0.5;
+        let reach = first.distance(last) * 0.5 + SHOULDER;
+        let points: Vec<DVec3> = run
+            .iter()
+            .flat_map(|&i| {
+                let p = at(i);
+                [
+                    p + knee,
+                    p + head,
+                    p + side + knee,
+                    p + side + head,
+                    p - side + knee,
+                    p - side + head,
+                ]
+            })
+            .collect();
+        solids.all_passable(DVec2::new(mid.x, mid.z), reach, &points)
     })
 }
 
@@ -262,5 +284,57 @@ mod tests {
             find_path(&solids, DVec3::ZERO, DVec3::new(10.0, 0.0, 0.0)),
             None
         );
+    }
+}
+
+#[cfg(test)]
+mod timing {
+    use super::*;
+
+    /// Asking a cell's points together gives the answers of asking them one
+    /// by one, and a search in a real town stays cheap on average.
+    #[test]
+    #[ignore = "daily (slow blocker): about 10 s, scripts/check.sh --daily"]
+    fn a_search_in_a_real_town_is_cheap_and_asks_the_same() {
+        let t = crate::GeneratedTown::generate(hw_core::Seed(5), 20_000.0);
+        let solids = &t.obstacles;
+        let c = t.world.core();
+        for i in 0..20_000 {
+            let q = c + DVec2::new((i % 150) as f64 * 0.37, (i / 150) as f64 * 0.41);
+            let g = solids.floor_under(q, t.world.ground(q) + 0.6);
+            let points = [
+                DVec3::new(q.x, g + 0.5, q.y),
+                DVec3::new(q.x + 0.3, g + 1.5, q.y - 0.3),
+                DVec3::new(q.x - 0.25, g + 0.5, q.y + 0.2),
+            ];
+            assert_eq!(
+                solids.all_passable(q, 0.45, &points),
+                points.iter().all(|x| solids.passable_at(*x)),
+                "at {q}"
+            );
+        }
+        // Once round, so every building near is made; then the searches.
+        let ways: Vec<(DVec3, DVec3)> = (0..200)
+            .filter_map(|k| {
+                let a = k as f64 * 0.7;
+                let p = c + DVec2::new(a.cos(), a.sin()) * (20.0 + k as f64 * 2.0);
+                let g = t.world.ground(p);
+                standable(solids, p, g)?;
+                let from = DVec3::new(p.x, g, p.y);
+                Some((from, from + DVec3::new(a.sin() * 30.0, 0.0, a.cos() * 30.0)))
+            })
+            .collect();
+        for (a, b) in &ways {
+            find_path(solids, *a, *b);
+        }
+        let t0 = std::time::Instant::now();
+        for (a, b) in &ways {
+            find_path(solids, *a, *b);
+        }
+        let mean = t0.elapsed() / ways.len() as u32;
+        println!("{} searches, {mean:?} each", ways.len());
+        // A release build needs about 7 ms; a debug build of this crate
+        // (optimised dependencies) several times that.
+        assert!(mean.as_millis() < 60, "a search takes {mean:?}");
     }
 }

@@ -3987,15 +3987,18 @@ fn heroes_act(
                         .iter()
                         .enumerate()
                         .filter(|(_, a)| hittable(a))
-                        // Only what the hero can see: never a villain
-                        // behind a wall when one in the open is nearer
-                        // the aim.
-                        .filter(|(_, a)| in_sight(solids, chest, a.chest()))
                         .filter(|(_, a)| {
                             let to = a.chest() - chest;
                             let d = to.length();
                             d <= reach && (aim == DVec3::ZERO || to.dot(aim) > d * 0.85)
                         })
+                        // Only what the hero can see: never a villain
+                        // behind a wall when one in the open is nearer
+                        // the aim. Asked last, and only of those in reach:
+                        // a line of sight to every villain in town, each
+                        // tick the power waits, cost the server up to
+                        // 400 ms a tick with a city event on.
+                        .filter(|(_, a)| in_sight(solids, chest, a.chest()))
                         .min_by(|x, y| {
                             x.1.body
                                 .pos

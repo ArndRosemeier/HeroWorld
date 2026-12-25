@@ -13,6 +13,7 @@
 //!
 //! `HW_SOAK_MINUTES` sets the length (default 6) and `HW_SOAK_PEOPLE` the
 //! town's size (default 20 000, half the game's, to keep the checks quick).
+//! `HW_SOAK_EVENTS=1` starts a city event every two game minutes.
 //! An evening in the game's own town:
 //! `HW_SOAK_MINUTES=120 HW_SOAK_PEOPLE=40000 cargo test -p hw-sim --test soak -- --nocapture`.
 
@@ -226,6 +227,8 @@ fn an_evening_of_co_op_play() {
     let mut slowest = Duration::ZERO;
     let mut bytes_start: Vec<u64> = Vec::new();
     let mut late_rejoin = false;
+    let events_on = std::env::var_os("HW_SOAK_EVENTS").is_some();
+    let mut slow_ticks = 0u32;
     let clock = Instant::now();
 
     for t in 0..ticks {
@@ -302,11 +305,39 @@ fn an_evening_of_co_op_play() {
                 }
             }
         }
+        // `HW_SOAK_EVENTS=1`: a city event every two game minutes, each
+        // kind in turn, so the tick is measured with the big set pieces out.
+        if events_on && t % (120 * SECOND) == 20 * SECOND {
+            let kinds = hw_sim::events::EventKind::ALL;
+            let kind = kinds[(t / (120 * SECOND)) as usize % kinds.len()];
+            host.sim.events.forced = Some(kind);
+            println!("{} min: city event {kind:?}", t / SECOND / 60);
+        }
         let before = Instant::now();
         host.tick();
         let took = before.elapsed();
         tick_time += took;
         slowest = slowest.max(took);
+        // The parts of a tick over budget, the dearest first.
+        let parts = host.sim.take_step_times();
+        if took > Duration::from_millis(40) {
+            let mut parts: Vec<_> = parts.into_iter().collect();
+            parts.sort_by_key(|p| std::cmp::Reverse(p.1));
+            let top: Vec<String> = parts
+                .iter()
+                .take(3)
+                .map(|(k, us)| format!("{k} {:.0} ms", *us as f64 / 1000.0))
+                .collect();
+            slow_ticks += 1;
+            if slow_ticks <= 400 {
+                println!(
+                    "slow tick: {:.0} ms at {:.1} s: {}",
+                    took.as_secs_f64() * 1000.0,
+                    t as f64 / SECOND as f64,
+                    top.join(", ")
+                );
+            }
+        }
         if t == 3 * SECOND {
             bytes_start = bots
                 .iter()

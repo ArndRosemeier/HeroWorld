@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.362 (2026-12-25)
+
+- The world no longer stutters for moments in a big fight or during a city event. Two things held the game's server up, by up to four tenths of a second at a time with the colossus in town: a power waiting for its target, and villains looking for their way round walls. Both now cost a fraction of what they did.
+
 ## 0.361 (2026-12-25)
 
 - Level 20 takes about ten hours again. It had crept down to about six and a half, because a hero with many powers clears a street corner three times as fast as a new one. From level 6 on, each villain you beat in a fight pays a little less karma per level (7 at level 5, 5 at level 12, 3 at level 20). The first five levels are as quick as before, and the bonuses for cases, city events, rescues and your nemesis are untouched.
