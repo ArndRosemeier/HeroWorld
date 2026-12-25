@@ -1732,6 +1732,8 @@ them, so they mark the quarter from afar):
 - **Smokestacks** (6 labs in 10, 1 tenement in 7; 18-26 m over a lab's roof, 11-16 m over a
   tenement's), brick, iron bands, a red warning band near the top that glows day and night,
   a ladder close up. Dark coal smoke rolls off the 12 nearest within 1 100 m.
+- **Beams** (searchlights and patrol drones) fade to 8% of their glow for a camera inside them, so
+  they never lay a green veil over the picture.
 - **Searchlights** on a front corner of the roof (a lab in two, a tenement in 16; the 8 most
   spread out of them shine, the rest stand dark): the head turns 0.22-0.4 rad/s and nods 28-56° up; its 320 m beam is faint by day and blazes at
   night. Seen within 2 200 m of the quarter's middle.

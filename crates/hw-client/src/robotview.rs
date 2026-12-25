@@ -28,8 +28,8 @@ use std::path::{Path, PathBuf};
 
 /// Detailed models put into the world in one frame, for views that get
 /// many at once from a worker: spawning one and Engine's upload of it take
-/// several milliseconds.
-const NEW_MODELS_PER_FRAME: usize = 2;
+/// 20 to 30 ms (measured on the RTX 5070 with two a frame: 56 to 65 ms).
+const NEW_MODELS_PER_FRAME: usize = 1;
 
 /// [`NEW_MODELS_PER_FRAME`], or no limit for a screenshot (its first frame
 /// shows everything).

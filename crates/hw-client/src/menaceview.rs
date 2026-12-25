@@ -10,7 +10,7 @@
 //! instances, starts or stops a few emitters and lamps near the camera,
 //! and respawns the near posters when the camera has moved.
 
-use crate::menacemesh::{self, c3, AETHER, BEAM_LEN, WARNING};
+use crate::menacemesh::{self, c3, AETHER, BEAM_HALF, BEAM_LEN, DRONE_BEAM_HALF, WARNING};
 use engine::prelude::*;
 use glam::{DVec2, DVec3, Vec3};
 use hw_gen::urban::menace::{self, POSTER_IMAGES};
@@ -44,6 +44,34 @@ const LAMP_MOST: usize = 10;
 const DRONE_LAMPS: usize = 3;
 /// A drone's beam down onto the street (m).
 const DRONE_BEAM: f32 = 70.0;
+/// What is left of a beam's glow for an eye in the middle of it.
+const BEAM_INSIDE: f32 = 0.08;
+
+/// The way a beam placed with this yaw and pitch (degrees) points.
+fn beam_dir(yaw: f32, pitch: f32) -> Vec3 {
+    let (a, p) = (yaw.to_radians(), pitch.to_radians());
+    Vec3::new(a.sin() * p.cos(), -p.sin(), a.cos() * p.cos())
+}
+
+/// How strongly a beam is drawn for an eye at `eye` (from the beam's
+/// start): all of it from outside, hardly any from inside. The cone is a
+/// glow added to the picture, so an eye within it had a flat green veil over
+/// everything it saw, near and far.
+fn beam_seen(eye: Vec3, dir: Vec3, len: f32, half_deg: f32) -> f32 {
+    let along = eye.dot(dir);
+    if along <= 0.0 {
+        return 1.0;
+    }
+    let smooth = |a: f32, b: f32, x: f32| {
+        let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
+        t * t * (3.0 - 2.0 * t)
+    };
+    // (Half a metre wide where it starts.)
+    let radius = 0.5 + along.min(len) * half_deg.to_radians().tan();
+    let beside = (eye - dir * along).length();
+    let outside = smooth(radius, radius * 1.5 + 1.0, beside).max(smooth(len, len * 1.2, along));
+    BEAM_INSIDE + (1.0 - BEAM_INSIDE) * outside
+}
 
 const POSTERS: [&[u8]; POSTER_IMAGES as usize] = [
     include_bytes!("../assets/posters/obey.png"),
@@ -414,7 +442,13 @@ impl MenaceView {
             let pitch = -(42.0 + 14.0 * (0.31 * t as f32 + l.phase * 2.0).sin());
             let p = p.with_yaw_deg(yaw).with_pitch_deg(pitch);
             heads.push(p);
-            beams.push(p.with_scale(BEAM_LEN as f32).with_tint(tint(glow)));
+            let clear = beam_seen(
+                eye - l.pivot,
+                beam_dir(yaw, pitch),
+                BEAM_LEN as f32,
+                BEAM_HALF as f32,
+            );
+            beams.push(p.with_scale(BEAM_LEN as f32).with_tint(tint(glow * clear)));
         }
         world.set_lod_places(live.heads, &heads)?;
         world.set_instances(live.beams, &beams)?;
@@ -434,10 +468,14 @@ impl MenaceView {
             let q = Place::new(p.x, p.y - 0.5, p.z)
                 .with_yaw_deg(yaw + sweep)
                 .with_pitch_deg(pitch);
-            dbeams.push(q.with_scale(DRONE_BEAM).with_tint(tint(glow)));
-            let a = (yaw + sweep).to_radians();
-            let pr = pitch.to_radians();
-            let dir = Vec3::new(a.sin() * pr.cos(), -pr.sin(), a.cos() * pr.cos());
+            let dir = beam_dir(yaw + sweep, pitch);
+            let clear = beam_seen(
+                eye - (p - Vec3::Y * 0.5),
+                dir,
+                DRONE_BEAM,
+                DRONE_BEAM_HALF as f32,
+            );
+            dbeams.push(q.with_scale(DRONE_BEAM).with_tint(tint(glow * clear)));
             drone_at.push((p, dir));
         }
         world.set_lod_places(live.drones, &drones)?;
@@ -663,6 +701,23 @@ impl MenaceView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_beam_leaves_no_veil_over_an_eye_inside_it() {
+        let dir = beam_dir(30.0, 68.0);
+        let side = dir.cross(Vec3::Y).normalize();
+        let seen =
+            |along: f32, beside: f32| beam_seen(dir * along + side * beside, dir, DRONE_BEAM, 11.0);
+        assert_eq!(seen(20.0, 0.0), BEAM_INSIDE);
+        assert_eq!(seen(20.0, 12.0), 1.0);
+        assert_eq!(seen(-1.0, 0.0), 1.0, "behind the lamp");
+        assert_eq!(seen(DRONE_BEAM * 1.3, 0.0), 1.0, "past its end");
+        // It comes and goes softly: no step as the beam sweeps over.
+        for i in 0..400 {
+            let x = i as f32 * 0.05;
+            assert!((seen(20.0, x + 0.05) - seen(20.0, x)).abs() < 0.05);
+        }
+    }
 
     #[test]
     #[ignore = "on demand (looks): scripts/check.sh --on-demand"]

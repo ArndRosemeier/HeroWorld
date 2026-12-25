@@ -30,7 +30,9 @@ const HEAD_UP: f64 = 2.3;
 /// How long a searchlight's beam is (m): the instance is scaled to it.
 pub const BEAM_LEN: f64 = 320.0;
 /// How wide the beam opens (half angle, degrees).
-const BEAM_HALF: f64 = 2.2;
+pub const BEAM_HALF: f64 = 2.2;
+/// How wide a drone's beam opens (half angle, degrees).
+pub const DRONE_BEAM_HALF: f64 = 11.0;
 
 pub fn c3(c: (u8, u8, u8)) -> Color {
     rgb(c.0, c.1, c.2)
@@ -633,7 +635,7 @@ pub fn drone_levels() -> Vec<(Mesh, f32)> {
 
 /// A drone's beam down onto the street (scale it by its length).
 pub fn drone_beam() -> Mesh {
-    beam(c3(AETHER), 11.0, 0.45 / 60.0, 0.3)
+    beam(c3(AETHER), DRONE_BEAM_HALF, 0.45 / 60.0, 0.3)
 }
 
 /// A crackling arc from a coil's top load down onto its dome: a jagged
