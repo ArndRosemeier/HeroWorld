@@ -121,6 +121,40 @@ impl Default for CrowdView {
 /// two people side by side, not one inside the other.
 const ADMIRER_ROOM: f64 = 0.8;
 
+/// The room a hero in the street has to themselves (m): whoever would walk
+/// or stand nearer goes round.
+const HERO_ROOM: f64 = 0.9;
+
+/// Where someone at `pos` is drawn so that no hero stands inside them.
+/// A walker (`along`: their heading) steps sideways off their line, on the
+/// side they are already on, just far enough to pass the hero's room, so
+/// they slide round without a jump; someone standing is put straight back
+/// to the room's edge.
+fn make_way(stars: &[Star], pos: glam::DVec3, along: Option<DVec2>) -> glam::DVec3 {
+    let mut p = DVec2::new(pos.x, pos.z);
+    for s in stars {
+        if (s.at.y - pos.y).abs() > 2.0 {
+            continue;
+        }
+        let from = p - DVec2::new(s.at.x, s.at.z);
+        let d = from.length();
+        if d >= HERO_ROOM {
+            continue;
+        }
+        match along.and_then(|a| a.try_normalize()) {
+            Some(a) => {
+                let side = DVec2::new(a.y, -a.x);
+                let (ahead, beside) = (from.dot(a), from.dot(side));
+                let clear = (HERO_ROOM * HERO_ROOM - ahead * ahead).max(0.0).sqrt();
+                let to = if beside < 0.0 { -clear } else { clear };
+                p += side * (to - beside);
+            }
+            None => p += from.try_normalize().unwrap_or(DVec2::X) * (HERO_ROOM - d),
+        }
+    }
+    glam::DVec3::new(p.x, pos.y, p.y)
+}
+
 impl CrowdView {
     pub fn new() -> Self {
         Self {
@@ -436,6 +470,11 @@ impl CrowdView {
                     }
                 }
             }
+            if outdoors {
+                // An admirer has turned to the hero: they stand.
+                let along = (pose.is_none() && c.speed > 0.05).then_some(c.facing);
+                c.pos = make_way(&self.stars, c.pos, along);
+            }
             if !self.crowds.contains_key(&c.look) {
                 continue;
             }
@@ -721,6 +760,36 @@ impl CrowdView {
 
 #[cfg(test)]
 mod tests {
+
+    /// Nobody is drawn inside a hero: a walker's line through the hero's
+    /// spot bends round it without a jump.
+    #[test]
+    fn people_go_round_a_hero() {
+        let star = Star {
+            id: 1,
+            at: glam::DVec3::new(10.0, 0.0, 5.0),
+            speed: 0.0,
+            fame: Fame::Nobody,
+        };
+        let mut last: Option<glam::DVec3> = None;
+        for i in 0..400 {
+            let x = 8.0 + i as f64 * 0.01;
+            let at = glam::DVec3::new(x, 0.0, 5.05);
+            let q = make_way(&[star], at, Some(DVec2::X));
+            let d = DVec2::new(q.x - 10.0, q.z - 5.0).length();
+            assert!(d > HERO_ROOM - 1e-6, "{d} m from the hero at x {x}");
+            if let Some(l) = last {
+                assert!(l.distance(q) < 0.25, "a jump of {} m", l.distance(q));
+            }
+            last = Some(q);
+        }
+        // Someone on another storey is left alone.
+        let up = glam::DVec3::new(10.0, 4.0, 5.0);
+        assert_eq!(make_way(&[star], up, None), up);
+        // Someone standing in the hero is put at arm's length.
+        let q = make_way(&[star], glam::DVec3::new(10.2, 0.0, 5.0), None);
+        assert!((q.x - 10.0 - HERO_ROOM).abs() < 1e-9 && q.z == 5.0);
+    }
     use super::*;
     use crate::people::Who;
     use engine::anim::{AnimatedModel, AnimationClip, JointChannels, Skeleton, SkinMesh};

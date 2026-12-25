@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.357 (2026-12-25)
+
+- People in the street no longer walk through a hero or stand inside one: walkers step round, and fans stop at arm's length.
+
 ## 0.356 (2026-12-25)
 
 - Cone powers no longer all look like frost. Ray Burst is a fan of green rays that end in sparks, Soul Siphon a dark mist with lights streaming back into your hand, and only Cryo Ray and Frost Sigil spray frost. Each has a sound of its own, and only frost says "Frozen!".
