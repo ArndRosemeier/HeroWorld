@@ -17,7 +17,9 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       # A step's `if` cannot read secrets (GitHub then rejects the whole
       # file), so whether they are set is worked out here.
-      HAS_LICENSED: ${{ secrets.PRIVATE_ASSETS_TOKEN != '' && secrets.HW_PACK_KEY != '' }}
+      # (The token is stored as PRIVAT_ASSET_TOKEN; the right spelling works too.)
+      HAS_TOKEN: ${{ secrets.PRIVATE_ASSETS_TOKEN != '' || secrets.PRIVAT_ASSET_TOKEN != '' }}
+      HAS_KEY: ${{ secrets.HW_PACK_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Skip when this version is already published
@@ -47,10 +49,10 @@ jobs:
         if: steps.want.outputs.build == 'yes'
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-packs.ps1
       - name: Pack private licensed assets (.hwpk)
-        if: steps.want.outputs.build == 'yes' && env.HAS_LICENSED == 'true'
+        if: steps.want.outputs.build == 'yes' && env.HAS_TOKEN == 'true' && env.HAS_KEY == 'true'
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.PRIVATE_ASSETS_TOKEN }}
+          GH_TOKEN: ${{ secrets.PRIVATE_ASSETS_TOKEN || secrets.PRIVAT_ASSET_TOKEN }}
           HW_PACK_KEY: ${{ secrets.HW_PACK_KEY }}
         run: |
           set -euo pipefail
@@ -58,7 +60,11 @@ jobs:
           trap 'rm -rf "$stage"' EXIT
           cargo build --release -p hw-client --bin hw-pack
           # Fetch the latest MetaHumans release archive from ArndRosemeier/PrivateAssets.
-          gh release download --repo ArndRosemeier/PrivateAssets --pattern 'metahumans*.tar*' --pattern 'metahumans*.zip' --dir "$stage"
+          # Without one the game is still published, with the generated characters.
+          if ! gh release download --repo ArndRosemeier/PrivateAssets --pattern 'metahumans*.tar*' --pattern 'metahumans*.zip' --dir "$stage"; then
+            echo "::warning::No MetaHumans pack in this build: PrivateAssets has no release with a metahumans archive that the token can read"
+            exit 0
+          fi
           mkdir -p "$stage/unpacked"
           archive="$(find "$stage" -maxdepth 1 -type f | head -n 1)"
           case "$archive" in
@@ -72,9 +78,9 @@ jobs:
           target/release/hw-pack.exe pack "$src_dir" assets/metahumans.hwpk
           target/release/hw-pack.exe verify assets/metahumans.hwpk
       - name: Say so when the licensed assets are left out
-        if: steps.want.outputs.build == 'yes' && env.HAS_LICENSED != 'true'
+        if: steps.want.outputs.build == 'yes' && (env.HAS_TOKEN != 'true' || env.HAS_KEY != 'true')
         shell: bash
-        run: echo "::warning::PRIVATE_ASSETS_TOKEN or HW_PACK_KEY is not set, so this build has no MetaHumans pack"
+        run: echo "::warning::No MetaHumans pack in this build (PRIVATE_ASSETS_TOKEN set $HAS_TOKEN, HW_PACK_KEY set $HAS_KEY)"
       - name: Build
         if: steps.want.outputs.build == 'yes'
         shell: bash

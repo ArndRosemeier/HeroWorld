@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.347 (2026-12-25)
+
+- Behind the scenes: the nightly download says exactly what is missing when it is built without the MetaHuman heroes, and is published either way.
+
 ## 0.346 (2026-12-25)
 
 - Your nemesis is a real fight now. Measured with heroes as players build them, the first version fell in a few seconds. They now have more than twice the health, hit a little harder and always bring two helpers (the Velvet Syndicate's, whose helpers shoot, brings one).
