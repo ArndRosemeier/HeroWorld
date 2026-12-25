@@ -2302,7 +2302,7 @@ fn climb_down(world: &mut World, spot: usize, hole: DVec3) -> usize {
 /// `dir` (turned aside as little as will do) to a place on the open
 /// ground; the villains' own path finding takes them round what is in the
 /// way.
-fn flee_point(solids: &crate::collision::Obstacles, from: DVec3, dir: DVec2) -> DVec3 {
+pub(crate) fn flee_point(solids: &crate::collision::Obstacles, from: DVec3, dir: DVec2) -> DVec3 {
     let open = |p: DVec2| {
         let y = solids.ground_for(p, from.y).max(GROUND_Y);
         let at = DVec3::new(p.x, y, p.y);

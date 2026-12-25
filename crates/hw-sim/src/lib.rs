@@ -33,6 +33,7 @@ pub mod karma_rate;
 pub mod lifts;
 pub mod missions;
 pub mod nav;
+pub mod nemesis;
 pub mod npcheroes;
 pub mod physics;
 pub mod police;
@@ -845,6 +846,8 @@ pub struct Sim {
     pub story: story::Story,
     /// Indoor cases from Hero Hall (see [`missions`]).
     pub missions: missions::Missions,
+    /// The villains who took a famous hero personally (see [`nemesis`]).
+    pub nemesis: nemesis::Nemeses,
     /// Swaps of augments between heroes.
     pub swaps: swaps::Swaps,
     /// Trouble bystanders notice: they run, stare, cars stop (see
@@ -1262,6 +1265,7 @@ impl Sim {
             crimes: crimes::Crimes::default(),
             story: story::Story::default(),
             missions: missions::Missions::default(),
+            nemesis: nemesis::Nemeses::default(),
             swaps: swaps::Swaps::default(),
             alarms: alarms::Alarms::default(),
             crime_alarms: BTreeMap::new(),
@@ -1515,6 +1519,7 @@ impl Sim {
         self.lap("srv incidents+crimes us", &mut t);
         self.story.step(&mut self.world, self.tick);
         self.missions.step(&mut self.world, self.tick);
+        self.nemesis.step(&mut self.world, self.tick);
         if self.tick.is_multiple_of(TICK_HZ as u64) {
             self.incidents
                 .set_emboldened(self.missions.emboldened.iter().map(|e| e.0).collect());
@@ -1538,6 +1543,10 @@ impl Sim {
         // A hideout case closed: the police come for the gang.
         for c in std::mem::take(&mut self.missions.police_calls) {
             self.call_police_to(c.door, c.out, c.cars, c.visit);
+        }
+        // A nemesis beaten at their last stand: the Patrol comes in person.
+        for (at, out) in std::mem::take(&mut self.nemesis.police_calls) {
+            self.call_police(at, out);
         }
         let heroes_at: Vec<DVec3> = self
             .world
@@ -1825,6 +1834,7 @@ impl Sim {
         news.extend(self.crimes.take_news());
         news.extend(self.story.take_news());
         news.extend(self.missions.take_news());
+        news.extend(self.nemesis.take_news());
         news.extend(self.damage.take_news());
         news.extend(self.doors.take_news());
         news.extend(self.world.resource_mut::<Fights>().gates.take_news());

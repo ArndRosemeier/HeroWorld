@@ -127,6 +127,9 @@ pub fn of_enemy(kind: EnemyKind) -> Faction {
         EnemyKind::Safe | EnemyKind::Getaway => Faction::Lab,
         EnemyKind::Bulwark | EnemyKind::Grenadier | EnemyKind::Orderly => Faction::Lab,
         EnemyKind::Greaser => Faction::Jackets,
+        // A nemesis left their gang behind (see `crate::nemesis`); what they
+        // make of a hero is their own grudge, never this.
+        EnemyKind::Nemesis => Faction::Syndicate,
         EnemyKind::Gunsel => Faction::Syndicate,
         EnemyKind::Delver => Faction::Moles,
         EnemyKind::Buccaneer | EnemyKind::Gunner | EnemyKind::Captain => Faction::SkyPirates,

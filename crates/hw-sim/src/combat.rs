@@ -225,7 +225,20 @@ pub enum EnemyKind {
     /// A gang's flying getaway car (see [`crate::missions::getaway`]): the
     /// case flies it, heroes bring it down. It never fights back.
     Getaway,
+    /// A hero's nemesis (see [`crate::nemesis`]): a villain in a costume of
+    /// their own who throws rays as they close in, and learns a trick each
+    /// time they are beaten ([`Enemy::grudge`]): an Aether burst round
+    /// themselves, then a leap onto a hero who keeps away.
+    Nemesis,
 }
+
+/// A nemesis beaten this often comes back with an Aether burst (the
+/// Doctor's storm, at its own strength), and this often with a leap (the
+/// alpha's).
+pub const NEMESIS_BURST: u8 = 1;
+pub const NEMESIS_LEAP: u8 = 2;
+/// How hard a nemesis's burst hits (times their blow).
+pub const NEMESIS_BURST_HIT: f32 = 1.0;
 
 /// The Doctor's Aether storm: how long he charges it (the telegraph: get
 /// out of the ring), how often, and how hard it hits (times his blow). Its
@@ -524,6 +537,18 @@ pub fn enemy_spec(k: EnemyKind) -> EnemySpec {
             aggro: 22.0,
             karma: 7.5,
         },
+        EnemyKind::Nemesis => EnemySpec {
+            name: "Nemesis",
+            rank: "Nemesis",
+            health: 450.0,
+            damage: 9.0,
+            attack_every: 2.4,
+            windup: 0.65,
+            reach: 22.0,
+            speed: 0.8,
+            aggro: 60.0,
+            karma: 40.0,
+        },
         EnemyKind::Overlord => EnemySpec {
             name: "Zorrak Overlord",
             rank: "Lieutenant",
@@ -582,6 +607,7 @@ impl EnemyKind {
             EnemyKind::Zapper => EntityKind::Zapper,
             EnemyKind::Grabber => EntityKind::Grabber,
             EnemyKind::Overlord => EntityKind::Overlord,
+            EnemyKind::Nemesis => EntityKind::Nemesis,
         }
     }
 
@@ -618,13 +644,16 @@ impl EnemyKind {
                 | EnemyKind::Orderly
                 | EnemyKind::Zapper
                 | EnemyKind::Overlord
+                | EnemyKind::Nemesis
         )
     }
 
     /// Keeps to the back row and its distance, like a shooter: the
     /// shooters, the grenadier and the orderly.
     pub fn back_row(self) -> bool {
-        self.ranged() || matches!(self, EnemyKind::Grenadier | EnemyKind::Orderly)
+        // (A nemesis shoots, and walks right up to the hero while at it.)
+        (self.ranged() && self != EnemyKind::Nemesis)
+            || matches!(self, EnemyKind::Grenadier | EnemyKind::Orderly)
     }
 
     /// Lifted away by a police drone when beaten (people and sentries).
@@ -658,6 +687,7 @@ impl EnemyKind {
             EntityKind::Grenadier => Some(EnemyKind::Grenadier),
             EntityKind::Orderly => Some(EnemyKind::Orderly),
             EntityKind::Zapper => Some(EnemyKind::Zapper),
+            EntityKind::Nemesis => Some(EnemyKind::Nemesis),
             EntityKind::Grabber => Some(EnemyKind::Grabber),
             EntityKind::Overlord => Some(EnemyKind::Overlord),
             _ => None,
@@ -1098,6 +1128,9 @@ pub struct Enemy {
     pub leap: Option<(u64, u64, DVec3, DVec3)>,
     /// The Doctor's Aether storm goes off at this tick.
     pub storm: Option<u64>,
+    /// A nemesis: how often its hero has beaten it. It has learnt a trick
+    /// each time (see [`EnemyKind::Nemesis`]).
+    pub grudge: u8,
     /// Its group's turf: it warns heroes off (see [`crate::factions`]).
     pub turf: bool,
     /// A hero this near provokes it (stepping into its crime, or a fight
@@ -1938,6 +1971,7 @@ pub(crate) fn spawn_enemy(
             next_trick: tick + ticks(4.0),
             leap: None,
             storm: None,
+            grudge: 0,
             turf: spot_turf,
             provoke: spot_provoke,
             warned: None,
@@ -4809,10 +4843,13 @@ fn pay_out(actors: &[Actor], out: &mut Out) {
                         level: v.f.level,
                     });
                 }
-                out.deeds.push(Deed {
-                    hero: h.id,
-                    beaten: crate::factions::of_enemy(en.kind),
-                });
+                // (A nemesis fights for nobody but themselves by now.)
+                if en.kind != EnemyKind::Nemesis {
+                    out.deeds.push(Deed {
+                        hero: h.id,
+                        beaten: crate::factions::of_enemy(en.kind),
+                    });
+                }
             }
         }
     }
@@ -5201,7 +5238,9 @@ fn enemies_act(
                     let dist = flat.length();
                     let dir = flat.normalize_or(DVec2::X);
                     let seen = in_sight(solids, actors[i].chest(), actors[j].chest());
-                    if en.kind == EnemyKind::Doctor {
+                    if en.kind == EnemyKind::Doctor
+                        || (en.kind == EnemyKind::Nemesis && en.grudge >= NEMESIS_BURST)
+                    {
                         doctor_storm(actors, i, &mut en, tick, dist, fx);
                     }
                     if let Some((at, who)) = en.windup {
@@ -5240,7 +5279,11 @@ fn enemies_act(
                             (0.0, 1.6)
                         };
                         // The alpha leaps onto a hero who keeps away.
-                        if en.kind == EnemyKind::Alpha
+                        let leaps = en.kind == EnemyKind::Alpha
+                            || (en.kind == EnemyKind::Nemesis
+                                && en.grudge >= NEMESIS_LEAP
+                                && en.storm.is_none());
+                        if leaps
                             && tick >= en.next_trick
                             && (LEAP_MIN..LEAP_MAX).contains(&dist)
                             && seen
@@ -5534,7 +5577,7 @@ fn leap(actors: &mut [Actor], i: usize, en: &mut Enemy, tick: u64, fx: &mut Vec<
     actors[i].body.vel = DVec3::ZERO;
     actors[i].body.grounded = true;
     let me = actors[i].id;
-    let dmg = enemy_spec(EnemyKind::Alpha).damage * LEAP_DAMAGE * level_scale(actors[i].f.level);
+    let dmg = enemy_spec(en.kind).damage * LEAP_DAMAGE * level_scale(actors[i].f.level);
     for k in 0..actors.len() {
         let a = &actors[k];
         if a.hero.is_none() || !a.f.standing() || a.body.pos.distance(to) > LEAP_AREA {
@@ -5565,8 +5608,13 @@ fn doctor_storm(
     match en.storm {
         Some(lands) if tick >= lands => {
             en.storm = None;
-            let dmg = enemy_spec(EnemyKind::Doctor).damage
-                * DOCTOR_STORM_HIT
+            let storm_hit = if en.kind == EnemyKind::Nemesis {
+                NEMESIS_BURST_HIT
+            } else {
+                DOCTOR_STORM_HIT
+            };
+            let dmg = enemy_spec(en.kind).damage
+                * storm_hit
                 * level_scale(actors[i].f.level);
             for k in 0..actors.len() {
                 let a = &actors[k];

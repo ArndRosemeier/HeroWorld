@@ -327,6 +327,9 @@ impl Host {
             for m in self.sim.missions.snapshot() {
                 r.rel_out.push(m);
             }
+            for m in self.sim.nemesis.snapshot(&mut self.sim.world) {
+                r.rel_out.push(m);
+            }
             for m in self.sim.alarms.snapshot() {
                 r.rel_out.push(m);
             }

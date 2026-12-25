@@ -20,7 +20,7 @@ pub mod wire;
 pub use connection::{ConnState, Connection};
 pub use protocol::{
     fizzle, Augment, BoardCrime, CaseBook, CaseStep, ClientMsg, CombatState, EntityKind,
-    EntityState, Faction, FindBook, Fx, FxKind, GateHome, GateView, ImpactKind, InputState,
+    EntityState, Faction, Feud, FindBook, Fx, FxKind, GateHome, GateView, ImpactKind, InputState,
     OwnedPower, PlayerId, Power, PowerId, SavedCase, ServerMsg, SetAugment, Sheet, Status, Swap,
     SwapState, ToClient, ToServer, ALLY_REACH, EFFECT_ARMOURED, EFFECT_BURNING, EFFECT_CAN_FLY,
     EFFECT_CARRYING, EFFECT_CHARMED, EFFECT_CHILLED, EFFECT_CONFUSED, EFFECT_DISARMED,

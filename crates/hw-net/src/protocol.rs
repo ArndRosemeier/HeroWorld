@@ -370,6 +370,10 @@ pub enum EntityKind {
     /// like a villain. `grounded` says its canopy is open (standing at the
     /// kerb, or brought down).
     Getaway,
+    /// A hero's nemesis (see `hw_sim::nemesis`): one villain who took a
+    /// famous hero personally, in a costume of their own. `mount` carries
+    /// its looks (its own id, a look byte).
+    Nemesis,
 }
 
 impl EntityKind {
@@ -409,6 +413,7 @@ impl EntityKind {
             EntityKind::PoliceCar => 30,
             EntityKind::Officer => 31,
             EntityKind::Getaway => 33,
+            EntityKind::Nemesis => 34,
         }
     }
 
@@ -448,6 +453,7 @@ impl EntityKind {
             30 => Ok(EntityKind::PoliceCar),
             31 => Ok(EntityKind::Officer),
             33 => Ok(EntityKind::Getaway),
+            34 => Ok(EntityKind::Nemesis),
             _ => Err(WireError),
         }
     }
@@ -481,6 +487,7 @@ impl EntityKind {
                 | EntityKind::Overlord
                 | EntityKind::Safe
                 | EntityKind::Getaway
+                | EntityKind::Nemesis
         )
     }
 
@@ -735,6 +742,52 @@ pub struct Sheet {
     /// What the hero has found exploring (see `hw_sim::explore`).
     /// (Boxed: a sheet rides in messages, which stay small.)
     pub finds: Box<FindBook>,
+    /// The villain who took this hero personally, and how the feud
+    /// stands (see `hw_sim::nemesis`).
+    pub nemesis: Feud,
+}
+
+/// A hero's feud with their nemesis, as the hero file keeps it (the rules
+/// are in `hw_sim::nemesis`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Feud {
+    /// Who it is: their name and looks come from this (0: nobody yet).
+    pub seed: u32,
+    /// The gang they came from (a [`Faction::index`]).
+    pub gang: u8,
+    /// Times the hero has beaten them (they come back stronger each time).
+    pub beaten: u8,
+    /// Times they got the better of the hero.
+    pub won: u8,
+    /// Nemeses put away for good so far.
+    pub locked: u8,
+    /// The hero's lifetime karma when the last one was put away (a new
+    /// one takes a while to turn up).
+    pub since: u32,
+}
+
+impl Feud {
+    const BYTES: usize = 4 + 1 + 1 + 1 + 1 + 4;
+
+    fn write(&self, w: &mut Writer) {
+        w.u32(self.seed)
+            .u8(self.gang)
+            .u8(self.beaten)
+            .u8(self.won)
+            .u8(self.locked)
+            .u32(self.since);
+    }
+
+    fn read(r: &mut Reader) -> Result<Self, WireError> {
+        Ok(Self {
+            seed: r.u32()?,
+            gang: r.u8()?,
+            beaten: r.u8()?,
+            won: r.u8()?,
+            locked: r.u8()?,
+            since: r.u32()?,
+        })
+    }
 }
 
 /// What a hero has found in one world: wisps gathered, springs and
@@ -989,6 +1042,7 @@ impl Sheet {
             + 1
             + 3 * self.bag.len().min(MAX_BAG)
             + self.finds.wire_size()
+            + Feud::BYTES
     }
 
     pub fn write(&self, w: &mut Writer) {
@@ -1034,6 +1088,7 @@ impl Sheet {
             a.write(w);
         }
         self.finds.write(w);
+        self.nemesis.write(w);
     }
 
     pub fn read(r: &mut Reader) -> Result<Self, WireError> {
@@ -1119,6 +1174,7 @@ impl Sheet {
             bag.push(Augment::read(r)?);
         }
         let finds = Box::new(FindBook::read(r)?);
+        let nemesis = Feud::read(r)?;
         Ok(Self {
             lifetime,
             karma,
@@ -1133,6 +1189,7 @@ impl Sheet {
             augments,
             bag,
             finds,
+            nemesis,
         })
     }
 
@@ -1926,6 +1983,21 @@ pub enum ToClient {
     /// How this player's swap of augments with another hero stands (sent
     /// to both on every change).
     Swap(Swap),
+    /// News of a hero's nemesis (see `hw_sim::nemesis`): whose (`owner`),
+    /// who (`seed`, `gang`), how often beaten so far, what happened
+    /// (`event`, one of `hw_sim::nemesis::event`), which of its lines they
+    /// say, the villain's entity while they are in the street (0: not
+    /// there) and where.
+    Nemesis {
+        owner: PlayerId,
+        seed: u32,
+        gang: u8,
+        beaten: u8,
+        event: u8,
+        line: u8,
+        id: u32,
+        at: [f32; 3],
+    },
     /// The host is closing the world; the client should leave.
     SessionEnd {
         reason: String,
@@ -2283,6 +2355,7 @@ impl ToClient {
             ToClient::Mates { mates } => 1 + 14 * mates.len().min(MAX_MATES),
             ToClient::AugmentOffer { .. } => 2 + 3 + 1,
             ToClient::Swap(x) => 2 + 2 + 1 + 1 + augments_size(&x.mine) + augments_size(&x.theirs),
+            ToClient::Nemesis { .. } => 2 + 4 + 1 + 1 + 1 + 1 + 4 + 12,
             ToClient::SessionEnd { reason } => s(reason),
             ToClient::Damage { broken, .. } => 8 + 1 + 1 + 4 * broken.len().min(255),
             ToClient::Repaired { .. } => 8,
@@ -2374,6 +2447,22 @@ impl ToClient {
                 w.u8(x.my_yes as u8 | (x.their_yes as u8) << 1);
                 write_augments(w, &x.mine);
                 write_augments(w, &x.theirs);
+            }
+            ToClient::Nemesis {
+                owner,
+                seed,
+                gang,
+                beaten,
+                event,
+                line,
+                id,
+                at,
+            } => {
+                w.u8(40).u16(owner.0).u32(*seed).u8(*gang).u8(*beaten);
+                w.u8(*event).u8(*line).u32(*id);
+                for v in at {
+                    w.f32(*v);
+                }
             }
             ToClient::SessionEnd { reason } => {
                 w.u8(4).str(reason);
@@ -2976,6 +3065,16 @@ impl ToClient {
                     lost,
                 }
             }
+            40 => ToClient::Nemesis {
+                owner: PlayerId(r.u16()?),
+                seed: r.u32()?,
+                gang: r.u8()?,
+                beaten: r.u8()?,
+                event: r.u8()?,
+                line: r.u8()?,
+                id: r.u32()?,
+                at: [r.f32()?, r.f32()?, r.f32()?],
+            },
             15 => ToClient::Incident {
                 id: r.u32()?,
                 kind: r.u8()?,
@@ -3656,6 +3755,14 @@ mod tests {
                 stones: 2,
                 bests: vec![(0, 1405), (3, 388)],
             }),
+            nemesis: Feud {
+                seed: 0xbad_cafe,
+                gang: 2,
+                beaten: 3,
+                won: 1,
+                locked: 2,
+                since: 123_456,
+            },
         }
     }
 
@@ -3868,6 +3975,19 @@ mod tests {
                         at: [10.0, 2.5, -40.0],
                         level: 5,
                         held: 128,
+                    },
+                ),
+                (
+                    9,
+                    ToClient::Nemesis {
+                        owner: PlayerId(2),
+                        seed: 0xfeed_f00d,
+                        gang: 1,
+                        beaten: 2,
+                        event: 4,
+                        line: 7,
+                        id: 4242,
+                        at: [12.5, 3.0, -80.25],
                     },
                 ),
                 (
