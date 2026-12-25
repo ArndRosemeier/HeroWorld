@@ -606,6 +606,14 @@ impl Furnisher<'_> {
 /// Furnishes every room of floor `level` of `plan`; `top` is the city height
 /// of the floor's top surface.
 pub fn furnish(b: &mut MeshBuilder, plan: &BuildingPlan, level: usize, top: f64, detail: Detail) {
+    // Furniture is not the building's fabric: enamelled steel, lacquer and
+    // the like are smooth on purpose, and do not count as bare surface.
+    let fabric = b.plain_area;
+    furnish_rooms(b, plan, level, top, detail);
+    b.plain_area = fabric;
+}
+
+fn furnish_rooms(b: &mut MeshBuilder, plan: &BuildingPlan, level: usize, top: f64, detail: Detail) {
     let Some(f) = plan.floors.get(level) else {
         return;
     };

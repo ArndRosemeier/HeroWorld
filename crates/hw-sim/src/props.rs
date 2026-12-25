@@ -81,6 +81,7 @@ pub fn trunk(kind: PropKind) -> (f64, f64) {
         PropKind::PostTube => (0.35, 2.6),
         PropKind::NewsStand => (0.9, 2.2),
         PropKind::BusStop => (1.8, 2.7),
+        PropKind::CafeTable(v) if v >= hw_gen::urban::props::CAFE_BISTRO => (0.6, 0.9),
         PropKind::CafeTable(_) => (0.9, 0.9),
         PropKind::Fence(_) => (1.2, 1.0),
         PropKind::Grave(_) => (0.4, 1.2),

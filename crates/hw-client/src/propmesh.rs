@@ -1808,7 +1808,9 @@ pub fn bus_stop(lod: Lod) -> Mesh {
 }
 
 /// A cafe table: a marble top on a chrome pedestal, three wire chairs
-/// round it and a striped parasol. `variant` picks the colours.
+/// round it and a striped parasol. `variant` picks the colours; from
+/// `CAFE_BISTRO` on it is the bistro table for narrow pavements, 1.8 m
+/// along x and 0.64 m deep: two chairs, a bud vase and a menu card.
 pub fn cafe_table(variant: u8, lod: Lod) -> Mesh {
     let mut b = MeshBuilder::new();
     let chrome = rgb(214, 218, 224);
@@ -1821,6 +1823,10 @@ pub fn cafe_table(variant: u8, lod: Lod) -> Mesh {
     };
     let white = rgb(246, 244, 236);
     let seg = sides(lod, 28);
+    // The bistro table is smaller and stands at the wall: a chair at each
+    // end along it, none towards the pavement.
+    let bistro = variant >= hw_gen::urban::props::CAFE_BISTRO;
+    let (top, reach) = if bistro { (0.3, 0.6) } else { (0.4, 0.66) };
     lathe(
         &mut b,
         DVec3::ZERO,
@@ -1832,19 +1838,23 @@ pub fn cafe_table(variant: u8, lod: Lod) -> Mesh {
             (0.05, 0.08),
             (0.035, 0.7),
             (0.06, 0.72),
-            (0.4, 0.72),
-            (0.4, 0.76),
+            (top, 0.72),
+            (top, 0.76),
             (0.0, 0.76),
         ],
         seg,
         |k| if k >= 5 { plain(marble) } else { metal(chrome) },
     );
     // Chairs: a round seat on four legs and a hoop back, facing the table.
-    for k in 0..3 {
-        let a = TAU * (k as f64 / 3.0) + PI / 6.0;
+    for k in 0..if bistro { 2 } else { 3 } {
+        let a = if bistro {
+            PI * k as f64
+        } else {
+            TAU * (k as f64 / 3.0) + PI / 6.0
+        };
         let out = DVec3::new(a.cos(), 0.0, a.sin());
         let side = DVec3::Y.cross(out).normalize();
-        let c = out * 0.66;
+        let c = out * reach;
         lathe(
             &mut b,
             c + DVec3::Y * 0.42,
@@ -1881,6 +1891,59 @@ pub fn cafe_table(variant: u8, lod: Lod) -> Mesh {
             c + out * 0.16 - side * 0.17 + DVec3::Y * 0.47,
         ];
         tube(&mut b, &bars, (0.012, 0.012), 6, metal(chrome));
+    }
+    if bistro {
+        // No parasol at the wall: a bud vase with a flower in the cafe's
+        // colour, and a folded menu card.
+        if lod != Lod::Far {
+            lathe(
+                &mut b,
+                DVec3::new(0.0, 0.76, -0.08),
+                DVec3::Y,
+                &[
+                    (0.0, 0.0),
+                    (0.03, 0.0),
+                    (0.042, 0.04),
+                    (0.018, 0.1),
+                    (0.022, 0.13),
+                    (0.0, 0.13),
+                ],
+                sides(lod, 12),
+                |_| metal(chrome),
+            );
+            tube(
+                &mut b,
+                &[DVec3::new(0.0, 0.88, -0.08), DVec3::new(0.012, 1.02, -0.07)],
+                (0.004, 0.004),
+                5,
+                plain(rgb(70, 130, 60)),
+            );
+            lathe(
+                &mut b,
+                DVec3::new(0.012, 1.02, -0.07),
+                DVec3::Y,
+                &[
+                    (0.0, 0.0),
+                    (0.03, 0.012),
+                    (0.036, 0.03),
+                    (0.02, 0.045),
+                    (0.0, 0.05),
+                ],
+                sides(lod, 10),
+                |_| plain(stripe),
+            );
+            // The card: two leaves leaning on each other.
+            for z in [0.085, 0.145] {
+                tube(
+                    &mut b,
+                    &[DVec3::new(0.0, 0.762, z), DVec3::new(0.0, 0.9, 0.115)],
+                    (0.055, 0.003),
+                    4,
+                    plain(white),
+                );
+            }
+        }
+        return b.finish();
     }
     // The parasol: a pole up through the table, striped canopy, valance.
     tube(

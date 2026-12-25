@@ -1084,7 +1084,8 @@ impl TownWorld {
             buildings,
         };
         let (quays, water_steps) = plan_waterfront(&local);
-        let props = plan_props(&local, &quays, &water_steps);
+        let mut props = plan_props(&local, &quays, &water_steps);
+        self.clear_stoops(&local.buildings, &mut props);
         Quarter {
             unit,
             lo,
@@ -1095,6 +1096,56 @@ impl TownWorld {
             quays,
             water_steps,
         }
+    }
+
+    /// Takes away the props that stand on the stairs up to a street door
+    /// (`crate::stoop`) or at their foot: a lamp never grows out of a
+    /// flight, and the way up stays free. Only buildings that stand over
+    /// their ground and have a prop near them get their plan made.
+    fn clear_stoops(&self, buildings: &[WorldBuilding], props: &mut Vec<Prop>) {
+        use crate::stoop::{stoops, MIN_DROP, REACH};
+        /// A prop's trunk or post, and a body's width past it (m).
+        const CLEAR: f64 = 0.45;
+        let mut gone = vec![false; props.len()];
+        for b in buildings {
+            if b.base - b.low < MIN_DROP {
+                continue;
+            }
+            let s = &b.site;
+            let local =
+                |p: DVec2| DVec2::new((p - s.origin).dot(s.along), (p - s.origin).dot(s.inward));
+            let near: Vec<(usize, DVec2)> = props
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| !gone[*i])
+                .map(|(i, p)| (i, local(p.pos)))
+                .filter(|(_, q)| {
+                    q.x > -REACH && q.y > -REACH && q.x < s.size.x + REACH && q.y < s.size.y + REACH
+                })
+                .collect();
+            if near.is_empty() {
+                continue;
+            }
+            let plan = crate::building::BuildingPlan::generate(s);
+            for st in stoops(&plan, b.base, &|q| self.ground(q)) {
+                for &(i, q) in &near {
+                    let on_stone = st.stone().any(|k| {
+                        q.x > k.rect.min.x - CLEAR
+                            && q.y > k.rect.min.y - CLEAR
+                            && q.x < k.rect.max.x + CLEAR
+                            && q.y < k.rect.max.y + CLEAR
+                    });
+                    if on_stone || q.distance(st.foot) < 2.0 * CLEAR {
+                        gone[i] = true;
+                    }
+                }
+            }
+        }
+        let mut k = 0;
+        props.retain(|_| {
+            k += 1;
+            !gone[k - 1]
+        });
     }
 
     /// A district's buildings, given its streets and the roads near it
@@ -1495,5 +1546,46 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// A street lamp stood on a flight of entrance stairs (0.331): nothing
+    /// solid stands on the stone of a stoop, in any quarter.
+    #[test]
+    fn no_prop_stands_on_the_stairs_to_a_door() {
+        let tw = TownWorld::generate(Seed(1), TownParams::sample(Seed(1), 20_000.0));
+        let w = tw.everything();
+        let (mut flights, mut raised) = (0, 0);
+        for (_, b) in w
+            .buildings
+            .iter()
+            .filter(|(_, b)| b.base - b.low > 0.6)
+            .take(150)
+        {
+            raised += 1;
+            let s = &b.site;
+            let plan = crate::building::BuildingPlan::generate(s);
+            for st in crate::stoop::stoops(&plan, b.base, &|q| tw.ground(q)) {
+                flights += 1;
+                for (_, p) in &w.props {
+                    if p.footprints().is_empty() {
+                        continue;
+                    }
+                    let q = DVec2::new(
+                        (p.pos - s.origin).dot(s.along),
+                        (p.pos - s.origin).dot(s.inward),
+                    );
+                    assert!(
+                        !st.stone().any(|k| k.rect.contains_point(q)),
+                        "{:?} stands on the stairs at {:?}",
+                        p.kind,
+                        p.pos
+                    );
+                }
+            }
+        }
+        assert!(
+            flights > 20,
+            "{flights} stoops at {raised} raised buildings"
+        );
     }
 }

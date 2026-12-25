@@ -955,6 +955,7 @@ mod tests {
             PropKind::BusStop,
             PropKind::CafeTable(0),
             PropKind::CafeTable(3),
+            PropKind::CafeTable(5),
             PropKind::Fence(0),
             PropKind::Fence(1),
             PropKind::Fence(2),

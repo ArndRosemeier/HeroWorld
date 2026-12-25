@@ -89,11 +89,21 @@ fn edge_distance(r: &WorldRoad, si: usize, p: DVec2) -> f64 {
         (r.pts[0], r.pts[1], si == 0),
         (r.pts[m - 1], r.pts[m - 2], si == m - 2),
     ] {
-        if !mine {
-            continue;
-        }
         let out = (end - next).normalize_or_zero();
         let over = (p - end).dot(out);
+        if !mine {
+            // A leg close before a short end leg: its round reach would go
+            // on past the square end (bare ground beyond a dead end).
+            let behind = |q: DVec2| (q - end).dot(out) <= 0.0;
+            if over > 0.0
+                && behind(a)
+                && behind(b)
+                && a.distance(end).min(b.distance(end)) < 2.0 * total
+            {
+                d = d.max(over);
+            }
+            continue;
+        }
         // Not yet past the segment's inner end.
         if -over <= (end - next).length() {
             let side = (p - end).dot(out.perp()).abs();

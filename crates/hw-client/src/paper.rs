@@ -497,6 +497,11 @@ impl Paper {
         self.showing.is_some() || !self.waiting.is_empty()
     }
 
+    /// Whether a page is on screen now.
+    pub fn showing(&self) -> bool {
+        self.showing.is_some()
+    }
+
     /// Draws the page on show. `quiet`: hold new pages back (a fight is
     /// on, a window is open).
     pub fn show(&mut self, ctx: &egui::Context, dt: f32, quiet: bool) {

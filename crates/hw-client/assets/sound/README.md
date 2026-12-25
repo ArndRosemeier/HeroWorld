@@ -124,7 +124,10 @@ project files `heroworld/sounds/raw/explore/`. Trimmed, mono, levelled to -20 LU
 
 | File | Kind | Prompt |
 | --- | --- | --- |
-| `sight_wisp.ogg` | shot | The sound of a tiny magical sparkle being collected, one short bright glassy twinkle with a soft shimmering tail, no voice |
-| `sight_spring.ogg` | shot | The sound of a magical healing spring, a soft bubbling splash of water with a warm shimmering glass-harmonica swell rising and fading, no voice (first 5 s) |
+| `sight_wisp.ogg` | shot | The sound of a tiny magical sparkle being collected, one short bright glassy twinkle of small bells with a soft shimmering tail, no voice (made again 2026-12-25 with `seed-audio-1-5`: the first take was a hiss) |
+| `sight_spring.ogg` | shot | The sound of a magical healing spring, a warm shimmering glass-harmonica chord swelling and fading over gently bubbling water, dreamy and bright, no voice (first 5.5 s; made again 2026-12-25 with `seed-audio-1-5`: the first take was water only) |
 | `sight_stones.ogg` | shot | The sound of ancient standing stones singing, a deep resonant humming choir-like drone of stone with slow glassy overtones swelling and fading over four seconds, no words |
 | `sight_gate.ogg` | shot | The sound of flying fast through a ring of light, a quick airy whoosh with a bright electric ping, short, no voice |
+| `fame_clap.ogg` | shot | The sound of four or five people on a street clapping their hands warmly for a few seconds, friendly applause, no voices (`seed-audio-1-5`, 2026-12-25) |
+| `fame_cheer.ogg` | shot | The sound of a small group of people on a street cheering and clapping, happy whoops and hooray, lively applause, three seconds (`seed-audio-1-5`, 2026-12-25) |
+| `paper_land.ogg` | shot | The sound of a folded newspaper slapped down flat on a wooden table, a crisp papery smack with a short rustle (the second slap of the take; `seed-audio-1-5`, 2026-12-25) |

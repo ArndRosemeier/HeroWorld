@@ -328,8 +328,16 @@ pub const RAIL_HEIGHT: f64 = 1.75;
 /// width of the way through.
 pub const GATE: (f64, f64, f64, f64, f64, f64) = (2.35, 0.38, 3.4, 3.55, 4.7, 1.95);
 
-/// Parasol colourings of [`PropKind::CafeTable`].
-pub const CAFE_VARIANTS: u8 = 4;
+/// Kinds of [`PropKind::CafeTable`]: four parasol colourings of the round
+/// table with three chairs, then from [`CAFE_BISTRO`] four colourings of
+/// the bistro table for narrow pavements (two chairs along the wall, no
+/// parasol).
+pub const CAFE_VARIANTS: u8 = 8;
+pub const CAFE_BISTRO: u8 = 4;
+/// The strip along the kerb where lamps, bins, hydrants and trees stand (m).
+const KERB_THINGS: f64 = 0.7;
+/// The bistro table: half its length along the wall and half its depth (m).
+pub const BISTRO: (f64, f64) = (0.9, 0.32);
 /// Kinds of [`PropKind::Fence`]: picket, iron railing, chrome rail.
 pub const FENCE_VARIANTS: u8 = 3;
 /// Length of one piece of fence (m), and its height.
@@ -535,6 +543,7 @@ impl Prop {
             }
             // Table and chairs; people walk round them, not under the
             // parasol's edge.
+            PropKind::CafeTable(v) if v >= CAFE_BISTRO => vec![block(BISTRO.0, BISTRO.1, 0.85)],
             PropKind::CafeTable(_) => vec![disc(0.95, 1.0)],
             PropKind::Fence(_) => vec![block(FENCE_LEN * 0.5, 0.08, FENCE_HEIGHT)],
             PropKind::Grave(v) => {
@@ -961,6 +970,12 @@ impl<'a> Placer<'a> {
     /// Does `kind` standing at `q` on `r`'s pavement leave room to walk
     /// past it, on the kerb side or the house side?
     fn passable(&self, r: &WorldRoad, q: DVec2, kind: PropKind, dir: DVec2) -> bool {
+        self.room(r, q, kind, dir) >= 2.0 * WALKER_HALF + 0.2
+    }
+
+    /// The widest strip of `r`'s pavement left free beside `kind` standing
+    /// at `q`, on its kerb side or its house side (m).
+    fn room(&self, r: &WorldRoad, q: DVec2, kind: PropKind, dir: DVec2) -> f64 {
         let probe = Prop {
             kind,
             pos: q,
@@ -976,11 +991,14 @@ impl<'a> Placer<'a> {
             } else {
                 -1.0
             };
-        probe.footprints().iter().all(|f| {
-            let (lo, hi) = f.extent(k, side);
-            let room = (lo - r.half).max(r.half + r.pavement - hi);
-            room >= 2.0 * WALKER_HALF + 0.2
-        })
+        probe
+            .footprints()
+            .iter()
+            .map(|f| {
+                let (lo, hi) = f.extent(k, side);
+                (lo - r.half).max(r.half + r.pavement - hi)
+            })
+            .fold(f64::MAX, f64::min)
     }
 
     fn crowded(&self, p: DVec2, r: f64) -> bool {
@@ -2037,26 +2055,50 @@ impl<'a> Placer<'a> {
             let out = -site.inward;
             if rng.chance(0.55) {
                 // A cafe: two to four tables in a row along the front.
-                let v = rng.range_int(0, CAFE_VARIANTS as i64) as u8;
+                let v = rng.range_int(0, CAFE_BISTRO as i64) as u8;
                 let n = rng.range_int(2, 5) as usize;
                 let step = 2.4;
                 let run = step * (n as f64 - 1.0);
                 if run + 2.0 < site.size.x {
                     let x0 = rng.range(1.0, site.size.x - run - 1.0);
+                    let row = |off: f64| -> Vec<DVec2> {
+                        (0..n)
+                            .map(|k| site.origin + site.along * (x0 + step * k as f64) + out * off)
+                            .collect()
+                    };
+                    // Round tables under parasols where the pavement is
+                    // wide. Walkers step round one thing at a time: the row
+                    // keeps clear of lamps, trees and the like, or stepping
+                    // round one would walk them into the other.
                     let kind = PropKind::CafeTable(v);
-                    let row: Vec<DVec2> = (0..n)
-                        .map(|k| site.origin + site.along * (x0 + step * k as f64) + out * 1.05)
-                        .collect();
-                    // Walkers step round one thing at a time: a row of
-                    // tables keeps clear of lamps, trees and the like, or
-                    // stepping round one would walk them into the other.
-                    if row.iter().all(|&q| {
+                    let wide = row(1.05);
+                    if wide.iter().all(|&q| {
                         self.passable(&road, q, kind, out)
                             && !self.on_road(q, 1.0, Some(ri), false)
                             && !self.crowded(q, 3.2)
                     }) {
-                        for q in row {
+                        for q in wide {
                             self.put(kind, q, out, 1.0, 1.0);
+                        }
+                    } else {
+                        // Else bistro tables at the wall, where they leave a
+                        // walker's width beside the lamps, bins and trees
+                        // that stand along the kerb: nobody steps round them.
+                        let kind = PropKind::CafeTable(CAFE_BISTRO + v);
+                        let fits: Vec<DVec2> = row(BISTRO.1 + 0.08)
+                            .into_iter()
+                            .filter(|&q| {
+                                self.room(&road, q, kind, out)
+                                    >= KERB_THINGS + 2.0 * WALKER_HALF + 0.2
+                                    && !self.on_road(q, 1.0, Some(ri), false)
+                                    && !self.crowded(q, BISTRO.0)
+                            })
+                            .collect();
+                        if fits.len() >= 2 {
+                            // Its depth as its radius: it stands at the wall.
+                            for q in fits {
+                                self.put(kind, q, out, 1.0, BISTRO.1 + 0.04);
+                            }
                         }
                     }
                 }

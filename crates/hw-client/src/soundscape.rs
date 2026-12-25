@@ -131,6 +131,10 @@ pub static EXPLORE_CLIPS: &[(&str, &[u8])] = clips![
     "teleport",
 ];
 
+/// The clips of fame (`fameview.rs` plays them): admirers clapping and
+/// cheering, and a front page of The Daily Comet landing.
+pub static FAME_CLIPS: &[(&str, &[u8])] = clips!["fame_clap", "fame_cheer", "paper_land", "whoosh"];
+
 /// Seconds a decoded clip is kept after it was last wanted.
 const KEEP_S: f64 = 60.0;
 
@@ -1976,7 +1980,12 @@ mod tests {
 
     #[test]
     fn every_clip_decodes() {
-        for (name, bytes) in CLIPS.iter().chain(FIGHT_CLIPS) {
+        for (name, bytes) in CLIPS
+            .iter()
+            .chain(FIGHT_CLIPS)
+            .chain(EXPLORE_CLIPS)
+            .chain(FAME_CLIPS)
+        {
             let s = Sound::from_bytes(bytes.to_vec()).unwrap_or_else(|e| panic!("{name}: {e}"));
             assert!(s.duration() > 0.2, "{name}");
         }

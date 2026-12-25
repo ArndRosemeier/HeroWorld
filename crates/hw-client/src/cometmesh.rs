@@ -584,7 +584,8 @@ fn build_parts(
             }
             Part::Roof if shell => {
                 // The top floor's ceiling, under the facade's roof.
-                plain(b, Surf::Plain);
+                // Plaster like the walls: no ceiling is flat paint.
+                skin(b, near, Base::CastStone);
                 put(b, shape, (top - 0.3, top - 0.04), 0.0, ceiling);
             }
             Part::Window if shell => {
@@ -609,14 +610,14 @@ fn build_parts(
                 let split = y1 - 0.08;
                 skin(b, near, base);
                 put(b, shape, (split, y1), 0.0, tint);
-                plain(b, Surf::Plain);
+                skin(b, near, Base::CastStone);
                 put(b, shape, (y0, split), 0.0, ceiling);
             }
             Part::Deck => {
                 let split = y1 - 0.08;
                 skin(b, near, Base::Terrazzo);
                 put(b, shape, (split, y1), 0.0, rgb(226, 218, 202));
-                plain(b, Surf::Plain);
+                skin(b, near, Base::CastStone);
                 put(b, shape, (y0, split), 0.0, ceiling);
             }
             Part::Roof => {

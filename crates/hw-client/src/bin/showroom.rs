@@ -92,6 +92,8 @@ fn prop(name: &str, lod: Lod) -> Mesh {
         "busstop" => pm::bus_stop(lod),
         "cafe" => pm::cafe_table(0, lod),
         "cafe2" => pm::cafe_table(1, lod),
+        "bistro" => pm::cafe_table(4, lod),
+        "bistro2" => pm::cafe_table(6, lod),
         "picket" => pm::fence(0, lod),
         "railing" => pm::fence(1, lod),
         "rail" => pm::fence(2, lod),

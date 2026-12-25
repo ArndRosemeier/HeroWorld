@@ -3,6 +3,15 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.340 (2026-12-25)
+
+- No street lamp, bin or tree stands on the stairs up to a street door any more, and the foot of every flight is free.
+- Cafés are back on the narrow streets: where the pavement is too tight for the round tables under parasols, a cafe puts small bistro tables at the wall, two chairs, a flower and the menu.
+- The grass no longer stops short of a road's end: the bare patch past a dead end is gone.
+- Ceilings in the big halls and lobbies are plaster like the walls, not flat paint.
+- Fame has sounds: admirers clap, a legend's pavement cheers, and a front page of The Daily Comet whooshes in and lands with a slap.
+- Wisps chime like little bells when you gather them (they hissed), and an Aether spring sings over its bubbling water.
+
 ## 0.339 (2026-12-25)
 
 - The launcher gets new versions again. It had been stuck on 0.335 since the 9th, so this update brings you everything below at once.

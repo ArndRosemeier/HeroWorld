@@ -19,6 +19,7 @@ use crate::crowdview::{CrowdView, Greeted, Star};
 use crate::headlines::{self, Deed, Edition, SCRAPBOOK_KEEP};
 use crate::paper::{Paper, Scrapbook};
 use crate::people::{People, FAN_LOOKS};
+use crate::soundscape::{Bank, FAME_CLIPS};
 use actors_generator::CharacterConfig;
 use engine::prelude::*;
 use engine::ui::egui;
@@ -81,6 +82,13 @@ pub struct FameView {
     story_done: Option<u8>,
     /// Somebody cheered or clapped this frame (for the sound), and where.
     pub cheered: Option<(Vec3, Greeting)>,
+    /// The clips of fame, decoded on their own thread when first wanted.
+    bank: Option<Bank>,
+    /// Applause not before this time: a pavement that turns round claps
+    /// as one, not once per head.
+    clap_next: f64,
+    /// A front page is spinning in: its whoosh is still owed.
+    paper_seen: bool,
 }
 
 impl FameView {
@@ -265,6 +273,7 @@ impl FameView {
                 voice: Voice::Folk,
             });
         }
+        self.sounds(world, time);
         // The paper: deeds heard since the last frame.
         for h in std::mem::take(&mut self.heard) {
             let place = h.at.map_or(String::new(), |p| {
@@ -285,6 +294,48 @@ impl FameView {
             self.paper.print(e);
         }
         Ok(())
+    }
+
+    /// Applause where somebody clapped or cheered, and the front page's
+    /// whoosh and slap as it spins in and lands.
+    fn sounds(&mut self, world: &mut World, time: f64) {
+        let bank = self.bank.get_or_insert_with(|| Bank::new(FAME_CLIPS));
+        // Asked for early, so the first clap is heard.
+        for (name, _) in FAME_CLIPS {
+            let _ = bank.get(name, time);
+        }
+        if let Some((at, how)) = self.cheered {
+            if time >= self.clap_next {
+                let (clip, volume) = match how {
+                    Greeting::Cheer => ("fame_cheer", 0.75),
+                    _ => ("fame_clap", 0.6),
+                };
+                if let Some(s) = bank.get(clip, time) {
+                    // No two rounds alike: a little higher or lower.
+                    let pitch = 0.94 + 0.12 * ((time * 7.3).fract() as f32);
+                    world.play_sound(
+                        &s,
+                        PlaySound::at(at)
+                            .volume(volume)
+                            .pitch(pitch)
+                            .range(4.0, 60.0),
+                    );
+                    self.clap_next = time + 2.5;
+                }
+            }
+        }
+        let showing = self.paper.showing();
+        if showing && !self.paper_seen {
+            if let Some(s) = bank.get("whoosh", time) {
+                world.play_sound(&s, PlaySound::ui().volume(0.35).pitch(0.7));
+            }
+        }
+        self.paper_seen = showing;
+        if self.paper.landed {
+            if let Some(s) = bank.get("paper_land", time) {
+                world.play_sound(&s, PlaySound::ui().volume(0.7));
+            }
+        }
     }
 
     /// The one with the autograph book, the book in their hand, and our
