@@ -1,0 +1,4 @@
+flight-1                       123s exit=0 report=True hitchlog=True foreground=LockApp 
+flight-2                        95s exit=0 report=True hitchlog=True foreground=LockApp 
+street                         115s exit=0 report=True hitchlog=True foreground=LockApp 
+fight-heave                     75s exit=0 report=False hitchlog=True foreground=LockApp frames=1542 closeSent=True closedByItself=True

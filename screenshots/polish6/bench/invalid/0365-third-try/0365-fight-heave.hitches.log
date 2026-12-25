@@ -1,0 +1,1114 @@
+HeroWorld 0.365 hitch log, started 17:28:02.618 UTC
+  system: windows x86_64, 12 threads
+  a hitch: a frame over 25 ms and over 1.75x the usual frame (HW_HITCH_MS)
+  world: seed 1, 40000 people
+  settings: quality high, smooth true, vsync true, fov 55
+  start: view fight, title false
+
+   1.19 s  first frame, 8.3 s after the start (the town was planned before the window opened)
+HITCH 18112.9 ms (usual 1419.6) at 17:28:23.351 UTC game time 19.5 s, frame 1
+  game update 17506.8 ms (usual 440.0), Engine after it 606.1 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): frame start 17506.8
+  this frame: town cells drawn on the main thread 148, town cells placed 148, town meshes spawned 2595
+  memory: 2474 MB in use, 3809 MB committed
+  frames before (ms, whole/update): 1420/440
+
+HITCH 22015.5 ms (usual 1419.6) at 17:28:45.366 UTC game time 41.6 s, frame 2
+  game update 21085.8 ms (usual 440.0), Engine after it 929.7 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): frame start 20670.6, sights 143.4, heroes 50.0, fight 43.2, traffic view 30.6, people built 29.4, cavern life 27.6, watchers 17.4, drill rig 15.0, crowd and traffic 11.9
+  this frame: prop tiles loaded 205, prop kinds re-sent 114, prop places re-sent 6606, server ticks 3, characters taken in 17, vehicle models uploaded 38, town blocks switched detail 6
+  where: hero -8.3, 4.5, -73.5, camera -9, 8, -80 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-8.3,4.5,-73.5 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 1 citizens, 700 cars drawn
+  memory: 3264 MB in use, 5209 MB committed, +790 MB and 1680033 page faults in the 22 s since the last report
+  frames before (ms, whole/update): 1420/440 18113/17507
+
+SLOW STRETCH at 17:28:46.972 UTC: 8.3 fps over the last 3.0 s (25 frames, avg 121 ms, worst 1420 ms), slow for 3 s so far
+  per frame: game update 66.0 ms, Engine after it 55.0 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (avg ms per frame): people built 33.5, first frame 17.6, crowd and traffic 4.3, town 3.4, sky and lights 2.7, heroes 1.7, cats 1.0, camera 0.6
+  counts: server busy us 3.2 ms/frame, srv traffic us 1.9 ms/frame, srv physics us 0.2 ms/frame, srv combat us 0.1 ms/frame, srv story+missions us 0.1 ms/frame, town meshes spawned 3.8/frame, server ticks 1.8/frame, characters taken in 1.0/frame, town cells placed 0.4/frame, skyline tiles placed 0.2/frame
+  other threads: town cells (7 being drawn)
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 120 citizens, 700 cars drawn
+  memory: 3832 MB in use, 5997 MB committed
+  holds: entities=0 animated=0 lod_sets=0 textures=0 lamps=0 decals=0 custom_materials=0 crowd_agents=0 bodies=0 sound_voices=0 gpu_meshes=0 gpu_batches=0 gpu_textures=0 gpu_materials=0 gpu_table_slots=0 gpu_skinned=0 gpu_skinned_models=0 gpu_character_maps=0 gpu_custom_materials=0 gpu_geometry_pages=0 gpu_mesh_mib=0 gpu_texture_mib=0 gpu_character_mib=0 gpu_compact_models=0 gpu_character_map_mib=0 gpu_ground_layer_mib=0 gpu_allocated_mib=0 gpu_geometry_mib=0 gpu_pages_live_mib=0 gpu_instance_mib=0 vram_used_mib=0 vram_budget_mib=0 gpu_buffer_mib=0 gpu_all_texture_mib=0 gpu_memory_blocks=0
+
+HITCH 37.4 ms (usual 15.3) at 17:28:48.581 UTC game time 44.8 s, frame 126
+  game update 10.1 ms (usual 7.9), Engine after it 27.3 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): heroes 4.3, town 2.5, crowd and traffic 1.6, camera 0.6
+  this frame: server busy us 571, characters taken in 1
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 168 citizens, 700 cars drawn
+  memory: 3923 MB in use, 6292 MB committed, +659 MB and 762012 page faults in the 3 s since the last report
+  frames before (ms, whole/update): 12/8 14/6 15/6 12/6 8/6 11/8 14/7 12/9 11/6 9/7
+
+HITCH work=37.4ms wall=9.1ms frame=126 fps=67  phases update=10.9 anim=1.1 sync=25.5 render=5.4
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 9.2ms, from the ticks 1.0ms, from sync 24.2ms, the drawing thread in render 5.2ms
+  all the game's threads on CPUs: 139.9ms (3.7 cores busy)
+  frame threads: the main thread waited 1.1ms for parts in progress; the slowest part took 1.2ms, 1.2ms of it on a CPU
+  engine       sync.touched 24.3, render.world 3.5, world.shadows 1.2
+  gpu_sync      25.5ms  mesh_new=6 rebuild=0 inst=109 batches=1860 batch_rewrites=0 batch_partial=200 skinned_new=0 skinned_model=0 skinned_waiting=1 pose=7 entities=7304 animated=9 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       5.4ms  shadow_atlas=false cascades=3 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=566 tested=3736 groups=574 indirect=417 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=231 mega_batches=209 mega_draws=61 mega_prepass_draws=57
+  changes               parts=424 bytes=119544 full=false touched=211 spawned=6 despawned=1 remeshed=0 lists=146 list_bytes=19040 lod_lists=54 lod_list_bytes=28160 poses=7 pose_bytes=25472
+  rebuilds              none
+HITCH 30.7 ms (usual 11.9) at 17:28:49.073 UTC game time 45.3 s, frame 169
+  game update 6.5 ms (usual 7.3), Engine after it 24.2 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.5, crowd and traffic 2.0, camera 0.7
+  this frame: server ticks 1
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 168 citizens, 700 cars drawn
+  memory: 4020 MB in use, 6424 MB committed, +97 MB and 67080 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 10/6 10/7 11/8 9/6 17/9 13/7 12/7 20/8 13/9 9/6
+
+HITCH 28.4 ms (usual 12.1) at 17:28:49.200 UTC game time 45.4 s, frame 178
+  game update 11.7 ms (usual 7.1), Engine after it 16.7 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): crowd and traffic 7.1, town 2.5, camera 0.7
+  other threads: town cells (1 being drawn)
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 167 citizens, 700 cars drawn
+  memory: 4040 MB in use, 6447 MB committed, +21 MB and 7982 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 9/6 31/6 18/7 10/6 10/7 14/6 9/7 14/10 13/6 11/6
+
+HITCH 51.5 ms (usual 13.9) at 17:28:49.645 UTC game time 45.8 s, frame 207
+  game update 6.8 ms (usual 7.7), Engine after it 44.8 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.7, crowd and traffic 1.7, camera 0.7
+  this frame: server ticks 1, skyline tiles placed 1
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 167 citizens, 700 cars drawn
+  memory: 4090 MB in use, 6534 MB committed, +50 MB and 98870 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 13/7 22/8 13/7 20/6 18/15 16/7 13/8 13/6 13/10 13/6
+
+HITCH work=51.5ms wall=8.6ms frame=207 fps=81  phases update=7.1 anim=1.6 sync=38.3 render=8.7
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 4.5ms for the frame before to be drawn
+  main thread on CPU: from update 6.0ms, from the ticks 1.5ms, from sync 30.9ms, the drawing thread in render 5.6ms
+  all the game's threads on CPUs: 255.7ms (5.0 cores busy); the machine, every program, over the last second: 100% busy
+  frame threads: the main thread waited 7.3ms for parts in progress; the slowest part took 6.6ms, 6.5ms of it on a CPU
+  engine       sync.touched 37.4, render.world 3.9, render.particles_fx 3.4, world.shadows 1.4
+  gpu_sync      38.3ms  mesh_new=19 rebuild=0 inst=144 batches=1880 batch_rewrites=0 batch_partial=232 skinned_new=0 skinned_model=0 skinned_waiting=2 pose=8 entities=7349 animated=10 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       8.7ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=0 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=527 tested=3702 groups=540 indirect=367 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=199 mega_batches=223 mega_draws=64 mega_prepass_draws=60
+  changes               parts=513 bytes=160440 full=false touched=254 spawned=19 despawned=0 remeshed=0 lists=146 list_bytes=19120 lod_lists=86 lod_list_bytes=53360 poses=8 pose_bytes=28992
+  rebuilds              none
+HITCH 35.5 ms (usual 14.5) at 17:28:49.792 UTC game time 46.0 s, frame 215
+  game update 6.1 ms (usual 7.4), Engine after it 29.3 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.6, crowd and traffic 1.6, camera 0.6
+  this frame: server busy us 643, skyline tiles placed 1
+  other threads: town cells (1 being drawn)
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 167 citizens, 700 cars drawn
+  memory: 4088 MB in use, 6545 MB committed, -2 MB and 21225 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 13/10 13/6 52/7 11/6 24/9 15/6 15/6 20/6 17/6 10/7
+
+HITCH work=35.4ms wall=11.2ms frame=215 fps=81  phases update=6.3 anim=1.6 sync=27.5 render=9.7
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 5.5ms, from the ticks 1.6ms, from sync 18.6ms, the drawing thread in render 8.9ms
+  all the game's threads on CPUs: 114.5ms (3.2 cores busy); the machine, every program, over the last second: 100% busy
+  frame threads: the main thread waited 1.0ms for parts in progress; the slowest part took 1.3ms, 0.8ms of it on a CPU
+  engine       sync.meshes 21.6, render.world 7.6, sync.release 3.2, world.shadows 2.9, world.collect_draws 2.1, sync.batches 1.9, draws.gpu_scene 1.6, shadows.select 1.6
+  gpu_sync      27.5ms  mesh_new=19 rebuild=0 inst=116 batches=1886 batch_rewrites=2 batch_partial=205 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=10 entities=7364 animated=10 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       9.7ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=534 tested=3733 groups=547 indirect=375 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=195 mega_batches=221 mega_draws=63 mega_prepass_draws=59
+  changes               parts=464 bytes=141952 full=true touched=228 spawned=20 despawned=0 remeshed=1 lists=146 list_bytes=19120 lod_lists=60 lod_list_bytes=33360 poses=10 pose_bytes=35904
+  rebuilds              full sync, draw sources, shadow sources, mesh rows, shadow rows, batch slots, batch layout, static shadows
+SLOW STRETCH OVER at 17:28:49.979 UTC after 6 s (1 windows)
+
+HITCH 38.3 ms (usual 12.9) at 17:28:50.144 UTC game time 46.3 s, frame 241
+  game update 7.5 ms (usual 7.3), Engine after it 30.7 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.8, crowd and traffic 2.7, camera 0.6
+  this frame: server ticks 1, skyline tiles placed 1
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 167 citizens, 700 cars drawn
+  memory: 4164 MB in use, 6620 MB committed, +76 MB and 58974 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 12/6 11/6 10/7 10/6 12/6 17/7 14/9 9/6 10/6 13/7
+
+HITCH work=37.8ms wall=14.0ms frame=241 fps=60  phases update=7.7 anim=1.6 sync=28.5 render=9.5
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 5.5ms, from the ticks 1.9ms, from sync 27.3ms, the drawing thread in render 9.3ms
+  all the game's threads on CPUs: 159.5ms (4.2 cores busy); the machine, every program, over the last second: 100% busy
+  engine       sync.meshes 20.9, render.world 7.6, sync.release 4.6, world.shadows 2.7, world.collect_draws 2.3, sync.batches 2.1, draws.gpu_scene 1.8, shadows.select 1.6
+  gpu_sync      28.5ms  mesh_new=9 rebuild=0 inst=116 batches=1895 batch_rewrites=1 batch_partial=205 skinned_new=0 skinned_model=0 skinned_waiting=2 pose=10 entities=7369 animated=12 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       9.5ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=544 tested=3971 groups=560 indirect=378 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=195 mega_batches=226 mega_draws=61 mega_prepass_draws=57
+  changes               parts=441 bytes=138904 full=true touched=216 spawned=9 despawned=0 remeshed=0 lists=146 list_bytes=19120 lod_lists=60 lod_list_bytes=35280 poses=10 pose_bytes=35904
+  rebuilds              full sync, draw sources, shadow sources, mesh rows, shadow rows, batch slots, batch layout, static shadows
+HITCH 40.8 ms (usual 13.5) at 17:28:50.290 UTC game time 46.5 s, frame 249
+  game update 27.4 ms (usual 7.7), Engine after it 13.3 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): crowd and traffic 20.2, town 2.8, heroes 2.5, camera 0.6
+  this frame: server ticks 1, characters taken in 1, skyline tiles placed 1
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 167 citizens, 700 cars drawn
+  memory: 4177 MB in use, 6633 MB committed, +13 MB and 16110 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 10/6 13/7 38/8 18/12 15/7 17/11 16/6 12/9 17/10 11/7
+
+HITCH work=39.4ms wall=16.1ms frame=249 fps=60  phases update=27.6 anim=3.5 sync=8.4 render=10.7
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 7.9ms, from the ticks 3.4ms, from sync 5.1ms, the drawing thread in render 10.4ms
+  all the game's threads on CPUs: 145.6ms (3.7 cores busy); the machine, every program, over the last second: 100% busy
+  engine       render.world 8.5, sync.meshes 3.3, sync.water 3.1, world.shadows 3.1, world.collect_draws 2.5, tick.stream 2.4, stream.blocks 2.2, draws.gpu_scene 1.8, shadows.select 1.7, sync.batches 1.7, world.main_pass 1.2
+  gpu_sync       8.4ms  mesh_new=1 rebuild=0 inst=115 batches=1900 batch_rewrites=2 batch_partial=205 skinned_new=0 skinned_model=0 skinned_waiting=2 pose=11 entities=7373 animated=13 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      10.7ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=545 tested=3965 groups=561 indirect=380 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=196 mega_batches=226 mega_draws=62 mega_prepass_draws=58
+  changes               parts=434 bytes=140536 full=true touched=215 spawned=2 despawned=1 remeshed=1 lists=146 list_bytes=19120 lod_lists=60 lod_list_bytes=35120 poses=11 pose_bytes=39424
+  rebuilds              full sync, draw sources, shadow sources, mesh rows, shadow rows, batch slots, batch layout, static shadows
+HITCH 33.7 ms (usual 13.5) at 17:28:50.324 UTC game time 46.5 s, frame 250
+  game update 12.6 ms (usual 7.7), Engine after it 21.1 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): heroes 5.7, town 2.9, crowd and traffic 1.6, camera 0.7
+  this frame: server busy us 722, skyline tiles placed 1
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 167 citizens, 700 cars drawn
+  memory: 4184 MB in use, 6640 MB committed, +7 MB and 7434 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 13/7 38/8 18/12 15/7 17/11 16/6 12/9 17/10 11/7 41/27
+
+HITCH 27.7 ms (usual 14.1) at 17:28:50.556 UTC game time 46.7 s, frame 265
+  game update 7.0 ms (usual 8.3), Engine after it 20.7 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.6, crowd and traffic 2.3, camera 0.7
+  this frame: server busy us 607, skyline tiles placed 1
+  other threads: town cells (1 being drawn)
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 167 citizens, 700 cars drawn
+  memory: 4194 MB in use, 6681 MB committed, +10 MB and 25964 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 10/6 16/11 15/6 20/8 16/8 15/9 18/8 9/6 13/9 15/8
+
+HITCH 38.4 ms (usual 12.9) at 17:28:51.072 UTC game time 47.3 s, frame 303
+  game update 6.9 ms (usual 7.7), Engine after it 31.5 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.7, crowd and traffic 2.2, camera 0.7
+  this frame: server busy us 605, skyline tiles placed 1
+  other threads: town cells (1 being drawn)
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 168 citizens, 700 cars drawn
+  memory: 4235 MB in use, 6758 MB committed, +41 MB and 67276 page faults in the 1 s since the last report
+  frames before (ms, whole/update): 9/7 9/6 12/6 10/6 12/6 14/7 11/8 14/6 16/7 17/14
+  just before:
+    0.47 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=38.3ms wall=17.6ms frame=303 fps=70  phases update=7.0 anim=3.0 sync=26.3 render=6.3
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 2.0ms for the frame before to be drawn
+  main thread on CPU: from update 6.7ms, from the ticks 1.6ms, from sync 25.0ms, the drawing thread in render 6.0ms
+  all the game's threads on CPUs: 124.8ms (3.3 cores busy); the machine, every program, over the last second: 100% busy
+  engine       sync.touched 22.7, render.world 4.1, sync.skinned 3.2, skinned.map_uploads 3.1, maps.mips 1.7, tick.animations 1.7, world.shadows 1.4, maps.submits 1.2, maps.pack 1.1
+  gpu_sync      26.3ms  mesh_new=10 rebuild=0 inst=114 batches=1908 batch_rewrites=0 batch_partial=207 skinned_new=0 skinned_model=0 skinned_waiting=3 pose=13 entities=7403 animated=16 materials_new=0 skinned_maps=5 skinned_map_kb=426
+  gpu_draw       6.3ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=478 tested=4500 groups=494 indirect=309 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=205 mega_batches=232 mega_draws=64 mega_prepass_draws=60
+  changes               parts=444 bytes=154208 full=false touched=214 spawned=10 despawned=0 remeshed=0 lists=146 list_bytes=19200 lod_lists=61 lod_list_bytes=40160 poses=13 pose_bytes=46464
+  rebuilds              none
+HITCH 78.6 ms (usual 10.9) at 17:28:51.983 UTC game time 48.2 s, frame 377
+  game update 9.8 ms (usual 6.7), Engine after it 68.7 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): crowd and traffic 5.6, town 2.5, camera 0.7
+  this frame: server ticks 1
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 168 citizens, 700 cars drawn
+  memory: 4237 MB in use, 6787 MB committed, +2 MB and 107676 page faults in the 1 s since the last report
+  frames before (ms, whole/update): 10/7 9/6 9/6 11/6 12/6 9/6 13/6 9/6 13/6 10/6
+  just before:
+    1.38 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=70.5ms wall=6.6ms frame=377 fps=86  phases update=9.9 anim=2.4 sync=58.2 render=8.0
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 5.2ms, from the ticks 2.0ms, from sync 56.6ms, the drawing thread in render 8.0ms
+  all the game's threads on CPUs: 187.3ms (2.7 cores busy); the machine, every program, over the last second: 100% busy
+  engine       sync.touched 57.3, render.world 6.1, world.gi 1.8, world.shadows 1.6, world.main_pass 1.0
+  gpu_sync      58.2ms  mesh_new=11 rebuild=0 inst=182 batches=1912 batch_rewrites=0 batch_partial=279 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=16 entities=7419 animated=16 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       8.0ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=2 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=606 tested=5226 groups=626 indirect=426 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=216 mega_batches=248 mega_draws=69 mega_prepass_draws=65
+  changes               parts=593 bytes=253136 full=false touched=287 spawned=11 despawned=0 remeshed=0 lists=146 list_bytes=18880 lod_lists=133 lod_list_bytes=113120 poses=16 pose_bytes=56768
+  rebuilds              batch layout
+HITCH 46.7 ms (usual 10.6) at 17:28:52.258 UTC game time 48.4 s, frame 399
+  game update 5.9 ms (usual 6.8), Engine after it 40.8 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.7, crowd and traffic 1.5, camera 0.6
+  this frame: server ticks 1
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 168 citizens, 700 cars drawn
+  memory: 4238 MB in use, 6804 MB committed, +1 MB and 25031 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 9/6 13/10 9/6 10/7 17/6 10/7 9/6 8/6 8/6 8/6
+  just before:
+    1.66 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=46.7ms wall=8.6ms frame=399 fps=86  phases update=6.1 anim=1.5 sync=39.1 render=8.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 5.3ms, from the ticks 1.4ms, from sync 30.5ms, the drawing thread in render 8.0ms
+  all the game's threads on CPUs: 121.6ms (2.6 cores busy); the machine, every program, over the last second: 100% busy
+  engine       sync.touched 38.3, render.world 6.6, world.gi 2.2, world.shadows 1.4, render.particles_fx 1.2, world.main_pass 1.1
+  gpu_sync      39.1ms  mesh_new=10 rebuild=0 inst=120 batches=1912 batch_rewrites=0 batch_partial=212 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=16 entities=7429 animated=16 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       8.9ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=508 tested=5052 groups=528 indirect=328 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=225 mega_batches=249 mega_draws=70 mega_prepass_draws=66
+  changes               parts=458 bytes=169488 full=false touched=220 spawned=10 despawned=0 remeshed=0 lists=146 list_bytes=18880 lod_lists=66 lod_list_bytes=44160 poses=16 pose_bytes=56768
+  rebuilds              none
+HITCH 25.8 ms (usual 11.0) at 17:28:52.313 UTC game time 48.5 s, frame 402
+  game update 21.0 ms (usual 6.7), Engine after it 4.7 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): input and menus 15.4, town 2.6, crowd and traffic 1.7
+  this frame: server ticks 1, server busy us 579
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 168 citizens, 700 cars drawn
+  memory: 4240 MB in use, 6823 MB committed, +1 MB and 4534 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 10/7 17/6 10/7 9/6 8/6 8/6 8/6 47/6 17/6 12/7
+  just before:
+    1.71 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH 31.8 ms (usual 11.0) at 17:28:52.345 UTC game time 48.5 s, frame 403
+  game update 6.1 ms (usual 7.4), Engine after it 25.7 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.5, crowd and traffic 1.5
+  this frame: server busy us 3505, combat rest 2769, srv combat us 2847, prop kinds re-sent 1, prop places re-sent 11
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 168 citizens, 700 cars drawn
+  memory: 4244 MB in use, 6828 MB committed, +4 MB and 7545 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 17/6 10/7 9/6 8/6 8/6 8/6 47/6 17/6 12/7 26/21
+  just before:
+    1.74 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH 84.6 ms (usual 11.0) at 17:28:52.429 UTC game time 48.6 s, frame 404
+  game update 36.9 ms (usual 7.4), Engine after it 47.7 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): heroes 25.6, town 3.4, props 2.2, crowd and traffic 2.2, camera 1.6
+  this frame: server ticks 1, prop kinds re-sent 75, prop places re-sent 5304, town blocks switched detail 15, prop tiles loaded 64
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 168 citizens, 700 cars drawn
+  memory: 4097 MB in use, 6696 MB committed, -146 MB and 9974 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 10/7 9/6 8/6 8/6 8/6 47/6 17/6 12/7 26/21 32/6
+  just before:
+    1.83 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=87.1ms wall=30.9ms frame=404 fps=86  phases update=39.9 anim=31.6 sync=15.6 render=18.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 32.0ms, from the ticks 28.0ms, from sync 10.8ms, the drawing thread in render 14.4ms
+  all the game's threads on CPUs: 486.4ms (5.6 cores busy); the machine, every program, over the last second: 100% busy
+  frame threads: the main thread waited 4.1ms for parts in progress; the slowest part took 4.2ms, 1.9ms of it on a CPU
+  engine       tick.stream 24.1, stream.unload 23.1, render.world 14.3, sync.touched 12.4, tick.animations 4.7, world.collect_draws 4.6, world.shadows 4.5, ground.build 3.2, draws.gpu_scene 3.1, shadows.select 2.9, world.gi 1.9, render.particles_fx 1.5, draws.mega 1.5, tick.physics 1.4, world.voxel 1.2, world.main_pass 1.1, tick.lods 1.1, sync.water 1.0
+  gpu_sync      15.6ms  mesh_new=21 rebuild=0 inst=508 batches=1912 batch_rewrites=211 batch_partial=428 skinned_new=2 skinned_model=0 skinned_waiting=5 pose=3 entities=7358 animated=20 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      18.2ms  shadow_atlas=false cascades=4 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=4 horizon=0 submit=gpu_indirect inside=0 boundary=630 tested=11067 groups=698 indirect=507 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=197 mega_batches=171 mega_draws=49 mega_prepass_draws=48
+  changes               parts=1255 bytes=289040 full=false touched=803 spawned=15 despawned=90 remeshed=211 lists=146 list_bytes=14960 lod_lists=288 lod_list_bytes=86000 poses=3 pose_bytes=11392
+  rebuilds              mesh rows, shadow rows, batch layout
+HITCH 46.9 ms (usual 11.0) at 17:28:52.476 UTC game time 48.7 s, frame 405
+  game update 23.6 ms (usual 7.4), Engine after it 23.3 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): sky and lights 5.2, crowd and traffic 4.7, deep 3.7, town 3.0, camera 1.9, underground 0.9, doors 0.6, menus 0.6, frame start 0.5
+  this frame: server ticks 1, server busy us 1807, srv traffic us 1322, town cells placed 1, town meshes spawned 4, skyline tiles placed 1
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 168 citizens, 700 cars drawn
+  memory: 4197 MB in use, 6859 MB committed, +100 MB and 33381 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 9/6 8/6 8/6 8/6 47/6 17/6 12/7 26/21 32/6 85/37
+  just before:
+    1.87 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=46.7ms wall=40.0ms frame=405 fps=65  phases update=23.9 anim=5.4 sync=17.5 render=14.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 14.7ms, from the ticks 4.9ms, from sync 13.9ms, the drawing thread in render 11.5ms
+  all the game's threads on CPUs: 334.1ms (7.2 cores busy); the machine, every program, over the last second: 100% busy
+  frame threads: the main thread waited 8.1ms for parts in progress; the slowest part took 10.4ms, 9.1ms of it on a CPU
+  engine       render.world 12.3, sync.meshes 10.6, world.shadows 3.9, world.collect_draws 3.7, draws.gpu_scene 3.2, shadows.select 2.8, sync.water 2.7, sync.batches 2.2, tick.physics 2.1, tick.animations 1.7, world.probes_fx 1.4, tick.lods 1.1, sync.release 1.1
+  gpu_sync      17.5ms  mesh_new=116 rebuild=0 inst=123 batches=1918 batch_rewrites=40 batch_partial=263 skinned_new=0 skinned_model=0 skinned_waiting=5 pose=3 entities=7241 animated=20 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      14.9ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=357 tested=5613 groups=391 indirect=243 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=163 mega_batches=161 mega_draws=48 mega_prepass_draws=47
+  changes               parts=784 bytes=195632 full=true touched=396 spawned=114 despawned=231 remeshed=39 lists=146 list_bytes=16960 lod_lists=125 lod_list_bytes=57120 poses=3 pose_bytes=11392
+  rebuilds              full sync, draw sources, shadow sources, mesh rows, shadow rows, batch slots, batch layout, static shadows
+HITCH 61.2 ms (usual 11.0) at 17:28:52.537 UTC game time 48.7 s, frame 406
+  game update 29.8 ms (usual 8.2), Engine after it 31.4 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): crowd and traffic 10.9, tesla tower 8.6, traffic view 2.7, town 2.5, robot works 1.6, camera 1.6
+  this frame: server ticks 3, server busy us 962, vehicle models uploaded 3, skyline tiles placed 1
+  where: hero -11.8, 3.1, -54.8, camera -13, 6, -62 looking 7 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-11.8,3.1,-54.8 HW_YAW=7
+  streamed: people and traffic square round -8, -73; 168 citizens, 700 cars drawn
+  memory: 4234 MB in use, 6897 MB committed, +37 MB and 17047 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 8/6 8/6 8/6 47/6 17/6 12/7 26/21 32/6 85/37 47/24
+  just before:
+    1.94 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=61.1ms wall=82.4ms frame=406 fps=65  phases update=30.0 anim=5.5 sync=25.6 render=12.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 19.6ms, from the ticks 3.7ms, from sync 16.5ms, the drawing thread in render 11.7ms
+  all the game's threads on CPUs: 404.4ms (6.6 cores busy); the machine, every program, over the last second: 100% busy
+  engine       sync.meshes 13.9, render.world 10.6, world.voxel 7.3, tick.physics 3.7, world.shadows 3.1, world.collect_draws 2.8, draws.gpu_scene 2.3, sync.batches 2.3, world.probes_fx 2.1, shadows.select 1.8, sync.release 1.0, world.main_pass 1.0, tick.animations 1.0
+  gpu_sync      25.6ms  mesh_new=58 rebuild=0 inst=192 batches=1972 batch_rewrites=80 batch_partial=192 skinned_new=0 skinned_model=0 skinned_waiting=7 pose=15 entities=7289 animated=22 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      12.9ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=592 tested=8270 groups=642 indirect=446 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=166 mega_batches=196 mega_draws=51 mega_prepass_draws=50
+  changes               parts=704 bytes=195776 full=true touched=364 spawned=82 despawned=34 remeshed=27 lists=192 list_bytes=20560 lod_lists=51 lod_list_bytes=25760 poses=15 pose_bytes=53120
+  rebuilds              full sync, draw sources, shadow sources, mesh rows, shadow rows, batch slots, batch layout, static shadows
+HITCH 42.6 ms (usual 11.0) at 17:28:52.580 UTC game time 48.8 s, frame 407
+  game update 16.2 ms (usual 8.2), Engine after it 26.4 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 8.8, cats 2.5, crowd and traffic 1.6, camera 1.5
+  this frame: server ticks 2, server busy us 3365, srv traffic us 2023, skyline tiles placed 1
+  other threads: town cells (8 being drawn)
+  where: hero 593.1, 10.8, -107.5, camera 590, 14, -101 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=593.1,10.8,-107.5 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 11 citizens, 700 cars drawn
+  memory: 4249 MB in use, 6913 MB committed, +15 MB and 14154 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 8/6 8/6 47/6 17/6 12/7 26/21 32/6 85/37 47/24 61/30
+  just before:
+    1.98 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=42.5ms wall=44.2ms frame=407 fps=65  phases update=16.3 anim=3.6 sync=22.6 render=10.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 10.2ms, from the ticks 3.3ms, from sync 13.4ms, the drawing thread in render 9.8ms
+  all the game's threads on CPUs: 290.2ms (6.8 cores busy); the machine, every program, over the last second: 100% busy
+  frame threads: the main thread waited 3.3ms for parts in progress; the slowest part took 2.8ms, 1.8ms of it on a CPU
+  engine       sync.meshes 11.5, render.world 8.6, world.voxel 6.3, world.shadows 2.6, sync.batches 2.6, world.collect_draws 2.6, draws.gpu_scene 1.9, tick.physics 1.7, shadows.select 1.6, sync.water 1.2, tick.animations 1.2
+  gpu_sync      22.6ms  mesh_new=19 rebuild=0 inst=217 batches=1973 batch_rewrites=39 batch_partial=236 skinned_new=0 skinned_model=0 skinned_waiting=8 pose=3 entities=7271 animated=23 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      10.9ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=472 tested=6354 groups=510 indirect=325 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=169 mega_batches=200 mega_draws=54 mega_prepass_draws=53
+  changes               parts=614 bytes=136912 full=true touched=354 spawned=16 despawned=34 remeshed=37 lists=192 list_bytes=20640 lod_lists=49 lod_list_bytes=24960 poses=3 pose_bytes=11392
+  rebuilds              full sync, draw sources, shadow sources, mesh rows, shadow rows, batch slots, batch layout, static shadows
+HITCH 38.9 ms (usual 11.0) at 17:28:52.619 UTC game time 48.8 s, frame 408
+  game update 18.5 ms (usual 8.6), Engine after it 20.4 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): hero input 8.6, crowd and traffic 3.2, town 2.6, camera 1.5, doors 0.5
+  this frame: server ticks 2, server busy us 3022, srv traffic us 2160, town cells placed 1, town meshes spawned 22, skyline tiles placed 1
+  other threads: town cells (8 being drawn)
+  where: hero 593.1, 10.8, -107.5, camera 590, 14, -101 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=593.1,10.8,-107.5 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 11 citizens, 700 cars drawn
+  memory: 4260 MB in use, 6925 MB committed, +11 MB and 5856 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 8/6 47/6 17/6 12/7 26/21 32/6 85/37 47/24 61/30 43/16
+  just before:
+    2.02 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=38.7ms wall=59.4ms frame=408 fps=65  phases update=18.6 anim=3.7 sync=16.4 render=10.7
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 11.5ms, from the ticks 3.4ms, from sync 11.7ms, the drawing thread in render 9.4ms
+  all the game's threads on CPUs: 159.6ms (4.1 cores busy); the machine, every program, over the last second: 100% busy
+  frame threads: the main thread waited 5.9ms for parts in progress; the slowest part took 3.0ms, 2.8ms of it on a CPU
+  engine       sync.meshes 10.2, render.world 8.5, sync.release 3.1, world.collect_draws 2.8, world.shadows 2.5, tick.physics 2.3, draws.gpu_scene 2.0, sync.batches 1.9, shadows.select 1.6
+  gpu_sync      16.4ms  mesh_new=15 rebuild=0 inst=247 batches=1974 batch_rewrites=5 batch_partial=239 skinned_new=0 skinned_model=0 skinned_waiting=8 pose=3 entities=7263 animated=23 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      10.7ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=432 tested=5924 groups=468 indirect=282 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=168 mega_batches=203 mega_draws=54 mega_prepass_draws=53
+  changes               parts=636 bytes=142200 full=true touched=377 spawned=16 despawned=24 remeshed=4 lists=192 list_bytes=20960 lod_lists=48 lod_list_bytes=24960 poses=3 pose_bytes=11392
+  rebuilds              full sync, draw sources, shadow sources, mesh rows, shadow rows, batch slots, batch layout, static shadows
+HITCH 78.9 ms (usual 11.0) at 17:28:52.698 UTC game time 48.9 s, frame 409
+  game update 50.7 ms (usual 9.1), Engine after it 28.1 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): people built 37.6, hero input 4.3, crowd and traffic 2.7, town 2.5, camera 1.7
+  this frame: server ticks 3, server busy us 1394, town cells placed 1, town meshes spawned 4, skyline tiles placed 1
+  other threads: town cells (8 being drawn)
+  where: hero 593.1, 10.8, -107.5, camera 590, 14, -101 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=593.1,10.8,-107.5 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 11 citizens, 700 cars drawn
+  memory: 4269 MB in use, 6956 MB committed, +9 MB and 11822 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 47/6 17/6 12/7 26/21 32/6 85/37 47/24 61/30 43/16 39/18
+  just before:
+    2.10 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=78.7ms wall=40.5ms frame=409 fps=65  phases update=50.8 anim=4.1 sync=23.8 render=14.7
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 48.2ms, from the ticks 3.2ms, from sync 21.2ms, the drawing thread in render 10.8ms
+  all the game's threads on CPUs: 303.9ms (3.9 cores busy); the machine, every program, over the last second: 100% busy
+  frame threads: the main thread waited 6.1ms for parts in progress; the slowest part took 2.9ms, 1.8ms of it on a CPU
+  engine       sync.meshes 18.0, render.world 12.6, world.main_pass 3.7, world.shadows 3.1, sync.release 2.7, world.collect_draws 2.5, shadows.select 2.0, sync.batches 2.0, draws.gpu_scene 1.9, tick.animations 1.8, tick.physics 1.7, world.probes_fx 1.6, ground.build 1.1
+  gpu_sync      23.8ms  mesh_new=22 rebuild=0 inst=228 batches=1975 batch_rewrites=2 batch_partial=239 skinned_new=0 skinned_model=0 skinned_waiting=8 pose=3 entities=7281 animated=23 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      14.7ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=475 tested=6361 groups=513 indirect=325 occlusion_tested=0 occlusion_hidden=0 inst_ktris=0 inst_hidden_ktris=0 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=172 mega_batches=203 mega_draws=54 mega_prepass_draws=53
+  changes               parts=631 bytes=141120 full=true touched=365 spawned=23 despawned=5 remeshed=1 lists=192 list_bytes=20880 lod_lists=48 lod_list_bytes=25040 poses=3 pose_bytes=11392
+  rebuilds              full sync, draw sources, shadow sources, mesh rows, shadow rows, batch slots, batch layout, static shadows
+HITCH 32.7 ms (usual 11.0) at 17:28:52.730 UTC game time 48.9 s, frame 410
+  game update 11.3 ms (usual 9.1), Engine after it 21.4 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): crowd and traffic 3.5, town 2.9, heroes 1.7, camera 1.6
+  this frame: server ticks 2, server busy us 7533, srv traffic us 6341, skyline tiles placed 1
+  other threads: town cells (8 being drawn)
+  where: hero 593.1, 10.8, -107.5, camera 590, 14, -101 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=593.1,10.8,-107.5 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 11 citizens, 700 cars drawn
+  memory: 4296 MB in use, 6977 MB committed, +27 MB and 14428 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 17/6 12/7 26/21 32/6 85/37 47/24 61/30 43/16 39/18 79/51
+  just before:
+    2.13 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH 30.4 ms (usual 11.4) at 17:28:52.780 UTC game time 49.0 s, frame 412
+  game update 8.5 ms (usual 9.1), Engine after it 21.9 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): crowd and traffic 2.8, town 2.6, camera 1.6
+  this frame: server ticks 1, server busy us 2696, srv traffic us 1763, town cells placed 1, town meshes spawned 24
+  other threads: town cells (8 being drawn)
+  where: hero 593.1, 10.8, -107.5, camera 590, 14, -101 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=593.1,10.8,-107.5 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 11 citizens, 700 cars drawn
+  memory: 4290 MB in use, 6972 MB committed, -6 MB and 9718 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 26/21 32/6 85/37 47/24 61/30 43/16 39/18 79/51 33/11 19/7
+  just before:
+    2.18 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH 26.3 ms (usual 14.6) at 17:28:53.149 UTC game time 49.3 s, frame 434
+  game update 22.0 ms (usual 8.7), Engine after it 4.3 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): heroes 15.2, town 2.5, camera 1.6, crowd and traffic 1.6
+  this frame: server ticks 1
+  other threads: town cells (8 being drawn)
+  where: hero 593.1, 10.8, -107.5, camera 590, 14, -101 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=593.1,10.8,-107.5 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 11 citizens, 700 cars drawn
+  memory: 4320 MB in use, 7007 MB committed, +30 MB and 54307 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 16/8 17/11 14/7 15/7 16/7 17/10 19/14 19/7 16/8 13/10
+  just before:
+    2.55 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH 84.0 ms (usual 13.6) at 17:28:53.603 UTC game time 49.8 s, frame 462
+  game update 55.7 ms (usual 8.9), Engine after it 28.3 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): sky and lights 45.1, heroes 3.2, town 2.6, crowd and traffic 2.1, camera 1.6
+  this frame: server busy us 2298, srv traffic us 1724, characters taken in 1
+  other threads: town cells (8 being drawn)
+  where: hero 593.1, 10.8, -107.5, camera 590, 14, -101 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=593.1,10.8,-107.5 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 11 citizens, 700 cars drawn
+  memory: 4416 MB in use, 7110 MB committed, +95 MB and 59804 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 11/7 13/10 10/7 11/7 11/8 13/8 12/9 12/8 11/7 15/11
+  just before:
+    3.00 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=84.0ms wall=10.0ms frame=462 fps=62  phases update=55.8 anim=3.0 sync=25.2 render=10.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 33.1ms, from the ticks 2.9ms, from sync 22.7ms, the drawing thread in render 9.7ms
+  all the game's threads on CPUs: 493.5ms (5.9 cores busy); the machine, every program, over the last second: 100% busy
+  frame threads: the main thread waited 1.8ms for parts in progress; the slowest part took 1.2ms, 1.2ms of it on a CPU
+  engine       sync.touched 21.1, render.world 7.9, sync.materials 3.4, materials.maps 3.1, world.shadows 2.7, world.collect_draws 2.0, tick.lods 1.6, draws.gpu_scene 1.6, shadows.select 1.5, tick.animations 1.3, maps.mips 1.3, world.main_pass 1.1
+  gpu_sync      25.2ms  mesh_new=17 rebuild=0 inst=226 batches=2244 batch_rewrites=273 batch_partial=243 skinned_new=0 skinned_model=0 skinned_waiting=1 pose=9 entities=7628 animated=25 materials_new=1 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      10.2ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=3 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=832 tested=6593 groups=862 indirect=449 occlusion_tested=557 occlusion_hidden=509 inst_ktris=193 inst_hidden_ktris=165 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=185 mega_batches=202 mega_draws=56 mega_prepass_draws=55
+  changes               parts=902 bytes=210200 full=false touched=366 spawned=271 despawned=1 remeshed=155 lists=192 list_bytes=20880 lod_lists=64 lod_list_bytes=19600 poses=9 pose_bytes=32128
+  rebuilds              mesh rows, shadow rows, batch layout, static shadows
+HITCH 54.7 ms (usual 13.2) at 17:28:54.946 UTC game time 51.1 s, frame 560
+  game update 49.7 ms (usual 8.0), Engine after it 5.0 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): crowd and traffic 44.1, town 2.5, camera 1.6
+  this frame: server ticks 1, prop kinds re-sent 1, prop places re-sent 46
+  other threads: town cells (8 being drawn)
+  where: hero 593.1, 10.8, -107.5, camera 590, 14, -101 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=593.1,10.8,-107.5 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 11 citizens, 700 cars drawn
+  memory: 4647 MB in use, 7366 MB committed, +231 MB and 119367 page faults in the 1 s since the last report
+  frames before (ms, whole/update): 10/7 9/7 12/8 16/7 10/7 18/12 15/7 12/8 11/7 18/7
+  just before:
+    4.34 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=54.7ms wall=14.3ms frame=560 fps=77  phases update=49.8 anim=1.4 sync=3.4 render=6.7
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 6.2ms, from the ticks 1.4ms, from sync 1.3ms, the drawing thread in render 6.0ms
+  all the game's threads on CPUs: 309.7ms (5.7 cores busy); the machine, every program, over the last second: 100% busy
+  frame threads: the main thread waited 4.6ms for parts in progress; the slowest part took 3.0ms, 2.9ms of it on a CPU
+  engine       critters.flutters 42.5, render.world 4.6, world.main_pass 1.5, world.voxel 1.5, sync.touched 1.2, world.prepass_ao 1.1, tick.animations 1.1, world.shadows 1.0
+  gpu_sync       3.4ms  mesh_new=0 rebuild=0 inst=225 batches=2244 batch_rewrites=0 batch_partial=237 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=9 entities=7629 animated=24 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       6.7ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=730 tested=7368 groups=767 indirect=311 occlusion_tested=559 occlusion_hidden=511 inst_ktris=279 inst_hidden_ktris=245 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=190 mega_batches=218 mega_draws=59 mega_prepass_draws=58
+  changes               parts=594 bytes=145936 full=false touched=348 spawned=0 despawned=0 remeshed=0 lists=192 list_bytes=20960 lod_lists=45 lod_list_bytes=17680 poses=9 pose_bytes=32128
+  rebuilds              none
+HITCH 30.1 ms (usual 15.3) at 17:28:55.481 UTC game time 51.7 s, frame 594
+  game update 7.7 ms (usual 8.4), Engine after it 22.4 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.7, crowd and traffic 2.1, camera 1.7
+  this frame: server busy us 1930, srv traffic us 1225, prop kinds re-sent 1, prop places re-sent 46
+  other threads: town cells (8 being drawn)
+  where: hero 593.1, 10.8, -107.5, camera 590, 14, -101 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=593.1,10.8,-107.5 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 11 citizens, 700 cars drawn
+  memory: 4696 MB in use, 7433 MB committed, +49 MB and 42317 page faults in the 1 s since the last report
+  frames before (ms, whole/update): 11/7 14/7 12/7 15/7 22/10 13/8 19/7 12/7 22/13 16/10
+  just before:
+    4.88 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH 50.9 ms (usual 15.3) at 17:28:55.532 UTC game time 51.7 s, frame 595
+  game update 38.2 ms (usual 8.3), Engine after it 12.7 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): people built 29.0, town 2.8, crowd and traffic 2.5, camera 1.6, doors 0.5
+  this frame: server ticks 1, prop kinds re-sent 1, prop places re-sent 46, town cells placed 1, town meshes spawned 203
+  other threads: town cells (8 being drawn)
+  where: hero 593.1, 10.8, -107.5, camera 590, 14, -101 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=593.1,10.8,-107.5 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 11 citizens, 700 cars drawn
+  memory: 4725 MB in use, 7452 MB committed, +28 MB and 9662 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 14/7 12/7 15/7 22/10 13/8 19/7 12/7 22/13 16/10 30/8
+  just before:
+    4.93 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=50.7ms wall=16.0ms frame=595 fps=61  phases update=38.3 anim=2.7 sync=9.7 render=8.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 36.1ms, from the ticks 2.1ms, from sync 8.3ms, the drawing thread in render 7.6ms
+  all the game's threads on CPUs: 210.7ms (4.2 cores busy); the machine, every program, over the last second: 100% busy
+  engine       sync.touched 8.7, render.world 6.0, tick.animations 2.2, world.shadows 1.8, world.prepass_ao 1.1, world.main_pass 1.1, world.collect_draws 1.0
+  gpu_sync       9.7ms  mesh_new=10 rebuild=0 inst=435 batches=2244 batch_rewrites=0 batch_partial=249 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=12 entities=7801 animated=23 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       8.2ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=836 tested=8832 groups=877 indirect=387 occlusion_tested=559 occlusion_hidden=511 inst_ktris=292 inst_hidden_ktris=258 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=215 mega_batches=231 mega_draws=63 mega_prepass_draws=62
+  changes               parts=842 bytes=227064 full=false touched=571 spawned=10 despawned=39 remeshed=0 lists=192 list_bytes=20880 lod_lists=57 lod_list_bytes=38000 poses=12 pose_bytes=42688
+  rebuilds              batch layout
+HITCH 31.6 ms (usual 17.4) at 17:28:55.766 UTC game time 52.0 s, frame 606
+  game update 13.4 ms (usual 8.8), Engine after it 18.2 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): camera 6.7, town 2.8, crowd and traffic 1.9
+  this frame: server ticks 1, server busy us 985, prop kinds re-sent 1, prop places re-sent 46, town cells placed 1, town meshes spawned 109
+  other threads: town cells (8 being drawn)
+  where: hero 593.1, 10.8, -107.5, camera 590, 14, -101 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=593.1,10.8,-107.5 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 131 citizens, 700 cars drawn
+  memory: 4772 MB in use, 7529 MB committed, +47 MB and 46362 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 13/8 19/8 24/13 16/7 22/13 23/14 15/8 23/9 20/7 27/9
+  just before:
+    5.16 s ago: server tick 160: 'srv traffic us' took 15.8 ms (budget 12 ms) with 5 villains (5 full, 0 reduced, 0 dormant), 0 path searches
+
+-- 17:29:03.837 UTC: 60 s, 975 frames, 16 fps on average, worst 22016 ms, 66 hitches (36 not written out), 4930 MB in use
+   holds: entities=8459 animated=15 lod_sets=1514 textures=129 lamps=102 decals=8 custom_materials=15 crowd_agents=238 bodies=0 sound_voices=10 gpu_meshes=5887 gpu_batches=2239 gpu_textures=36 gpu_materials=128 gpu_table_slots=129 gpu_skinned=13 gpu_skinned_models=12 gpu_character_maps=257 gpu_custom_materials=15 gpu_geometry_pages=134 gpu_mesh_mib=1105 gpu_texture_mib=0 gpu_character_mib=224 gpu_compact_models=5 gpu_character_map_mib=107 gpu_ground_layer_mib=0 gpu_allocated_mib=0 gpu_geometry_mib=1049 gpu_pages_live_mib=0 gpu_instance_mib=55 vram_used_mib=2449 vram_budget_mib=11175 gpu_buffer_mib=1489 gpu_all_texture_mib=674 gpu_memory_blocks=169
+
+HITCH 45.6 ms (usual 17.9) at 17:29:03.920 UTC game time 60.1 s, frame 977
+  game update 11.1 ms (usual 6.6), Engine after it 34.5 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 7.6, crowd and traffic 2.1
+  this frame: server ticks 1
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 167 citizens, 700 cars drawn
+  memory: 4930 MB in use, 8054 MB committed, +158 MB and 966510 page faults in the 8 s since the last report
+  frames before (ms, whole/update): 23/7 13/7 20/5 24/7 16/6 15/6 18/7 19/7 15/6 22/8
+  just before:
+    5.82 s ago: server tick 385: 'srv traffic us' took 51.4 ms (budget 12 ms) with 12 villains (12 full, 0 reduced, 0 dormant), 0 path searches
+    4.07 s ago: server tick 439: 'srv traffic us' took 18.6 ms (budget 12 ms) with 10 villains (10 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=43.2ms wall=15.5ms frame=977 fps=52  phases update=11.5 anim=1.8 sync=29.9 render=9.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 6.3ms, from the ticks 1.4ms, from sync 27.1ms, the drawing thread in render 9.3ms
+  all the game's threads on CPUs: 362.8ms (8.4 cores busy); the machine, every program, over the last second: 97% busy
+  frame threads: the main thread waited 1.1ms for parts in progress; the slowest part took 1.2ms, 1.2ms of it on a CPU
+  engine       sync.touched 27.5, render.world 7.3, world.main_pass 2.4, world.prepass_ao 1.9, world.shadows 1.8, world.voxel 1.4, prepass.unseen 1.1, tick.animations 1.1, render.particles_fx 1.1
+  gpu_sync      29.9ms  mesh_new=18 rebuild=0 inst=145 batches=2239 batch_rewrites=0 batch_partial=233 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=15 entities=8592 animated=15 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       9.9ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=612 tested=3738 groups=630 indirect=302 occlusion_tested=1206 occlusion_hidden=796 inst_ktris=227 inst_hidden_ktris=99 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=369 mega_batches=162 mega_draws=59 mega_prepass_draws=55
+  changes               parts=557 bytes=164808 full=false touched=291 spawned=18 despawned=0 remeshed=0 lists=189 list_bytes=19120 lod_lists=44 lod_list_bytes=26080 poses=15 pose_bytes=52864
+  rebuilds              none
+HITCH 46.0 ms (usual 18.2) at 17:29:04.254 UTC game time 60.4 s, frame 994
+  game update 6.3 ms (usual 6.4), Engine after it 39.6 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.5, crowd and traffic 2.4
+  this frame: server ticks 1
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 167 citizens, 700 cars drawn
+  memory: 4927 MB in use, 8072 MB committed, -3 MB and 37283 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 22/9 16/6 18/5 17/6 12/5 30/7 21/7 25/5 14/5 21/6
+  just before:
+    4.40 s ago: server tick 439: 'srv traffic us' took 18.6 ms (budget 12 ms) with 10 villains (10 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=50.9ms wall=12.4ms frame=994 fps=52  phases update=11.4 anim=1.6 sync=37.8 render=8.5
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  between frames 3.1ms (resizing the window 0.0ms; the pacer then waited 0.0ms)
+  outside the phases 1.3ms: before update 1.3ms, between update and the ticks 0.0ms, after the last frame's render 0.0ms
+  main thread on CPU: from update 5.0ms, from the ticks 1.5ms, from sync 34.9ms, the drawing thread in render 8.1ms
+  all the game's threads on CPUs: 341.6ms (6.7 cores busy); the machine, every program, over the last second: 97% busy
+  engine       sync.touched 35.2, render.world 5.6, world.voxel 1.8, world.main_pass 1.8, world.prepass_ao 1.5, world.shadows 1.3, tick.animations 1.1, render.particles_fx 1.1
+  gpu_sync      37.8ms  mesh_new=19 rebuild=0 inst=145 batches=2239 batch_rewrites=0 batch_partial=234 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=15 entities=8737 animated=15 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       8.5ms  shadow_atlas=false cascades=3 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=638 tested=4032 groups=657 indirect=328 occlusion_tested=1158 occlusion_hidden=719 inst_ktris=228 inst_hidden_ktris=100 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=253 mega_batches=162 mega_draws=58 mega_prepass_draws=54
+  changes               parts=560 bytes=165240 full=false touched=292 spawned=19 despawned=0 remeshed=0 lists=189 list_bytes=19120 lod_lists=45 lod_list_bytes=26080 poses=15 pose_bytes=52864
+  rebuilds              none
+HITCH 39.4 ms (usual 17.1) at 17:29:04.518 UTC game time 60.7 s, frame 1009
+  game update 5.4 ms (usual 6.2), Engine after it 34.0 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.4, crowd and traffic 1.5
+  this frame: server busy us 5769, srv traffic us 5427
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 167 citizens, 700 cars drawn
+  memory: 4931 MB in use, 8079 MB committed, +4 MB and 21519 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 14/7 19/6 15/6 14/8 22/5 15/7 16/6 15/5 16/6 14/5
+  just before:
+    4.67 s ago: server tick 439: 'srv traffic us' took 18.6 ms (budget 12 ms) with 10 villains (10 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=39.4ms wall=14.7ms frame=1009 fps=51  phases update=5.6 anim=2.1 sync=30.0 render=10.7
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 1.7ms for the frame before to be drawn
+  main thread on CPU: from update 4.7ms, from the ticks 1.4ms, from sync 25.7ms, the drawing thread in render 9.3ms
+  all the game's threads on CPUs: 305.3ms (7.8 cores busy); the machine, every program, over the last second: 97% busy
+  frame threads: the main thread waited 2.3ms for parts in progress; the slowest part took 2.3ms, 1.7ms of it on a CPU
+  engine       sync.touched 26.1, render.world 7.4, world.voxel 2.5, world.main_pass 2.2, world.prepass_ao 2.0, world.shadows 1.6, tick.animations 1.5, render.particles_fx 1.5, prepass.unseen 1.5, sync.water 1.2
+  gpu_sync      30.0ms  mesh_new=15 rebuild=0 inst=144 batches=2239 batch_rewrites=0 batch_partial=234 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=15 entities=8931 animated=15 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      10.7ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=609 tested=3711 groups=627 indirect=301 occlusion_tested=1168 occlusion_hidden=726 inst_ktris=226 inst_hidden_ktris=97 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=277 mega_batches=161 mega_draws=58 mega_prepass_draws=0
+  changes               parts=556 bytes=163896 full=false touched=292 spawned=15 despawned=0 remeshed=0 lists=189 list_bytes=19040 lod_lists=45 lod_list_bytes=25680 poses=15 pose_bytes=52864
+  rebuilds              none
+HITCH 35.6 ms (usual 17.3) at 17:29:04.646 UTC game time 60.8 s, frame 1015
+  game update 5.7 ms (usual 6.6), Engine after it 29.9 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.6, crowd and traffic 1.6
+  this frame: server busy us 465
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 167 citizens, 700 cars drawn
+  memory: 4941 MB in use, 8102 MB committed, +10 MB and 16068 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 16/6 15/5 16/6 14/5 39/5 26/10 20/6 14/5 20/11 12/7
+  just before:
+    4.80 s ago: server tick 439: 'srv traffic us' took 18.6 ms (budget 12 ms) with 10 villains (10 full, 0 reduced, 0 dormant), 0 path searches
+    0.07 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=35.6ms wall=18.9ms frame=1015 fps=51  phases update=5.8 anim=1.4 sync=23.0 render=10.8
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 5.4ms for the frame before to be drawn
+  main thread on CPU: from update 4.9ms, from the ticks 1.3ms, from sync 20.9ms, the drawing thread in render 9.1ms
+  all the game's threads on CPUs: 149.1ms (4.2 cores busy); the machine, every program, over the last second: 97% busy
+  frame threads: the main thread waited 1.4ms for parts in progress; the slowest part took 1.1ms, 1.1ms of it on a CPU
+  engine       sync.touched 21.9, render.world 8.0, world.main_pass 2.7, world.shadows 2.2, world.prepass_ao 1.4, render.particles_fx 1.3, tick.animations 1.0
+  gpu_sync      23.0ms  mesh_new=11 rebuild=0 inst=145 batches=2239 batch_rewrites=0 batch_partial=234 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=15 entities=8992 animated=15 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      10.8ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=597 tested=3457 groups=612 indirect=287 occlusion_tested=1168 occlusion_hidden=794 inst_ktris=226 inst_hidden_ktris=98 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=291 mega_batches=162 mega_draws=59 mega_prepass_draws=0
+  changes               parts=552 bytes=163032 full=false touched=292 spawned=11 despawned=0 remeshed=0 lists=189 list_bytes=19040 lod_lists=45 lod_list_bytes=25680 poses=15 pose_bytes=52864
+  rebuilds              batch layout
+HITCH 121.7 ms (usual 17.3) at 17:29:04.943 UTC game time 61.1 s, frame 1026
+  game update 110.1 ms (usual 6.5), Engine after it 11.6 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): crowd and traffic 105.9, town 2.6
+  this frame: server ticks 1
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 167 citizens, 700 cars drawn
+  memory: 4996 MB in use, 8157 MB committed, +55 MB and 34414 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 20/6 18/11 10/5 29/8 19/6 21/6 15/6 13/6 20/7 11/6
+  just before:
+    5.09 s ago: server tick 439: 'srv traffic us' took 18.6 ms (budget 12 ms) with 10 villains (10 full, 0 reduced, 0 dormant), 0 path searches
+    0.36 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=121.4ms wall=18.9ms frame=1026 fps=53  phases update=110.2 anim=1.5 sync=9.6 render=9.4
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 6.6ms, from the ticks 1.5ms, from sync 5.4ms, the drawing thread in render 8.7ms
+  all the game's threads on CPUs: 526.3ms (4.3 cores busy); the machine, every program, over the last second: 100% busy
+  frame threads: the main thread waited 1.2ms for parts in progress; the slowest part took 1.1ms, 0.5ms of it on a CPU
+  engine       render.world 6.6, sync.touched 5.7, world.voxel 3.0, world.main_pass 2.1, world.shadows 2.0, world.prepass_ao 1.4, render.particles_fx 1.2
+  gpu_sync       9.6ms  mesh_new=10 rebuild=0 inst=144 batches=2239 batch_rewrites=0 batch_partial=234 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=15 entities=9073 animated=15 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       9.4ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=728 tested=4588 groups=750 indirect=419 occlusion_tested=1195 occlusion_hidden=735 inst_ktris=226 inst_hidden_ktris=97 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=321 mega_batches=161 mega_draws=58 mega_prepass_draws=0
+  changes               parts=551 bytes=162816 full=false touched=292 spawned=10 despawned=0 remeshed=0 lists=189 list_bytes=19040 lod_lists=45 lod_list_bytes=25680 poses=15 pose_bytes=52864
+  rebuilds              none
+HITCH 44.9 ms (usual 17.3) at 17:29:04.988 UTC game time 61.2 s, frame 1027
+  game update 10.5 ms (usual 6.5), Engine after it 34.3 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): cats 4.8, town 2.5, crowd and traffic 1.5
+  this frame: server busy us 417
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 171 citizens, 700 cars drawn
+  memory: 4977 MB in use, 8139 MB committed, -19 MB and 10707 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 18/11 10/5 29/8 19/6 21/6 15/6 13/6 20/7 11/6 122/110
+  just before:
+    5.14 s ago: server tick 439: 'srv traffic us' took 18.6 ms (budget 12 ms) with 10 villains (10 full, 0 reduced, 0 dormant), 0 path searches
+    0.41 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=44.8ms wall=10.5ms frame=1027 fps=53  phases update=11.1 anim=1.2 sync=32.5 render=9.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 5.5ms, from the ticks 1.1ms, from sync 28.5ms, the drawing thread in render 8.8ms
+  all the game's threads on CPUs: 251.3ms (5.6 cores busy); the machine, every program, over the last second: 100% busy
+  frame threads: the main thread waited 4.3ms for parts in progress; the slowest part took 6.1ms, 2.1ms of it on a CPU
+  engine       sync.touched 29.3, render.world 6.5, world.main_pass 2.3, world.voxel 2.2, world.shadows 1.7, world.prepass_ao 1.6, render.particles_fx 1.2
+  gpu_sync      32.5ms  mesh_new=21 rebuild=0 inst=144 batches=2239 batch_rewrites=0 batch_partial=234 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=15 entities=9094 animated=15 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw       9.1ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=612 tested=3851 groups=630 indirect=303 occlusion_tested=1196 occlusion_hidden=736 inst_ktris=226 inst_hidden_ktris=98 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=325 mega_batches=161 mega_draws=58 mega_prepass_draws=0
+  changes               parts=562 bytes=165272 full=false touched=292 spawned=21 despawned=0 remeshed=0 lists=189 list_bytes=19040 lod_lists=45 lod_list_bytes=25760 poses=15 pose_bytes=52864
+  rebuilds              none
+HITCH 37.8 ms (usual 17.0) at 17:29:05.088 UTC game time 61.3 s, frame 1032
+  game update 11.5 ms (usual 6.9), Engine after it 26.3 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 8.5, crowd and traffic 1.5
+  this frame: server ticks 1
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 171 citizens, 700 cars drawn
+  memory: 4978 MB in use, 8155 MB committed, +0 MB and 10009 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 15/6 13/6 20/7 11/6 122/110 45/11 18/11 17/10 14/6 14/6
+  just before:
+    5.24 s ago: server tick 439: 'srv traffic us' took 18.6 ms (budget 12 ms) with 10 villains (10 full, 0 reduced, 0 dormant), 0 path searches
+    0.51 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+
+HITCH work=37.7ms wall=15.7ms frame=1032 fps=53  phases update=12.0 anim=1.2 sync=24.5 render=14.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 5.2ms, from the ticks 1.1ms, from sync 21.0ms, the drawing thread in render 11.2ms
+  all the game's threads on CPUs: 172.6ms (4.6 cores busy); the machine, every program, over the last second: 100% busy
+  engine       sync.touched 22.0, render.world 11.7, world.main_pass 2.9, world.cull 2.8, world.prepass_ao 2.8, world.shadows 1.8, render.particles_fx 1.7, prepass.unseen 1.6, world.voxel 1.4
+  gpu_sync      24.5ms  mesh_new=14 rebuild=0 inst=143 batches=2239 batch_rewrites=0 batch_partial=233 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=15 entities=9148 animated=15 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      14.9ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=587 tested=3805 groups=605 indirect=280 occlusion_tested=1206 occlusion_hidden=747 inst_ktris=228 inst_hidden_ktris=101 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=333 mega_batches=160 mega_draws=58 mega_prepass_draws=0
+  changes               parts=553 bytes=163384 full=false touched=291 spawned=14 despawned=0 remeshed=0 lists=189 list_bytes=19040 lod_lists=44 lod_list_bytes=25600 poses=15 pose_bytes=52864
+  rebuilds              none
+HITCH 33.3 ms (usual 16.8) at 17:29:05.329 UTC game time 61.5 s, frame 1045
+  game update 7.9 ms (usual 6.6), Engine after it 25.4 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): crowd and traffic 3.4, town 2.9
+  this frame: server ticks 1, server busy us 1976, srv traffic us 1388, prop kinds re-sent 1, prop places re-sent 10
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 171 citizens, 700 cars drawn
+  memory: 4984 MB in use, 8179 MB committed, +6 MB and 33402 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 19/5 13/6 14/6 14/6 11/7 14/5 25/6 15/5 13/6 11/6
+  just before:
+    5.48 s ago: server tick 439: 'srv traffic us' took 18.6 ms (budget 12 ms) with 10 villains (10 full, 0 reduced, 0 dormant), 0 path searches
+    0.75 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    0.06 s ago: server tick 600: 'srv incidents+crimes us' took 14.1 ms (budget 12 ms) with 5 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    0.06 s ago: incident 1 at -56, -832
+
+HITCH 36.6 ms (usual 14.8) at 17:29:05.631 UTC game time 61.8 s, frame 1065
+  game update 20.5 ms (usual 6.0), Engine after it 16.1 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): fight screen 15.6, town 2.2, crowd and traffic 1.4
+  this frame: prop kinds re-sent 1, prop places re-sent 10
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 171 citizens, 700 cars drawn
+  memory: 4970 MB in use, 8180 MB committed, -14 MB and 16593 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 11/7 12/5 11/5 10/7 14/5 12/5 19/5 12/5 12/6 11/6
+  just before:
+    5.78 s ago: server tick 439: 'srv traffic us' took 18.6 ms (budget 12 ms) with 10 villains (10 full, 0 reduced, 0 dormant), 0 path searches
+    1.05 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    0.36 s ago: server tick 600: 'srv incidents+crimes us' took 14.1 ms (budget 12 ms) with 5 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    0.36 s ago: incident 1 at -56, -832
+
+HITCH work=36.5ms wall=12.3ms frame=1065 fps=41  phases update=20.6 anim=1.0 sync=15.0 render=17.7
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 20.0ms, from the ticks 1.0ms, from sync 10.4ms, the drawing thread in render 16.1ms
+  all the game's threads on CPUs: 64.1ms (1.8 cores busy); the machine, every program, over the last second: 100% busy
+  frame threads: the main thread waited 5.8ms for parts in progress; the slowest part took 3.6ms, 3.6ms of it on a CPU
+  engine       render.world 14.9, sync.meshes 8.0, world.collect_draws 4.3, world.shadows 4.1, sync.release 3.8, draws.gpu_scene 3.6, world.prepass_ao 3.0, shadows.select 2.7, world.main_pass 2.3, sync.batches 2.0, prepass.unseen 1.5, render.particles_fx 1.2
+  gpu_sync      15.0ms  mesh_new=5 rebuild=0 inst=144 batches=2239 batch_rewrites=0 batch_partial=234 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=18 entities=9456 animated=18 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      17.7ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=608 tested=3839 groups=626 indirect=299 occlusion_tested=1316 occlusion_hidden=834 inst_ktris=228 inst_hidden_ktris=99 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=250 mega_batches=160 mega_draws=56 mega_prepass_draws=0
+  changes               parts=544 bytes=171296 full=true touched=287 spawned=5 despawned=0 remeshed=0 lists=189 list_bytes=19120 lod_lists=45 lod_list_bytes=25680 poses=18 pose_bytes=63424
+  rebuilds              full sync, draw sources, shadow sources, mesh rows, shadow rows, batch slots, batch layout
+HITCH 29.9 ms (usual 14.8) at 17:29:05.661 UTC game time 61.9 s, frame 1066
+  game update 8.8 ms (usual 6.8), Engine after it 21.1 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 3.5, crowd and traffic 2.4, doors 1.2
+  this frame: server ticks 1, prop kinds re-sent 1, prop places re-sent 10, town cells placed 1, town meshes spawned 194
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 171 citizens, 700 cars drawn
+  memory: 4970 MB in use, 8181 MB committed, +0 MB and 2631 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 12/5 11/5 10/7 14/5 12/5 19/5 12/5 12/6 11/6 37/20
+  just before:
+    5.81 s ago: server tick 439: 'srv traffic us' took 18.6 ms (budget 12 ms) with 10 villains (10 full, 0 reduced, 0 dormant), 0 path searches
+    1.08 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    0.39 s ago: server tick 600: 'srv incidents+crimes us' took 14.1 ms (budget 12 ms) with 5 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    0.39 s ago: incident 1 at -56, -832
+
+HITCH 28.6 ms (usual 14.5) at 17:29:06.714 UTC game time 62.9 s, frame 1135
+  game update 5.7 ms (usual 5.8), Engine after it 23.0 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.6, crowd and traffic 1.6
+  this frame: server ticks 1, prop kinds re-sent 1, prop places re-sent 10
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 201 citizens, 700 cars drawn
+  memory: 4844 MB in use, 8065 MB committed, -126 MB and 42094 page faults in the 1 s since the last report
+  frames before (ms, whole/update): 13/5 17/5 12/5 12/5 20/5 16/7 17/5 12/6 12/5 15/6
+  just before:
+    2.14 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    1.44 s ago: server tick 600: 'srv incidents+crimes us' took 14.1 ms (budget 12 ms) with 5 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    1.44 s ago: incident 1 at -56, -832
+
+HITCH 27.4 ms (usual 15.3) at 17:29:07.264 UTC game time 63.4 s, frame 1170
+  game update 6.0 ms (usual 6.0), Engine after it 21.4 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.7, crowd and traffic 1.7
+  this frame: server busy us 806, prop kinds re-sent 1, prop places re-sent 10
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 201 citizens, 700 cars drawn
+  memory: 4892 MB in use, 8127 MB committed, +47 MB and 30566 page faults in the 1 s since the last report
+  frames before (ms, whole/update): 22/9 19/6 15/7 17/6 20/6 12/6 16/6 12/5 11/5 16/7
+  just before:
+    2.68 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    1.99 s ago: server tick 600: 'srv incidents+crimes us' took 14.1 ms (budget 12 ms) with 5 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    1.99 s ago: incident 1 at -56, -832
+
+HITCH 34.9 ms (usual 16.8) at 17:29:07.674 UTC game time 63.9 s, frame 1193
+  game update 9.6 ms (usual 6.4), Engine after it 25.3 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): crowd and traffic 4.1, town 2.6, camera 1.2
+  this frame: server ticks 1, prop kinds re-sent 1, prop places re-sent 10
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 201 citizens, 700 cars drawn
+  memory: 4946 MB in use, 8199 MB committed, +54 MB and 37031 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 14/6 12/5 24/6 15/9 24/8 16/5 15/10 12/6 24/8 27/8
+  just before:
+    3.09 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.40 s ago: server tick 600: 'srv incidents+crimes us' took 14.1 ms (budget 12 ms) with 5 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.40 s ago: incident 1 at -56, -832
+
+HITCH work=34.4ms wall=37.1ms frame=1193 fps=64  phases update=9.8 anim=1.3 sync=17.8 render=14.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 5.5ms for the frame before to be drawn
+  main thread on CPU: from update 6.5ms, from the ticks 1.3ms, from sync 13.8ms, the drawing thread in render 12.6ms
+  all the game's threads on CPUs: 234.0ms (6.8 cores busy); the machine, every program, over the last second: 78% busy
+  frame threads: the main thread waited 2.4ms for parts in progress; the slowest part took 1.4ms, 0.8ms of it on a CPU
+  engine       sync.touched 12.6, render.world 9.6, sync.skinned 3.0, skinned.map_uploads 3.0, render.particles_fx 2.6, world.main_pass 2.2, world.probes_fx 1.9, world.shadows 1.8, world.prepass_ao 1.5, maps.mips 1.2, world.voxel 1.2, maps.submits 1.0, maps.write 1.0
+  gpu_sync      17.8ms  mesh_new=23 rebuild=0 inst=128 batches=2239 batch_rewrites=0 batch_partial=254 skinned_new=0 skinned_model=0 skinned_waiting=5 pose=16 entities=9410 animated=21 materials_new=0 skinned_maps=2 skinned_map_kb=2730
+  gpu_draw      14.2ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=656 tested=5774 groups=682 indirect=317 occlusion_tested=1342 occlusion_hidden=891 inst_ktris=247 inst_hidden_ktris=121 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=330 mega_batches=172 mega_draws=59 mega_prepass_draws=0
+  changes               parts=574 bytes=179616 full=false touched=281 spawned=23 despawned=0 remeshed=0 lists=205 list_bytes=22640 lod_lists=49 lod_list_bytes=34800 poses=16 pose_bytes=56512
+  rebuilds              batch layout
+HITCH 34.3 ms (usual 16.8) at 17:29:07.708 UTC game time 63.9 s, frame 1194
+  game update 7.9 ms (usual 6.6), Engine after it 26.4 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.5, crowd and traffic 1.7, camera 1.4
+  this frame: server ticks 1, server busy us 824, prop kinds re-sent 1, prop places re-sent 10
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 201 citizens, 700 cars drawn
+  memory: 4956 MB in use, 8206 MB committed, +10 MB and 7864 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 12/5 24/6 15/9 24/8 16/5 15/10 12/6 24/8 27/8 35/10
+  just before:
+    3.13 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.44 s ago: server tick 600: 'srv incidents+crimes us' took 14.1 ms (budget 12 ms) with 5 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.44 s ago: incident 1 at -56, -832
+
+HITCH work=34.2ms wall=21.1ms frame=1194 fps=64  phases update=8.1 anim=2.3 sync=20.6 render=22.9
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 3.2ms for the frame before to be drawn
+  main thread on CPU: from update 7.0ms, from the ticks 1.4ms, from sync 16.3ms, the drawing thread in render 13.1ms
+  all the game's threads on CPUs: 175.4ms (5.1 cores busy); the machine, every program, over the last second: 78% busy
+  frame threads: the main thread waited 3.3ms for parts in progress; the slowest part took 2.5ms, 1.9ms of it on a CPU
+  engine       render.world 19.3, sync.touched 17.0, world.crowd 7.2, world.prepass_ao 2.9, world.main_pass 2.6, world.probes_fx 2.4, world.shadows 2.3, sync.skinned 2.3, skinned.map_uploads 2.3, render.particles_fx 2.0, tick.animations 1.9, prepass.unseen 1.5, maps.mips 1.1, maps.submits 1.0
+  gpu_sync      20.6ms  mesh_new=28 rebuild=0 inst=128 batches=2239 batch_rewrites=0 batch_partial=254 skinned_new=0 skinned_model=0 skinned_waiting=5 pose=16 entities=9438 animated=21 materials_new=0 skinned_maps=1 skinned_map_kb=1365
+  gpu_draw      22.9ms  shadow_atlas=false cascades=3 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=3 horizon=0 submit=gpu_indirect inside=0 boundary=770 tested=6885 groups=801 indirect=433 occlusion_tested=1350 occlusion_hidden=921 inst_ktris=247 inst_hidden_ktris=120 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=342 mega_batches=171 mega_draws=59 mega_prepass_draws=0
+  changes               parts=579 bytes=180696 full=false touched=281 spawned=28 despawned=0 remeshed=0 lists=205 list_bytes=22640 lod_lists=49 lod_list_bytes=34800 poses=16 pose_bytes=56512
+  rebuilds              none
+HITCH 37.9 ms (usual 16.8) at 17:29:07.746 UTC game time 63.9 s, frame 1195
+  game update 8.0 ms (usual 6.6), Engine after it 29.9 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.9, crowd and traffic 1.8, camera 1.3
+  this frame: server ticks 1, server busy us 869, prop kinds re-sent 1, prop places re-sent 10
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 201 citizens, 700 cars drawn
+  memory: 4948 MB in use, 8196 MB committed, -8 MB and 7236 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 24/6 15/9 24/8 16/5 15/10 12/6 24/8 27/8 35/10 34/8
+  just before:
+    3.17 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.47 s ago: server tick 600: 'srv incidents+crimes us' took 14.1 ms (budget 12 ms) with 5 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.47 s ago: incident 1 at -56, -832
+
+HITCH work=37.8ms wall=31.7ms frame=1195 fps=64  phases update=8.6 anim=2.0 sync=14.9 render=17.7
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 12.4ms for the frame before to be drawn
+  main thread on CPU: from update 6.9ms, from the ticks 1.4ms, from sync 8.3ms, the drawing thread in render 13.3ms
+  all the game's threads on CPUs: 213.7ms (5.7 cores busy); the machine, every program, over the last second: 78% busy
+  frame threads: the main thread waited 2.5ms for parts in progress; the slowest part took 2.6ms, 1.7ms of it on a CPU
+  engine       render.world 12.4, sync.touched 10.4, render.particles_fx 2.8, world.main_pass 2.7, world.prepass_ao 2.6, world.probes_fx 2.5, world.shadows 2.5, world.voxel 1.9, prepass.unseen 1.8, tick.animations 1.4, sync.skinned 1.3, sync.water 1.1
+  gpu_sync      14.9ms  mesh_new=20 rebuild=0 inst=128 batches=2239 batch_rewrites=0 batch_partial=253 skinned_new=2 skinned_model=1 skinned_waiting=3 pose=18 entities=9458 animated=21 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      17.7ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=0 cache_plain=2 horizon=0 submit=gpu_indirect inside=0 boundary=656 tested=5780 groups=682 indirect=317 occlusion_tested=1355 occlusion_hidden=899 inst_ktris=247 inst_hidden_ktris=120 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=351 mega_batches=172 mega_draws=59 mega_prepass_draws=0
+  changes               parts=571 bytes=181568 full=false touched=280 spawned=20 despawned=0 remeshed=0 lists=205 list_bytes=22640 lod_lists=48 lod_list_bytes=34800 poses=18 pose_bytes=59328
+  rebuilds              none
+HITCH 34.8 ms (usual 16.8) at 17:29:07.781 UTC game time 64.0 s, frame 1196
+  game update 10.9 ms (usual 6.7), Engine after it 23.9 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 4.3, crowd and traffic 3.2, camera 1.3
+  this frame: server ticks 1, server busy us 2561, srv traffic us 1825, prop kinds re-sent 1, prop places re-sent 10
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 201 citizens, 700 cars drawn
+  memory: 4944 MB in use, 8192 MB committed, -4 MB and 5146 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 15/9 24/8 16/5 15/10 12/6 24/8 27/8 35/10 34/8 38/8
+  just before:
+    3.20 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.51 s ago: server tick 600: 'srv incidents+crimes us' took 14.1 ms (budget 12 ms) with 5 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.51 s ago: incident 1 at -56, -832
+
+HITCH work=34.7ms wall=43.9ms frame=1196 fps=64  phases update=11.1 anim=2.8 sync=17.0 render=14.3
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 3.8ms for the frame before to be drawn
+  main thread on CPU: from update 7.1ms, from the ticks 1.7ms, from sync 14.4ms, the drawing thread in render 12.2ms
+  all the game's threads on CPUs: 144.4ms (4.2 cores busy); the machine, every program, over the last second: 78% busy
+  frame threads: the main thread waited 5.3ms for parts in progress; the slowest part took 1.3ms, 0.5ms of it on a CPU
+  engine       sync.touched 12.5, render.world 10.9, sync.skinned 3.6, skinned.map_uploads 3.6, world.prepass_ao 2.9, world.main_pass 2.4, world.shadows 2.3, tick.animations 2.1, prepass.unseen 2.0, world.probes_fx 1.9, maps.mips 1.7, maps.pack 1.6, maps.submits 1.5, render.particles_fx 1.4, ground.scan 1.3
+  gpu_sync      17.0ms  mesh_new=15 rebuild=0 inst=129 batches=2239 batch_rewrites=0 batch_partial=253 skinned_new=0 skinned_model=0 skinned_waiting=3 pose=18 entities=9473 animated=21 materials_new=0 skinned_maps=3 skinned_map_kb=1024
+  gpu_draw      14.3ms  shadow_atlas=false cascades=2 cache_hits=0 cache_skips=0 cache_fills=1 cache_plain=1 horizon=0 submit=gpu_indirect inside=0 boundary=639 tested=5747 groups=665 indirect=298 occlusion_tested=1365 occlusion_hidden=922 inst_ktris=247 inst_hidden_ktris=121 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=358 mega_batches=173 mega_draws=60 mega_prepass_draws=0
+  changes               parts=566 bytes=180568 full=false touched=280 spawned=15 despawned=0 remeshed=0 lists=205 list_bytes=22640 lod_lists=48 lod_list_bytes=34880 poses=18 pose_bytes=59328
+  rebuilds              none
+HITCH 43.7 ms (usual 16.8) at 17:29:07.825 UTC game time 64.0 s, frame 1197
+  game update 26.8 ms (usual 6.9), Engine after it 16.9 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): sky and lights 20.3, town 1.8, crowd and traffic 1.7, camera 1.1
+  this frame: server ticks 1, server busy us 907, prop kinds re-sent 1, prop places re-sent 10
+  other threads: town cells (8 being drawn)
+  where: hero -153.5, 6.0, -154.9, camera -156, 9, -149 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-153.5,6.0,-154.9 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 201 citizens, 700 cars drawn
+  memory: 4941 MB in use, 8186 MB committed, -3 MB and 4641 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 24/8 16/5 15/10 12/6 24/8 27/8 35/10 34/8 38/8 35/11
+  just before:
+    3.25 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.55 s ago: server tick 600: 'srv incidents+crimes us' took 14.1 ms (budget 12 ms) with 5 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.55 s ago: incident 1 at -56, -832
+
+HITCH work=43.6ms wall=32.2ms frame=1197 fps=64  phases update=27.1 anim=3.0 sync=13.5 render=19.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 20.7ms, from the ticks 2.4ms, from sync 10.3ms, the drawing thread in render 14.4ms
+  all the game's threads on CPUs: 137.4ms (3.1 cores busy); the machine, every program, over the last second: 78% busy
+  frame threads: the main thread waited 2.3ms for parts in progress; the slowest part took 1.1ms, 0.1ms of it on a CPU
+  engine       render.world 15.3, sync.touched 8.8, world.prepass_ao 4.6, sync.skinned 3.7, world.probes_fx 3.3, prepass.unseen 3.1, skinned.meshes 2.9, world.shadows 2.7, world.main_pass 2.5, tick.lods 1.8, render.particles_fx 1.5, shadows.bundles 1.2, tick.animations 1.0
+  gpu_sync      13.5ms  mesh_new=10 rebuild=0 inst=126 batches=2341 batch_rewrites=116 batch_partial=253 skinned_new=2 skinned_model=2 skinned_waiting=2 pose=19 entities=9585 animated=21 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      19.1ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=641 tested=5777 groups=667 indirect=308 occlusion_tested=1370 occlusion_hidden=915 inst_ktris=247 inst_hidden_ktris=121 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=363 mega_batches=170 mega_draws=60 mega_prepass_draws=0
+  changes               parts=664 bytes=205040 full=false touched=280 spawned=112 despawned=0 remeshed=83 lists=205 list_bytes=22640 lod_lists=48 lod_list_bytes=34880 poses=19 pose_bytes=62848
+  rebuilds              batch layout
+HITCH 30.7 ms (usual 16.8) at 17:29:07.855 UTC game time 64.0 s, frame 1198
+  game update 7.5 ms (usual 6.9), Engine after it 23.2 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.8, crowd and traffic 1.7, camera 1.2
+  this frame: server ticks 1, server busy us 933, prop kinds re-sent 1, prop places re-sent 10
+  other threads: town cells (8 being drawn)
+  where: hero -139.7, 6.0, -188.3, camera -142, 9, -182 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-139.7,6.0,-188.3 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 159 citizens, 700 cars drawn
+  memory: 4932 MB in use, 8180 MB committed, -9 MB and 4928 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 16/5 15/10 12/6 24/8 27/8 35/10 34/8 38/8 35/11 44/27
+  just before:
+    3.28 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.58 s ago: server tick 600: 'srv incidents+crimes us' took 14.1 ms (budget 12 ms) with 5 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.58 s ago: incident 1 at -56, -832
+
+HITCH 36.1 ms (usual 17.4) at 17:29:07.919 UTC game time 64.1 s, frame 1200
+  game update 6.8 ms (usual 7.0), Engine after it 29.3 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.6, crowd and traffic 1.6, camera 1.1
+  this frame: server ticks 1, server busy us 934, prop kinds re-sent 1, prop places re-sent 10
+  other threads: town cells (8 being drawn)
+  where: hero -139.7, 6.0, -188.3, camera -142, 9, -182 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-139.7,6.0,-188.3 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 159 citizens, 700 cars drawn
+  memory: 4922 MB in use, 8168 MB committed, -10 MB and 6876 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 12/6 24/8 27/8 35/10 34/8 38/8 35/11 44/27 31/8 28/8
+  just before:
+    3.34 s ago: server tick 580: 'srv traffic us' took 14.1 ms (budget 12 ms) with 3 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.65 s ago: server tick 600: 'srv incidents+crimes us' took 14.1 ms (budget 12 ms) with 5 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    2.65 s ago: incident 1 at -56, -832
+
+HITCH work=36.1ms wall=23.3ms frame=1200 fps=44  phases update=7.0 anim=14.0 sync=15.1 render=12.2
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 6.3ms, from the ticks 6.0ms, from sync 8.6ms, the drawing thread in render 11.0ms
+  all the game's threads on CPUs: 263.7ms (7.3 cores busy); the machine, every program, over the last second: 78% busy
+  frame threads: the main thread waited 5.0ms for parts in progress; the slowest part took 4.8ms, 4.8ms of it on a CPU
+  engine       sync.touched 14.0, tick.animations 13.6, ground.build 12.8, render.world 8.9, world.shadows 2.5, world.main_pass 2.5, render.particles_fx 1.7, world.prepass_ao 1.6
+  gpu_sync      15.1ms  mesh_new=8 rebuild=0 inst=125 batches=2341 batch_rewrites=0 batch_partial=250 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=21 entities=9613 animated=21 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      12.2ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=602 tested=4257 groups=622 indirect=273 occlusion_tested=1247 occlusion_hidden=829 inst_ktris=204 inst_hidden_ktris=86 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=264 mega_batches=165 mega_draws=55 mega_prepass_draws=0
+  changes               parts=554 bytes=179096 full=false touched=275 spawned=8 despawned=0 remeshed=0 lists=205 list_bytes=22640 lod_lists=45 lod_list_bytes=25440 poses=21 pose_bytes=69888
+  rebuilds              none
+HITCH 27.7 ms (usual 15.4) at 17:29:11.214 UTC game time 67.4 s, frame 1403
+  game update 9.5 ms (usual 7.9), Engine after it 18.3 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.9, doors 2.4, crowd and traffic 1.6, camera 1.2
+  this frame: server busy us 772, town cells placed 2, town meshes spawned 13
+  other threads: town cells (8 being drawn)
+  where: hero -139.7, 6.0, -188.3, camera -142, 9, -182 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-139.7,6.0,-188.3 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 164 citizens, 700 cars drawn
+  memory: 4929 MB in use, 8178 MB committed, +7 MB and 85269 page faults in the 3 s since the last report
+  frames before (ms, whole/update): 19/7 13/7 20/7 16/8 12/7 14/7 12/6 11/6 19/8 11/7
+  just before:
+    5.94 s ago: server tick 600: 'srv incidents+crimes us' took 14.1 ms (budget 12 ms) with 5 villains (3 full, 0 reduced, 0 dormant), 0 path searches
+    5.94 s ago: incident 1 at -56, -832
+
+HITCH 35.2 ms (usual 12.9) at 17:29:11.716 UTC game time 67.9 s, frame 1439
+  game update 12.6 ms (usual 6.6), Engine after it 22.6 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): crowd and traffic 7.1, town 2.7, camera 1.4
+  this frame: server busy us 805
+  other threads: town cells (8 being drawn)
+  where: hero -139.7, 6.0, -188.3, camera -142, 9, -182 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-139.7,6.0,-188.3 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 164 citizens, 700 cars drawn
+  memory: 4773 MB in use, 8072 MB committed, -157 MB and 22518 page faults in the 1 s since the last report
+  frames before (ms, whole/update): 12/6 11/5 14/6 9/6 8/5 9/5 10/5 11/7 10/6 16/7
+
+HITCH work=35.2ms wall=8.9ms frame=1439 fps=65  phases update=29.3 anim=2.7 sync=3.2 render=12.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 6.8ms, from the ticks 1.4ms, from sync 2.2ms, the drawing thread in render 9.1ms
+  all the game's threads on CPUs: 43.9ms (1.2 cores busy); the machine, every program, over the last second: 92% busy
+  frame threads: the main thread waited 3.6ms for parts in progress; the slowest part took 1.2ms, 1.2ms of it on a CPU
+  engine       render.world 8.1, world.main_pass 2.7, render.particles_fx 2.5, sync.touched 2.3, tick.animations 2.3, world.prepass_ao 1.9, world.shadows 1.6, ground.scan 1.3, prepass.unseen 1.1
+  gpu_sync       3.2ms  mesh_new=10 rebuild=0 inst=133 batches=2341 batch_rewrites=0 batch_partial=255 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=24 entities=8890 animated=24 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      12.1ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=610 tested=6206 groups=640 indirect=263 occlusion_tested=1497 occlusion_hidden=1024 inst_ktris=264 inst_hidden_ktris=131 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=279 mega_batches=176 mega_draws=59 mega_prepass_draws=0
+  changes               parts=571 bytes=203472 full=false touched=282 spawned=10 despawned=0 remeshed=0 lists=205 list_bytes=22960 lod_lists=50 lod_list_bytes=37120 poses=24 pose_bytes=80320
+  rebuilds              none
+HITCH 28.0 ms (usual 13.9) at 17:29:11.886 UTC game time 68.1 s, frame 1449
+  game update 23.9 ms (usual 7.9), Engine after it 4.1 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 14.2, crowd and traffic 7.0, camera 1.3
+  this frame: server busy us 3032, srv traffic us 2509
+  where: hero -139.7, 6.0, -188.3, camera -142, 9, -182 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-139.7,6.0,-188.3 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 164 citizens, 700 cars drawn
+  memory: 4785 MB in use, 8094 MB committed, +12 MB and 3282 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 35/13 16/8 18/13 13/7 14/8 20/16 14/7 19/16 16/7 12/7
+
+HITCH 43.4 ms (usual 13.9) at 17:29:11.943 UTC game time 68.1 s, frame 1451
+  game update 8.9 ms (usual 8.6), Engine after it 34.6 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 2.9, crowd and traffic 2.8, camera 1.6
+  this frame: server ticks 1
+  where: hero -139.7, 6.0, -188.3, camera -142, 9, -182 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-139.7,6.0,-188.3 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 164 citizens, 700 cars drawn
+  memory: 4786 MB in use, 8095 MB committed, +1 MB and 245 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 18/13 13/7 14/8 20/16 14/7 19/16 16/7 12/7 28/24 14/7
+
+HITCH work=43.2ms wall=21.2ms frame=1451 fps=65  phases update=9.1 anim=1.2 sync=1.8 render=22.3
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 31.0ms for the frame before to be drawn
+  main thread on CPU: from update 6.4ms, from the ticks 1.1ms, from sync 1.4ms, the drawing thread in render 10.1ms
+  all the game's threads on CPUs: 216.7ms (5.0 cores busy); the machine, every program, over the last second: 92% busy
+  engine       render.world 16.8, world.crowd 6.5, render.submit 2.5, world.main_pass 1.9, world.shadows 1.7, world.prepass_ao 1.4, sync.touched 1.3, render.particles_fx 1.0
+  gpu_sync       1.8ms  mesh_new=0 rebuild=0 inst=132 batches=2341 batch_rewrites=1 batch_partial=255 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=24 entities=8870 animated=24 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      22.3ms  shadow_atlas=false cascades=2 cache_hits=1 cache_skips=0 cache_fills=1 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=672 tested=6756 groups=706 indirect=318 occlusion_tested=1497 occlusion_hidden=1032 inst_ktris=264 inst_hidden_ktris=131 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=284 mega_batches=180 mega_draws=59 mega_prepass_draws=0
+  changes               parts=551 bytes=201712 full=false touched=272 spawned=0 despawned=0 remeshed=1 lists=205 list_bytes=22960 lod_lists=50 lod_list_bytes=39680 poses=24 pose_bytes=80320
+  rebuilds              batch layout
+HITCH 27.7 ms (usual 15.1) at 17:29:12.051 UTC game time 68.2 s, frame 1456
+  game update 21.3 ms (usual 8.6), Engine after it 6.3 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 16.4, crowd and traffic 2.2, camera 1.3
+  this frame: server ticks 1
+  where: hero -139.7, 6.0, -188.3, camera -142, 9, -182 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-139.7,6.0,-188.3 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 164 citizens, 700 cars drawn
+  memory: 4788 MB in use, 8097 MB committed, +2 MB and 695 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 19/16 16/7 12/7 28/24 14/7 43/9 24/9 25/8 17/8 15/10
+
+HITCH 31.4 ms (usual 15.3) at 17:29:12.118 UTC game time 68.3 s, frame 1459
+  game update 27.3 ms (usual 9.7), Engine after it 4.1 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 22.2, crowd and traffic 2.5, camera 1.2
+  this frame: server ticks 1
+  where: hero -139.7, 6.0, -188.3, camera -142, 9, -182 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-139.7,6.0,-188.3 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 164 citizens, 700 cars drawn
+  memory: 4789 MB in use, 8098 MB committed, +0 MB and 189 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 28/24 14/7 43/9 24/9 25/8 17/8 15/10 28/21 13/8 22/18
+
+HITCH 35.9 ms (usual 15.4) at 17:29:12.217 UTC game time 68.4 s, frame 1464
+  game update 28.8 ms (usual 9.5), Engine after it 7.0 ms (animation, uploads, drawing, waiting for the GPU)
+  sections (ms): town 22.7, crowd and traffic 3.0, camera 1.5
+  this frame: server ticks 1
+  where: hero -139.7, 6.0, -188.3, camera -142, 9, -182 looking 158 deg, pitch -12
+  hour: 14.00
+  repro: HW_SEED=1 HW_POP=40000 HW_HOUR=14.0 HW_AT=-139.7,6.0,-188.3 HW_YAW=158
+  streamed: people and traffic square round -8, -73; 164 citizens, 700 cars drawn
+  memory: 4790 MB in use, 8099 MB committed, +1 MB and 441 page faults in the 0 s since the last report
+  frames before (ms, whole/update): 17/8 15/10 28/21 13/8 22/18 31/27 12/7 21/14 13/7 17/7
+
+HITCH work=35.8ms wall=16.9ms frame=1464 fps=65  phases update=31.5 anim=1.6 sync=2.8 render=10.1
+  drawn beside the game: render ran on the drawing thread; before sync the game's thread waited 0.0ms for the frame before to be drawn
+  main thread on CPU: from update 6.8ms, from the ticks 1.3ms, from sync 1.6ms, the drawing thread in render 9.7ms
+  all the game's threads on CPUs: 32.1ms (0.9 cores busy); the machine, every program, over the last second: 78% busy
+  engine       render.world 7.5, world.main_pass 2.0, world.prepass_ao 1.7, sync.touched 1.6, world.shadows 1.5, render.particles_fx 1.0, sync.water 1.0
+  gpu_sync       2.8ms  mesh_new=0 rebuild=0 inst=155 batches=2341 batch_rewrites=0 batch_partial=278 skinned_new=0 skinned_model=0 skinned_waiting=0 pose=24 entities=8870 animated=24 materials_new=0 skinned_maps=0 skinned_map_kb=0
+  gpu_draw      10.1ms  shadow_atlas=false cascades=2 cache_hits=2 cache_skips=0 cache_fills=0 cache_plain=0 horizon=0 submit=gpu_indirect inside=0 boundary=625 tested=6679 groups=659 indirect=268 occlusion_tested=1497 occlusion_hidden=1031 inst_ktris=297 inst_hidden_ktris=150 render_scale=67% portal_views=0 portal_views_hidden=0 portal_stand_ins=0 multi_draws=283 mega_batches=180 mega_draws=58 mega_prepass_draws=0
+  changes               parts=597 bytes=267480 full=false touched=295 spawned=0 despawned=0 remeshed=0 lists=205 list_bytes=22960 lod_lists=73 lod_list_bytes=100480 poses=24 pose_bytes=80320
+  rebuilds              batch layout

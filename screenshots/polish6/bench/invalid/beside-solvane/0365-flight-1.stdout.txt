@@ -1,0 +1,52 @@
+HeroWorld 0.365: a town of 40000 people, 4616 buildings around the start, planned in 5.3 s. Right mouse to look, WASD to run, Space to jump, V to fly, Tab for the free camera.
+HeroWorld 0.365 benchmark "flight", 15:54:20.700 UTC
+  machine: windows x86_64, 12 threads
+  GPU: NVIDIA GeForce RTX 5070 (Vulkan, driver 610.88)
+  picture: 2400x1350, quality high at the end (setting high), smooth true, vsync true
+  world: seed 1, 40000 people
+  meshes in RAM: 3 MB, ground 60 MB (31471 released after upload, Release)
+  render scale: 67%
+  occlusion: Auto: 32 meshes tested a frame, 0 hidden (2%)
+  timings: plain
+  route: 60 s, 2400 m along the main roads at 40 m/s, 70.0 m up
+  frames: 3225, 53.7 fps on average, 101 hitches
+  frame (ms):        average  18.6, median  17.1, 95%  29.1, 99%  48.5, worst  585.9
+  game update (ms):  average   9.4, median   8.1, 95%  16.8, 99%  33.7, worst  121.2
+  Engine after (ms): average   9.2, median   7.9, 95%  17.8, 99%  24.8, worst  579.0  (animation, uploads, drawing, waiting for the GPU)
+  frames over 16.7 ms: 1714, over 33 ms: 91, over 50 ms: 30
+  memory: 3782 MB at the start, 4431 MB at the end, 5023 MB at most
+  game update by section (ms per frame on average / worst frame):
+    crowd and traffic    2.92 /   40.4
+    town                 2.78 /   26.5
+    camera               1.58 /   12.3
+    people built         0.29 /   44.0
+    sky and lights       0.23 /   40.3
+    radio                0.20 /    4.5
+    heroes               0.19 /    9.1
+    fight screen         0.16 /   24.9
+    doors                0.14 /    4.4
+    mast                 0.11 /   18.4
+    traffic view         0.10 /    7.0
+    props                0.09 /    3.0
+    menus                0.06 /    5.5
+    cats                 0.06 /    4.5
+    riders               0.05 /    6.5
+    server wait          0.04 /   11.9
+    minimap              0.04 /    3.7
+    robot works          0.04 /   57.1
+    sights               0.04 /    5.9
+    watchers             0.03 /    6.3
+    dystopia edge        0.02 /    8.5
+    frame start          0.02 /    6.3
+    sounds               0.02 /    6.2
+    deep                 0.02 /    4.5
+    tesla tower          0.02 /    4.8
+    hero input           0.01 /    0.3
+    harbour              0.01 /    3.8
+    soundscape           0.01 /    0.2
+    waterfront           0.01 /    4.4
+    underground          0.01 /    1.2
+    powers window        0.01 /    3.3
+  counted: server busy us 4855208 (80920.1/s), srv traffic us 3830638 (63844.0/s), prop places re-sent 982786 (16379.8/s), srv schedule us 48859 (814.3/s), srv physics us 26744 (445.7/s), town meshes spawned 22483 (374.7/s), prop kinds re-sent 4872 (81.2/s), srv incidents+crimes us 4000 (66.7/s), srv every-second us 3181 (53.0/s), srv story+missions us 3045 (50.8/s), server ticks 1786 (29.8/s), srv combat us 1655 (27.6/s), prop tiles loaded 404 (6.7/s), town blocks switched detail 370 (6.2/s), town cells placed 332 (5.5/s), skyline tiles placed 235 (3.9/s), characters taken in 42 (0.7/s), vehicle models uploaded 10 (0.2/s)
+
+benchmark report: C:\Projekte\HeroWorld-polish\screenshots\polish6\bench\bench-flight.txt

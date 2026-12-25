@@ -1,0 +1,1 @@
+HeroWorld 0.365: a town of 40000 people, 4616 buildings around the start, planned in 8.4 s. Right mouse to look, WASD to run, Space to jump, V to fly, Tab for the free camera.

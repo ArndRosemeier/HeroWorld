@@ -1,0 +1,18 @@
+try 1 waited 1053s quiet=0 | 0365-flight-1                  152s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[solvane] othersAfter=[solvane] halfSecondsWithOthers=293
+try 2 waited 1002s quiet=0 | 0365-flight-1                  101s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[solvane] othersAfter=[solvane] halfSecondsWithOthers=195
+try 3 waited 158s quiet=20 | 0365-flight-1                  103s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[] othersAfter=[cargo,cargo,rustc,rustc] halfSecondsWithOthers=133
+try 1 waited 982s quiet=20 | 0365-flight-2                  125s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[] othersAfter=[solvane] halfSecondsWithOthers=209
+try 2 waited 965s quiet=20 | 0365-flight-2                  104s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[] othersAfter=[cargo,cargo,rustc] halfSecondsWithOthers=123
+try 3 waited 558s quiet=20 | 0365-flight-2                   92s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[] othersAfter=[solvane] halfSecondsWithOthers=166
+try 1 waited 241s quiet=20 | 0365-street                    121s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[] othersAfter=[solvane] halfSecondsWithOthers=219
+0365-fight-heave                83s exit=0 report=False hitchlog=True foreground=LockApp frames=1627 closeSent=True closedByItself=True othersBefore=[solvane] othersAfter=[] halfSecondsWithOthers=43
+0366-flight                    101s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[] othersAfter=[] halfSecondsWithOthers=0
+0366-fight-heave                58s exit=0 report=False hitchlog=True foreground=LockApp frames=1577 closeSent=True closedByItself=True othersBefore=[] othersAfter=[] halfSecondsWithOthers=0
+0366-street-march              102s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[] othersAfter=[cargo,cargo,rustc,rustc,rustc] halfSecondsWithOthers=88
+0365-flight-1                   95s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[solvane] othersAfter=[solvane] halfSecondsWithOthers=183
+0365-fight-heave               116s exit=0 report=False hitchlog=True foreground=LockApp frames=1624 closeSent=True closedByItself=True othersBefore=[solvane] othersAfter=[solvane] halfSecondsWithOthers=221
+0366-street-march               92s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[solvane] othersAfter=[] halfSecondsWithOthers=19
+0365-flight-2                  101s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[] othersAfter=[] halfSecondsWithOthers=0
+0365-street                    100s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[] othersAfter=[] halfSecondsWithOthers=0
+0365-fight-heave                79s exit=0 report=False hitchlog=True foreground=LockApp frames=1557 closeSent=True closedByItself=True othersBefore=[solvane] othersAfter=[solvane] halfSecondsWithOthers=150
+0366-street-march               99s exit=0 report=True hitchlog=True foreground=LockApp  othersBefore=[] othersAfter=[] halfSecondsWithOthers=0

@@ -1,0 +1,47 @@
+HeroWorld 0.365 benchmark "flight", 15:11:00.846 UTC
+  machine: windows x86_64, 12 threads
+  GPU: NVIDIA GeForce RTX 5070 (Vulkan, driver 610.88)
+  picture: 2400x1350, quality high at the end (setting high), smooth true, vsync true
+  world: seed 1, 40000 people
+  meshes in RAM: 2 MB, ground 47 MB (16084 released after upload, Release)
+  render scale: 67%
+  occlusion: Auto: 23 meshes tested a frame, 3 hidden (15%)
+  timings: plain
+  route: 60 s, 2400 m along the main roads at 40 m/s, 70.0 m up
+  frames: 1203, 50.3 fps on average, 38 hitches
+  frame (ms):        average  19.9, median  16.7, 95%  32.7, 99%  64.7, worst 1121.5
+  game update (ms):  average  10.2, median   8.3, 95%  19.2, 99%  49.2, worst  130.5
+  Engine after (ms): average   9.6, median   7.4, 95%  17.5, 99%  27.8, worst 1113.7  (animation, uploads, drawing, waiting for the GPU)
+  frames over 16.7 ms: 597, over 33 ms: 58, over 50 ms: 26
+  memory: 2818 MB at the start, 4713 MB at the end, 4751 MB at most
+  game update by section (ms per frame on average / worst frame):
+    crowd and traffic    2.74 /   29.4
+    town                 2.67 /   26.6
+    camera               2.19 /   10.8
+    people built         0.86 /   54.6
+    sky and lights       0.36 /   51.5
+    heroes               0.21 /    8.7
+    radio                0.19 /    1.9
+    fight screen         0.15 /   23.9
+    doors                0.11 /    9.4
+    traffic view         0.09 /    5.5
+    mast                 0.08 /    7.8
+    menus                0.08 /    8.5
+    props                0.07 /    4.2
+    cats                 0.06 /    4.4
+    frame start          0.05 /    9.0
+    minimap              0.04 /    3.6
+    riders               0.04 /    0.4
+    server wait          0.03 /   17.7
+    watchers             0.03 /    1.4
+    sights               0.03 /    4.6
+    soundscape           0.02 /    5.9
+    deep                 0.02 /    4.7
+    hero input           0.01 /    0.2
+    dystopia edge        0.01 /    1.1
+    tesla tower          0.01 /    5.3
+    sounds               0.01 /    0.1
+    harbour              0.01 /    0.1
+    waterfront           0.01 /    0.7
+  counted: server busy us 1568416 (26140.3/s), srv traffic us 1217888 (20298.1/s), prop places re-sent 314911 (5248.5/s), srv schedule us 34143 (569.0/s), srv physics us 23222 (387.0/s), town meshes spawned 9212 (153.5/s), srv incidents+crimes us 6120 (102.0/s), srv story+missions us 3718 (62.0/s), srv every-second us 2870 (47.8/s), prop kinds re-sent 1835 (30.6/s), server ticks 685 (11.4/s), prop tiles loaded 275 (4.6/s), skyline tiles placed 204 (3.4/s), town blocks switched detail 130 (2.2/s), town cells placed 91 (1.5/s), characters taken in 38 (0.6/s), vehicle models uploaded 10 (0.2/s), town cells drawn too late 3 (0.1/s)
+
