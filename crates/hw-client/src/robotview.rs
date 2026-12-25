@@ -26,6 +26,21 @@ use std::collections::{BTreeMap, HashMap};
 use std::f32::consts::PI;
 use std::path::{Path, PathBuf};
 
+/// Detailed models put into the world in one frame, for views that get
+/// many at once from a worker: spawning one and Engine's upload of it take
+/// several milliseconds.
+const NEW_MODELS_PER_FRAME: usize = 2;
+
+/// [`NEW_MODELS_PER_FRAME`], or no limit for a screenshot (its first frame
+/// shows everything).
+pub fn new_models_a_frame() -> usize {
+    if std::env::var_os("ENGINE_SCREENSHOT").is_some() {
+        usize::MAX
+    } else {
+        NEW_MODELS_PER_FRAME
+    }
+}
+
 /// Every part, by its file name.
 const PARTS: [&str; 14] = [
     "sentry_body",
@@ -134,20 +149,24 @@ pub fn load_part_lods(base: &Path, name: &str, ends: [f32; 3]) -> Option<Vec<Vec
 }
 
 impl Kit {
-    /// Uploads the prebuilt LOD models to the world the first time (no disk
-    /// I/O or simplification on the main thread).
-    fn ensure_models(&mut self, world: &mut World) -> EngineResult<()> {
-        if !self.models.is_empty() {
-            return Ok(());
-        }
-        for (name, sets) in std::mem::take(&mut self.pending) {
+    /// Puts prebuilt LOD models into the world, [`NEW_MODELS_PER_FRAME`]
+    /// a call (all fourteen at once held a frame up for 140 ms, most of it
+    /// Engine's upload). True once all are in.
+    fn ensure_models(&mut self, world: &mut World) -> EngineResult<bool> {
+        let names: Vec<_> = (self.pending.keys().cloned())
+            .take(new_models_a_frame())
+            .collect();
+        for name in names {
+            let Some(sets) = self.pending.remove(&name) else {
+                continue;
+            };
             let mut ids = Vec::with_capacity(sets.len());
             for levels in sets {
                 ids.push(world.spawn_lod(levels)?);
             }
             self.models.insert(name, ids);
         }
-        Ok(())
+        Ok(self.pending.is_empty())
     }
 
     fn load() -> Option<Kit> {
@@ -391,6 +410,13 @@ impl RobotView {
                 world.despawn(d.root);
             }
         }
+        // The kit goes in over a few frames when the first robot shows.
+        let ready = ready
+            && (robots.is_empty()
+                || match self.kit.as_mut() {
+                    Some(kit) => kit.ensure_models(world)?,
+                    None => true,
+                });
         if ready {
             for r in robots {
                 if !self.drawn.contains_key(&r.id) {
@@ -519,9 +545,6 @@ impl RobotView {
     }
 
     fn build(&mut self, world: &mut World, r: &EntityState) -> EngineResult<Drawn> {
-        if let Some(kit) = self.kit.as_mut() {
-            kit.ensure_models(world)?;
-        }
         let at = pos(r);
         let yaw = rotation_yaw(r.rot) as f32;
         let root = world.spawn_pivot(Place::new(at.x, at.y, at.z).with_yaw_deg(yaw.to_degrees()));

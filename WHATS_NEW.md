@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.366 (2026-12-25)
+
+- Smoother when a colossus arrives, when you fly up to the robot works, and when you come near a big hall: their models appear over a few frames instead of all in one.
+
 ## 0.365 (2026-12-25)
 
 - Flying across town no longer stops for a third of a second when the traffic around you moves along with you.

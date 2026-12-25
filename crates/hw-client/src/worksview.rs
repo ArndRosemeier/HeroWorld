@@ -2626,6 +2626,8 @@ pub struct WorksView {
     /// The line's own pieces on their way from a worker thread.
     making: Option<Job<Pieces>>,
     loading: Option<Receiver<Option<Loaded>>>,
+    /// Loaded parts not in the world yet.
+    coming: Loaded,
     /// Loading failed (no parts on disk): do not try again.
     no_parts: bool,
     clock: f64,
@@ -2652,6 +2654,7 @@ impl WorksView {
             live: None,
             making: None,
             loading: None,
+            coming: Vec::new(),
             no_parts: false,
             clock: 3.0,
             last: None,
@@ -2749,6 +2752,7 @@ impl WorksView {
 
     pub fn clear(&mut self, world: &mut World) {
         self.making = None;
+        self.coming.clear();
         if let Some(live) = self.live.take() {
             for id in live.pieces.values().flatten() {
                 world.despawn(*id);
@@ -2830,19 +2834,21 @@ impl WorksView {
             if let Some(done) = received {
                 self.loading = None;
                 match done {
-                    Some(parts) => {
-                        if let Some(live) = self.live.as_mut() {
-                            for (name, sets) in parts {
-                                let mut ids = Vec::new();
-                                for levels in sets {
-                                    ids.push(world.spawn_lod(levels)?);
-                                }
-                                live.parts.insert(name, ids);
-                            }
-                        }
-                    }
+                    Some(parts) => self.coming = parts,
                     None => self.no_parts = true,
                 }
+            }
+        }
+        // The parts go in a few a frame (all at once held a frame up for
+        // 130 ms).
+        if let Some(live) = self.live.as_mut() {
+            let n = (self.coming.len()).min(crate::robotview::new_models_a_frame());
+            for (name, sets) in self.coming.drain(..n) {
+                let mut ids = Vec::new();
+                for levels in sets {
+                    ids.push(world.spawn_lod(levels)?);
+                }
+                live.parts.insert(name, ids);
             }
         }
         self.clock += dt.clamp(0.0, 0.1) as f64;

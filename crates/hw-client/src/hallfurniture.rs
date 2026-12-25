@@ -58,6 +58,8 @@ pub struct HallFurniture {
     /// Where the eye was for the list shown or being made.
     at: Option<Vec3>,
     worker: Option<Receiver<Listed>>,
+    /// Looks new to the view that wait for their turn into the world.
+    coming: VecDeque<(Key, Vec<Place>, Vec<LodLevel>)>,
     /// Per damaged building: which of its furniture lost its floor.
     lost: BTreeMap<u64, Arc<Vec<bool>>>,
     /// Per building: the job working out what fell, and what came in since.
@@ -251,7 +253,7 @@ impl HallFurniture {
                         match (self.sets.get(&key), model) {
                             (Some(&id), _) => world.set_lod_places(id, &at)?,
                             (None, Some(levels)) => {
-                                self.sets.insert(key, world.spawn_lod_at(levels, &at)?);
+                                self.coming.push_back((key, at, levels));
                             }
                             // Asked for with the look known, and the town
                             // was cleared meanwhile: the next list brings it.
@@ -271,7 +273,14 @@ impl HallFurniture {
                 }
             }
         }
-        if self.at.is_some_and(|a| a.distance(eye) < STEP) {
+        // New looks go in a few a frame; the next list is asked for when all
+        // are in, so it knows them.
+        for _ in 0..crate::robotview::new_models_a_frame().min(self.coming.len()) {
+            if let Some((key, at, levels)) = self.coming.pop_front() {
+                self.sets.insert(key, world.spawn_lod_at(levels, &at)?);
+            }
+        }
+        if !self.coming.is_empty() || self.at.is_some_and(|a| a.distance(eye) < STEP) {
             return Ok(());
         }
         self.at = Some(eye);
@@ -427,5 +436,6 @@ impl HallFurniture {
         }
         self.at = None;
         self.worker = None;
+        self.coming.clear();
     }
 }
