@@ -2316,6 +2316,16 @@ on the way. Rides are free.
   into a wall loses 12% of its full health, and the wall takes your punch: if it breaks,
   the villain flies on into the room. A post you topple hurts whoever stands under its
   line (40 at level 1, growing with level).
+- **Water towers** (`PropKind::WaterTower`, `props.rs` `water_towers`): a tank on four steel
+  legs, 14 m tall, beside a works building or on open built-up ground, about one per 500 m
+  square of town (a small town has one). It is solid, too heavy to lift at any level, and
+  topples from level 5 (toughness 750, 30 000 collateral). It falls away from the blow, but
+  never into a house: where a building stands in its way it comes down the nearest free way
+  round. Villains under the whole length and the tank's width (3.3 m to either side) take
+  four times a toppled post's hit, and the tank bursts in a splash.
+- **How a hero holds a load** (`heave::held_over`, `poses::add_heave_clips`): both arms up,
+  the thing's underside on the hands 2.1 m over the feet. Cars and posts lie across; a tree
+  is held upright by its trunk.
 - **Crates** at the spawn are physics bodies that tumble, roll and land on ledges.
 - **The town repairs itself:** a damaged building or prop nobody has been within 300 m of
   for 10 minutes is put back whole, unseen.
@@ -2553,6 +2563,7 @@ run, or put them in a `.bat`.
 | `HW_AUTOFIGHT=1` | The hero fights on its own (for screenshots); `HW_AUTOFIGHT=17,20` uses only those powers (power numbers, e.g. 16 Cryo Ray, 18 Tin Pal, 23 Hypno Spiral). `HW_CAM_DIST`, `HW_CAM_PITCH` and `HW_CAM_YAW` (degrees round the hero) set the hero camera for close-ups. |
 | `HW_WRECK=n` | n frames in, the cars near the camera are wrecked. |
 | `HW_HEAVE=n`, `HW_HEAVE_THROW=m` | n frames in, the hero goes to the nearest parked car standing before a house and lifts it (`HW_HEAVE_WHAT=post`: a lamp post); m frames in, throws it at the house (screenshots). |
+| `HW_FELL=n` | n frames in, the nearest water tower (within 600 m) is felled across the view by a level 20 blow (with `HW_VIEW=prop HW_PROP=WaterTower HW_PROP_DIST=34 HW_PROP_PITCH=9`, screenshots). `HW_PROP_PITCH` is the prop view's pitch in degrees. |
 
 ### World and camera
 
@@ -2593,6 +2604,8 @@ run, or put them in a `.bat`.
 Dedicated server: `HW_PORT`, `HW_SEED`, `HW_POP`, `HW_SAVE`, `HW_TICKS`, `HW_ONLINE`.
 Showroom for models (`cargo run -p hw-client --bin showroom`): `HW_SHOW`, `HW_LOD`,
 `HW_PAINT`, `HW_OPEN`, `HW_YAW`, `HW_PITCH`, `HW_DIST`, `HW_LOOK_Y`.
+`HW_SHOW=tower` is the water tower; `heave`, `heavepost` and `heavetree` show a hero holding
+a car, a lamp post or a tree as the game does (`HW_CLIP` picks the clip, such as `heave jog`).
 
 ---
 

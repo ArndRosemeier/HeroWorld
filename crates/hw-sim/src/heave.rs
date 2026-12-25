@@ -82,6 +82,8 @@ pub const LOOSE_LIMIT: usize = 16;
 pub const LOOSE_SIGHT: f64 = 160.0;
 /// What a toppling post does to whoever is under it, at level 1.
 pub const TOPPLE_DAMAGE: f32 = 40.0;
+/// A falling water tower hits this many times as hard as a post.
+pub const TOWER_WEIGHT: f32 = 4.0;
 /// A toppling post catches those this near its line (m).
 const TOPPLE_REACH: f64 = 1.3;
 
@@ -220,10 +222,37 @@ pub fn heft(level: u8, fields: &Fields) -> f32 {
     destruction::hero_power(level).punch * if strong { 0.9 } else { 0.6 }
 }
 
-/// How a lifted thing is held: long things (posts, trees) lie level,
-/// the rest stays upright. (x, y, z, w)
-fn held(w: &Weight) -> [f32; 4] {
-    if w.half.y > 1.2 * w.half.x.max(w.half.z) {
+/// How street prop `kind` rides over the hero who holds it: how far its
+/// middle is raised over [`combat::CARRY_HEIGHT`] (less than nothing for a
+/// thin post), and how it is turned ([`held`]).
+pub fn held_over(kind: PropKind, scale: f64) -> (f64, [f32; 4]) {
+    let w = weight(kind, scale);
+    let rot = held(kind, &w);
+    // Its box as it is held: lying level, its thickness is up.
+    let up = if rot == hw_net::protocol::NO_ROTATION {
+        w.half.y
+    } else {
+        w.half.z
+    };
+    // Its underside rests on the raised hands ([`HANDS_UP`]); a car is
+    // held by its floor, which is higher than its wheels.
+    let sag = match kind {
+        PropKind::Car(..) => 0.24,
+        _ => 0.0,
+    };
+    (HANDS_UP + up as f64 - sag - combat::CARRY_HEIGHT, rot)
+}
+
+/// How high over the feet a hero's hands are, both arms up (m): where the
+/// underside of a held thing rides (the client's "heave" clips reach it).
+pub const HANDS_UP: f64 = 2.1;
+
+/// How a lifted thing is held: long things (posts) lie level, the rest
+/// stays upright. A tree is held upright by its trunk, like a club: lying
+/// level, its crown would drag on the ground. (x, y, z, w)
+fn held(kind: PropKind, w: &Weight) -> [f32; 4] {
+    let tree = matches!(kind, PropKind::Tree(..) | PropKind::Bloom(..));
+    if !tree && w.half.y > 1.2 * w.half.x.max(w.half.z) {
         Quat::from_rotation_x(std::f32::consts::FRAC_PI_2).to_array()
     } else {
         hw_net::protocol::NO_ROTATION
@@ -377,14 +406,7 @@ impl Sim {
             return false;
         };
         props::charge(&mut self.damage.collateral, owner, cost);
-        let w = weight(p.kind, p.scale);
-        let rot = held(&w);
-        // Its box as it is held: lying level, its thickness is up.
-        let up = if rot == hw_net::protocol::NO_ROTATION {
-            w.half.y
-        } else {
-            w.half.z
-        };
+        let (raise, rot) = held_over(p.kind, p.scale);
         let code = PropKind::all().binary_search(&p.kind).unwrap_or(0) as u16;
         let mut em = self.world.entity_mut(e);
         em.remove::<Rubble>();
@@ -395,7 +417,7 @@ impl Sim {
                 scale: p.scale as f32,
                 prop: i,
                 since: tick,
-                raise: (up as f64 - 0.5).max(0.0),
+                raise,
             },
             Orientation(rot),
             LastChange(tick),
@@ -470,6 +492,32 @@ impl Sim {
             }
         }
         Some((p.kind, aim))
+    }
+
+    /// For screenshots (`HW_FELL`): the water tower nearest `eye` (within
+    /// 600 m) is knocked off its legs, falling across the view from there.
+    /// True if one fell.
+    pub fn demo_fell(&mut self, eye: DVec3) -> bool {
+        let towers = self.street.whole_near(flat(eye), 600.0);
+        let Some(p) = towers
+            .into_iter()
+            .find(|(_, p)| p.kind == PropKind::WaterTower)
+            .map(|(_, p)| p)
+        else {
+            return false;
+        };
+        let foot = DVec3::new(p.pos.x, p.y + 1.0, p.pos.y);
+        let side = (foot - eye).cross(DVec3::Y).normalize_or(DVec3::X);
+        let blow = CityBlow {
+            at: foot - side * 2.0,
+            dir: side,
+            radius: 3.0,
+            power: 5_000.0,
+            by: None,
+            through: None,
+        };
+        self.city_blow(&blow, None);
+        true
     }
 
     /// The hero of `player` throws what [`Sim::demo_lift`] gave them along
@@ -556,12 +604,18 @@ impl Sim {
         for f in fallen {
             let w = weight(f.kind, 1.0);
             let along = DVec3::new(f.along.x, 0.0, f.along.y);
+            // A water tower comes down with its tank: as wide as that,
+            // and far heavier than a post.
+            let (radius, heavy) = match f.kind {
+                PropKind::WaterTower => (hw_gen::urban::props::WATER_TOWER.3, TOWER_WEIGHT),
+                _ => (TOPPLE_REACH, 1.0),
+            };
             fights.crashes.push(Crash {
                 from,
                 at: f.foot + DVec3::Y * 0.8,
                 to: f.foot + along * f.length + DVec3::Y * 0.8,
-                radius: TOPPLE_REACH,
-                damage: TOPPLE_DAMAGE * combat::level_scale(level) * w.hurt.max(0.8),
+                radius,
+                damage: TOPPLE_DAMAGE * combat::level_scale(level) * w.hurt.max(0.8) * heavy,
                 skip: None,
             });
         }
@@ -837,8 +891,8 @@ mod tests {
             .unwrap();
         let l = weight(lamp, 1.0);
         assert!(l.half.y > 2.0 && l.half.x < 0.3);
-        assert_ne!(held(&l), hw_net::protocol::NO_ROTATION);
-        assert_eq!(held(&w), hw_net::protocol::NO_ROTATION);
+        assert_ne!(held(lamp, &l), hw_net::protocol::NO_ROTATION);
+        assert_eq!(held(car, &w), hw_net::protocol::NO_ROTATION);
         assert!(w.smash > l.smash);
     }
 }

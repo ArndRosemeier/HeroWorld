@@ -77,7 +77,9 @@
 //! `HW_WRECK=<frames>` wrecks the cars near the camera that many frames in;
 //! `HW_HEAVE=<frames>` has the hero lift the nearest parked car then
 //! (`HW_HEAVE_WHAT=post`: a lamp post) and `HW_HEAVE_THROW=<frames>` later
-//! throw it the way the camera looks;
+//! throw it the way the camera looks; `HW_FELL=<frames>` fells the water
+//! tower nearest the camera (`HW_VIEW=prop HW_PROP=WaterTower
+//! HW_PROP_DIST=34 HW_PROP_PITCH=10` looks at one);
 //! `HW_VIEW=riders` looks in at the driver of the nearest car
 //! (`HW_RIDER=cruiser|bubble|hover|taxi` picks the kind, `HW_RIDER_CAM=front`
 //! looks in through the windscreen);
@@ -587,6 +589,7 @@ fn main() -> EngineResult<()> {
     // (for screenshots; see `hw_sim::heave`).
     let mut heave_demo = env_num("HW_HEAVE");
     let mut heave_throw = env_num("HW_HEAVE_THROW");
+    let mut fell_demo = env_num("HW_FELL");
     // People from Actors, built on a worker thread from the packs.
     let actors = match people::packs_dir() {
         Some(dir) => {
@@ -921,7 +924,12 @@ fn main() -> EngineResult<()> {
             let p = c + (front + front.perp() * 0.45).normalize() * dist;
             let d = c - p;
             let yaw = d.x.atan2(d.y).to_degrees() as f32;
-            FlyCamera::new((p.x as f32, ground(p) as f32 + 1.9, p.y as f32), yaw, -12.0)
+            // `HW_PROP_PITCH` (degrees, up is positive) for tall things.
+            let pitch = std::env::var("HW_PROP_PITCH")
+                .ok()
+                .and_then(|v| v.parse().ok())
+                .unwrap_or(-12.0);
+            FlyCamera::new((p.x as f32, ground(p) as f32 + 1.9, p.y as f32), yaw, pitch)
         }
         "props" | "park" | "lawn" => {
             // Close to parked cars (or a park fountain; `lawn`: low over the
@@ -3734,6 +3742,15 @@ fn main() -> EngineResult<()> {
                     *n -= 1;
                 }
             }
+            if let Some(n) = fell_demo.as_mut() {
+                if *n == 0 {
+                    let eye = world.camera().eye().as_dvec3();
+                    eprintln!("felled a water tower: {}", session.fell_tower(eye));
+                    fell_demo = None;
+                } else {
+                    *n -= 1;
+                }
+            }
             if let Some(n) = smash_demo.as_mut() {
                 if *n == 0 {
                     let cam = world.camera();
@@ -4535,10 +4552,15 @@ fn main() -> EngineResult<()> {
                     }
                     false
                 }
-                hw_net::ToClient::PropsBroken { props, .. } => {
+                hw_net::ToClient::PropsBroken { props, live } => {
                     for &(i, fell) in props {
                         if let Some(v) = extras.props.as_mut() {
                             v.set_broken(i, Some(fell));
+                            // A water tower felled before our eyes comes
+                            // down; one felled earlier lies there.
+                            if *live {
+                                v.start_fall(i, frame.time);
+                            }
                         }
                         // A barricade knocked down no longer blocks the way.
                         generated
@@ -4647,6 +4669,9 @@ fn main() -> EngineResult<()> {
             });
             hw_client::hitch::mark("props and damage");
             if let Some(v) = extras.props.as_mut() {
+                for at in v.fall(frame.time) {
+                    hw_client::propview::tower_splash(world, at);
+                }
                 v.flush(world)?;
             }
             {
@@ -5200,6 +5225,14 @@ fn main() -> EngineResult<()> {
                     .is_carrying(h.id.0)
                     .then(|| hw_client::poses::carry_clip(d.clip))
                     .flatten();
+                // A lamp post, a tree or a car held overhead: both arms up
+                // under it.
+                let carry = carry.or_else(|| {
+                    h.combat
+                        .is_some_and(|c| c.effects & hw_net::EFFECT_CARRYING != 0)
+                        .then(|| hw_client::poses::heave_clip(d.clip))
+                        .flatten()
+                });
                 // Combat/cast clips played while running or flying go on the
                 // upper-body layer so locomotion and Foot IK keep running underneath.
                 let fly_now = matches!(d.clip, "hover" | "fly");
@@ -5313,6 +5346,10 @@ fn main() -> EngineResult<()> {
                                 | "carry walk"
                                 | "carry jog"
                                 | "carry sprint"
+                                | "heave idle"
+                                | "heave walk"
+                                | "heave jog"
+                                | "heave sprint"
                         )
                         || (matches!(
                             clip,

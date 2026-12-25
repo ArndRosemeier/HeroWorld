@@ -791,6 +791,15 @@ impl Session {
         })
     }
 
+    /// For screenshots (`HW_FELL`): the water tower nearest `eye` falls
+    /// across the view.
+    pub fn fell_tower(&mut self, eye: DVec3) -> bool {
+        let Session::Local { host, .. } = self else {
+            return false;
+        };
+        host.call(move |host, _| host.sim.demo_fell(eye))
+    }
+
     /// For screenshots (`HW_HEAVE_THROW`): my hero throws what
     /// [`Session::heave_demo`] lifted along `aim`, as a level 20 hero.
     pub fn heave_throw(&mut self, aim: DVec3) -> bool {

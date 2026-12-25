@@ -68,6 +68,9 @@ pub struct PropView {
     /// Props a hero tore loose and carried off (they count as broken
     /// too): nothing is drawn where they stood.
     taken: BTreeSet<u64>,
+    /// Water towers coming down right now, and when each began to fall
+    /// (the frame clock): see [`PropView::fall`].
+    falling: Vec<(u64, f32)>,
     /// Torn-loose things in a hero's hands, in the air or lying about, by
     /// their entity: the set that draws each, where it is now, and the
     /// body that place was made from (its middle and turn).
@@ -136,6 +139,7 @@ impl PropView {
             tiles: BTreeMap::new(),
             broken: BTreeMap::new(),
             taken: BTreeSet::new(),
+            falling: Vec::new(),
             loose: BTreeMap::new(),
             dirty: BTreeSet::new(),
             generation: 0,
@@ -320,30 +324,82 @@ impl PropView {
         if fell.is_none() {
             self.taken.remove(&id);
         }
-        // Only a loaded prop needs drawing again (one loaded later lies as
-        // `broken` says); a far one is not looked up, which would plan its
-        // ground.
-        let Some((k, p)) = self.tiles.iter().find_map(|(k, t)| {
-            t.props
-                .iter()
-                .find(|(i, _)| i.0 == id)
-                .map(|(_, p)| (*k, *p))
-        }) else {
-            return;
-        };
-        let Ok(set) = self.kinds.binary_search(&p.kind) else {
-            return;
-        };
-        let place = self.place_of(set, &p, fell);
-        if let Some(slot) = self
-            .tiles
-            .get_mut(&k)
-            .and_then(|t| t.places.get_mut(&set))
-            .and_then(|v| v.iter_mut().find(|(i, _)| *i == id))
-        {
-            slot.1 = place;
-            self.dirty.insert(set);
+        if let Some((set, p)) = self.loaded(id) {
+            let place = self.place_of(set, &p, fell);
+            self.put(id, set, place);
         }
+    }
+
+    /// Prop `id` if its tile is loaded, and the set that draws it. (One
+    /// loaded later lies as `broken` says; a far one is not looked up,
+    /// which would plan its ground.)
+    fn loaded(&self, id: u64) -> Option<(usize, Prop)> {
+        let p = self
+            .tiles
+            .values()
+            .find_map(|t| t.props.iter().find(|(i, _)| i.0 == id).map(|(_, p)| *p))?;
+        let set = self.kinds.binary_search(&p.kind).ok()?;
+        Some((set, p))
+    }
+
+    /// Draws loaded prop `id` of `set` at `place` from now on.
+    fn put(&mut self, id: u64, set: usize, place: Place) {
+        for t in self.tiles.values_mut() {
+            if let Some(slot) = t
+                .places
+                .get_mut(&set)
+                .and_then(|v| v.iter_mut().find(|(i, _)| *i == id))
+            {
+                slot.1 = place;
+                self.dirty.insert(set);
+                return;
+            }
+        }
+    }
+
+    /// Water tower `id` was felled this moment (`now`: the frame clock):
+    /// it comes down over [`TOWER_FALL`] seconds instead of lying there at
+    /// once. Call after [`PropView::set_broken`].
+    pub fn start_fall(&mut self, id: u64, now: f32) {
+        if self
+            .loaded(id)
+            .is_some_and(|(_, p)| p.kind == PropKind::WaterTower)
+        {
+            self.falling.retain(|f| f.0 != id);
+            self.falling.push((id, now));
+            self.fall(now);
+        }
+    }
+
+    /// Moves the falling water towers on (they are few, and their set
+    /// small: one re-sent set a frame while one falls). Returns where a
+    /// tank hit the ground this frame.
+    pub fn fall(&mut self, now: f32) -> Vec<Vec3> {
+        let mut landed = Vec::new();
+        for (id, since) in std::mem::take(&mut self.falling) {
+            let (Some((set, p)), Some(&fell)) = (self.loaded(id), self.broken.get(&id)) else {
+                continue;
+            };
+            let whole = prop_place(&p);
+            let down = broken_place(&p, whole, self.bounds[set], fell);
+            // Slow at first, then fast: a hinge at its foot.
+            let k = ((now - since) / TOWER_FALL).clamp(0.0, 1.0).powi(2);
+            let lift = down.position.y - whole.position.y;
+            let place = Place {
+                position: whole.position + Vec3::Y * lift * (k * std::f32::consts::FRAC_PI_2).sin(),
+                pitch_degrees: down.pitch_degrees * k,
+                ..down
+            };
+            self.put(id, set, place);
+            if k < 1.0 {
+                self.falling.push((id, since));
+            } else {
+                let yaw = down.yaw_degrees.to_radians();
+                let reach = hw_gen::urban::props::WATER_TOWER.2 as f32 + 2.0;
+                landed.push(whole.position + Vec3::new(yaw.sin(), 0.0, yaw.cos()) * reach);
+            }
+        }
+        landed
     }
 
     /// A hero tore prop `id` loose and carried it off: nothing is drawn
@@ -427,6 +483,64 @@ impl PropView {
         Ok(())
     }
 }
+
+/// A water tower's tank bursts where it hits the ground (`at`): a sheet of
+/// water thrown up and out, spray over it, dust from the ground, and the
+/// crash and the splash to hear.
+pub fn tower_splash(world: &mut World, at: Vec3) {
+    let water = |r: f32, g: f32, b: f32, a: f32| Color { r, g, b, a };
+    let sheet = ParticleEmitter::new(at + Vec3::Y * 0.6)
+        .with_mode(ParticleMode::Burst)
+        .with_burst_count(260)
+        .with_silhouette(ParticleSilhouette::Puff)
+        .with_blend(ParticleBlend::Alpha)
+        .with_shape(ParticleShape::Ring)
+        .with_spread(Vec3::new(2.6, 0.5, 2.6))
+        .with_velocity(Vec3::Y * 7.5)
+        .with_velocity_jitter(Vec3::new(9.0, 4.0, 9.0))
+        .with_acceleration(Vec3::new(0.0, -9.0, 0.0))
+        .with_lifetime(1.9)
+        .with_size(0.9)
+        .with_size_variation(0.6)
+        .with_size_over_life(SizeOverLife::Expand)
+        .with_color(water(0.62, 0.8, 0.9, 0.75))
+        .with_secondary_color(water(0.9, 0.96, 1.0, 0.1))
+        .with_drag(0.5)
+        .with_spin(0.4);
+    let spray = ParticleEmitter::new(at + Vec3::Y * 1.2)
+        .with_mode(ParticleMode::Burst)
+        .with_burst_count(120)
+        .with_silhouette(ParticleSilhouette::Puff)
+        .with_blend(ParticleBlend::Alpha)
+        .with_spread(Vec3::new(3.0, 1.0, 3.0))
+        .with_velocity(Vec3::Y * 3.0)
+        .with_velocity_jitter(Vec3::new(4.0, 2.5, 4.0))
+        .with_acceleration(Vec3::new(0.0, -1.5, 0.0))
+        .with_lifetime(3.2)
+        .with_size(1.6)
+        .with_size_variation(0.5)
+        .with_size_over_life(SizeOverLife::Expand)
+        .with_color(water(0.92, 0.96, 1.0, 0.35))
+        .with_secondary_color(water(0.95, 0.97, 1.0, 0.0))
+        .with_turbulence(0.7)
+        .with_drag(0.9);
+    let _ = world.particles_mut().burst(sheet);
+    let _ = world.particles_mut().burst(spray);
+    let _ = world
+        .particles_mut()
+        .burst(ParticleEmitter::dust(at, 4.0, Color::rgb(150, 142, 130)));
+    world.play_sound(
+        &Sound::stock(Stock::Crumble, 1),
+        PlaySound::at(at).volume(1.0),
+    );
+    world.play_sound(
+        &Sound::stock(Stock::Splash, 2),
+        PlaySound::at(at).volume(1.0),
+    );
+}
+
+/// A felled water tower takes this long to come down (s).
+pub const TOWER_FALL: f32 = 1.7;
 
 /// Where a broken prop lies: posts and trees fallen over (their foot where
 /// it stood, laid along `fell`), cars on their roofs, benches, bins, shrubs
@@ -636,6 +750,7 @@ pub fn model_levels(kind: PropKind) -> EngineResult<Vec<LodLevel>> {
         PropKind::PostTube => three(&pm::post_tube, [25.0, 90.0, 250.0]),
         PropKind::NewsStand => three(&pm::news_stand, [25.0, 90.0, 250.0]),
         PropKind::BusStop => three(&pm::bus_stop, [35.0, 140.0, 450.0]),
+        PropKind::WaterTower => three(&pm::water_tower, [70.0, 300.0, 2500.0]),
         PropKind::CafeTable(v) => three(&|l| pm::cafe_table(v, l), [25.0, 80.0, 220.0]),
         PropKind::Fence(v) => three(&|l| pm::fence(v, l), [20.0, 60.0, 160.0]),
         // Graves come in hundreds: close up only near, out to the street.
@@ -1029,6 +1144,7 @@ mod tests {
             PropKind::PostTube,
             PropKind::NewsStand,
             PropKind::BusStop,
+            PropKind::WaterTower,
             PropKind::CafeTable(0),
             PropKind::CafeTable(3),
             PropKind::CafeTable(5),

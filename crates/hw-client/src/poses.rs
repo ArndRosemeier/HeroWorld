@@ -1701,13 +1701,8 @@ pub fn add_street_clips(model: &mut AnimatedModel) -> Result<(), String> {
 /// [`add_rescue_clips`]'s "carried") and the back leaning a little against
 /// the weight.
 pub fn add_carry_clips(model: &mut AnimatedModel) -> Result<(), String> {
-    let mut made = Vec::new();
-    for base in ["idle", "walk", "jog", "sprint"] {
-        if !model.clips.iter().any(|c| c.name == base) {
-            continue;
-        }
-        let name = format!("carry {base}");
-        let clip = make_clip_over(model, base, &name, None, |_| Pose {
+    add_laden_clips(model, "carry", &["idle", "walk", "jog", "sprint"], || {
+        Pose {
             aims: vec![
                 // Upper arms down by the sides, forearms out level at the
                 // waist: the right under the back, the left under the knees.
@@ -1721,8 +1716,52 @@ pub fn add_carry_clips(model: &mut AnimatedModel) -> Result<(), String> {
             seated: false,
             lean: 1.0,
             lay: None,
-        })?;
-        made.push(clip);
+        }
+    })
+}
+
+/// The hero's clips for holding a lamp post, a tree or a car overhead
+/// (`hw_sim::heave`): "heave idle", "heave walk", "heave jog", "heave
+/// sprint" and "heave hover", each its plain clip with both arms up, the
+/// elbows a little out and the hands under the load (it rides
+/// `hw_sim::combat::CARRY_HEIGHT` over the feet), the chest up under it.
+pub fn add_heave_clips(model: &mut AnimatedModel) -> Result<(), String> {
+    add_laden_clips(
+        model,
+        "heave",
+        &["idle", "walk", "jog", "sprint", "hover"],
+        || Pose {
+            aims: vec![
+                aim("upperarm_l", "lowerarm_l", 0.42, 0.9, -0.05),
+                aim("lowerarm_l", "hand_l", -0.12, 0.99, 0.04),
+                aim("upperarm_r", "lowerarm_r", -0.42, 0.9, -0.05),
+                aim("lowerarm_r", "hand_r", 0.12, 0.99, 0.04),
+            ],
+            // The chest up and the head a little back, looking where it goes.
+            turns: vec![("spine_03", Vec3::X, -0.08), ("head", Vec3::X, -0.1)],
+            lift: 0.0,
+            seated: false,
+            lean: 1.0,
+            lay: None,
+        },
+    )
+}
+
+/// Makes "`prefix` `base`" for every one of `bases` the model has: the base
+/// clip with the arms held as `pose` says all through it.
+fn add_laden_clips(
+    model: &mut AnimatedModel,
+    prefix: &str,
+    bases: &[&str],
+    pose: impl Fn() -> Pose,
+) -> Result<(), String> {
+    let mut made = Vec::new();
+    for base in bases {
+        if !model.clips.iter().any(|c| c.name == *base) {
+            continue;
+        }
+        let name = format!("{prefix} {base}");
+        made.push(make_clip_over(model, base, &name, None, |_| pose())?);
     }
     let names: Vec<String> = made.iter().map(|c| c.name.clone()).collect();
     model.clips.retain(|c| !names.contains(&c.name));
@@ -1737,6 +1776,18 @@ pub fn carry_clip(clip: &str) -> Option<&'static str> {
         "walk" => "carry walk",
         "jog" => "carry jog",
         "sprint" => "carry sprint",
+        _ => return None,
+    })
+}
+
+/// The clip a hero holding a load overhead plays for its plain clip `clip`.
+pub fn heave_clip(clip: &str) -> Option<&'static str> {
+    Some(match clip {
+        "idle" => "heave idle",
+        "walk" => "heave walk",
+        "jog" => "heave jog",
+        "sprint" => "heave sprint",
+        "hover" => "heave hover",
         _ => return None,
     })
 }
@@ -1777,6 +1828,8 @@ pub fn add_hero_clips(model: &mut AnimatedModel) -> Result<(), String> {
     add_visor_tap_clips(model)?;
     // Carrying someone hurt to the ambulance.
     add_carry_clips(model)?;
+    // Holding a lamp post or a car overhead.
+    add_heave_clips(model)?;
     // Signing an autograph book (see `fameview`).
     add_sign_clip(model)?;
     Ok(())

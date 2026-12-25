@@ -6,7 +6,7 @@
 //! Units are metres, +y up, standing on y = 0, facing +z (the road for
 //! lamps and lights, the sitter's view for benches).
 
-use crate::carmesh::{lathe, slab, spline, tube, Lod, Paint};
+use crate::carmesh::{ball, lathe, slab, spline, tube, Lod, Paint};
 use crate::citymesh::{MeshBuilder, Surf};
 use engine::prelude::*;
 use glam::DVec3;
@@ -2186,9 +2186,407 @@ pub fn fence(variant: u8, lod: Lod) -> Mesh {
     b.finish()
 }
 
+/// A closed ring of radius `r` round the y axis at height `y`, as a path
+/// for [`tube`].
+fn hoop(r: f64, y: f64, n: usize) -> Vec<DVec3> {
+    (0..=n)
+        .map(|k| {
+            let a = TAU * (k % n) as f64 / n as f64;
+            DVec3::new(r * a.cos(), y, r * a.sin())
+        })
+        .collect()
+}
+
+/// A town's water tower (`hw_gen::urban::props::WATER_TOWER`): a streamlined
+/// steel tank, cream over a turquoise belt, on four raked legs braced with
+/// rings and crossed rods; the riser pipe with its valve up the middle, a
+/// railed walk round the tank's waist, a caged ladder up the front (+z), and
+/// on the roof a spire with an atom's orbits and a red beacon.
+pub fn water_tower(lod: Lod) -> Mesh {
+    use hw_gen::urban::props::WATER_TOWER;
+    let (foot, head, under, r, rim) = WATER_TOWER;
+    let mut b = MeshBuilder::new();
+    let steel = rgb(176, 184, 192);
+    let dark = rgb(92, 100, 108);
+    let cream = rgb(240, 234, 214);
+    let teal = rgb(58, 160, 156);
+    let red = rgb(206, 58, 46);
+    let chrome = rgb(222, 226, 232);
+    let concrete = rgb(168, 164, 156);
+    let near = lod == Lod::Near;
+    let far = lod == Lod::Far;
+    let corners = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
+    // Where a leg's middle line is at height `y`.
+    let leg_at = |(x, z): (f64, f64), y: f64| {
+        let k = foot + (head - foot) * (y / under);
+        DVec3::new(x * k, y, z * k)
+    };
+    // Footings, legs and their shoes.
+    for c in corners {
+        let base = leg_at(c, 0.0);
+        if !far {
+            lathe(
+                &mut b,
+                base,
+                DVec3::Y,
+                &[
+                    (0.0, 0.0),
+                    (0.62, 0.0),
+                    (0.62, 0.22),
+                    (0.5, 0.34),
+                    (0.0, 0.34),
+                ],
+                sides(lod, 20),
+                |_| plain(concrete),
+            );
+            // The shoe: a flanged collar bolted to the footing.
+            lathe(
+                &mut b,
+                base + DVec3::Y * 0.34,
+                DVec3::Y,
+                &[
+                    (0.0, 0.0),
+                    (0.36, 0.0),
+                    (0.36, 0.05),
+                    (0.24, 0.08),
+                    (0.2, 0.32),
+                ],
+                sides(lod, 16),
+                |_| metal(dark),
+            );
+        }
+        // The leg tapers a little towards the tank.
+        let n = if near { 6 } else { 2 };
+        for k in 0..n {
+            let (y0, y1) = (
+                under * k as f64 / n as f64,
+                under * (k + 1) as f64 / n as f64,
+            );
+            let rr = 0.19 - 0.05 * (k as f64 + 0.5) / n as f64;
+            tube(
+                &mut b,
+                &[leg_at(c, y0), leg_at(c, y1 + 0.02)],
+                (rr, rr),
+                sides(lod, 16),
+                metal(steel),
+            );
+        }
+    }
+    // Rings of struts between the legs, and crossed rods in every bay.
+    let levels = [0.5, 3.4, 6.4, under - 0.35];
+    for (li, &y) in levels.iter().enumerate() {
+        for k in 0..4 {
+            let (a, z) = (leg_at(corners[k], y), leg_at(corners[(k + 1) % 4], y));
+            if li > 0 {
+                tube(
+                    &mut b,
+                    &[a, z],
+                    (0.075, 0.075),
+                    sides(lod, 10),
+                    metal(steel),
+                );
+                if near {
+                    // Gusset collars where strut meets leg.
+                    for p in [a, z] {
+                        ball(&mut b, p, DVec3::Y, (0.24, 0.8), 12, metal(dark));
+                    }
+                }
+            }
+            if let (false, Some(&y1)) = (far, levels.get(li + 1)) {
+                let (a1, z1) = (leg_at(corners[k], y1), leg_at(corners[(k + 1) % 4], y1));
+                for (p, q) in [(a, z1), (z, a1)] {
+                    tube(&mut b, &[p, q], (0.032, 0.032), sides(lod, 8), metal(dark));
+                }
+                if near {
+                    // The turnbuckle ring where the rods cross.
+                    let mid = (a + z1) * 0.5;
+                    ball(&mut b, mid, DVec3::Y, (0.09, 1.0), 10, metal(chrome));
+                }
+            }
+        }
+    }
+    // The riser pipe: flanges every length, a valve with a hand wheel.
+    let seg = sides(lod, 20);
+    let mut pipe = vec![(0.0, 0.0), (0.46, 0.0), (0.46, 0.18), (0.3, 0.26)];
+    if !far {
+        let mut y = 2.4;
+        while y < under - 0.6 {
+            pipe.extend([
+                (0.3, y - 0.05),
+                (0.38, y - 0.04),
+                (0.38, y + 0.04),
+                (0.3, y + 0.05),
+            ]);
+            y += 2.4;
+        }
+    }
+    pipe.extend([(0.3, under - 0.5), (0.5, under + 0.1)]);
+    lathe(&mut b, DVec3::ZERO, DVec3::Y, &pipe, seg, |_| metal(steel));
+    if !far {
+        // The valve body bulges on the pipe; its wheel faces the front.
+        ball(
+            &mut b,
+            DVec3::new(0.0, 1.25, 0.0),
+            DVec3::Y,
+            (0.44, 0.8),
+            16,
+            plain(red),
+        );
+        tube(
+            &mut b,
+            &[DVec3::new(0.0, 1.25, 0.3), DVec3::new(0.0, 1.25, 0.62)],
+            (0.035, 0.035),
+            8,
+            metal(dark),
+        );
+        let wheel: Vec<DVec3> = (0..=16)
+            .map(|k| {
+                let a = TAU * (k % 16) as f64 / 16.0;
+                DVec3::new(0.24 * a.cos(), 1.25 + 0.24 * a.sin(), 0.62)
+            })
+            .collect();
+        tube(&mut b, &wheel, (0.022, 0.022), 8, plain(red));
+        for k in 0..3 {
+            let a = PI * k as f64 / 3.0;
+            let d = DVec3::new(0.24 * a.cos(), 0.24 * a.sin(), 0.0);
+            let c = DVec3::new(0.0, 1.25, 0.62);
+            tube(&mut b, &[c - d, c + d], (0.014, 0.014), 6, plain(red));
+        }
+    }
+    // The tank: a deep rounded bowl, a belted drum, a low dome.
+    let seg = sides(lod, 48);
+    let waist = under + 2.0;
+    let top = rim;
+    let bowl_n = if far { 4 } else { 10 };
+    let mut tank: Vec<(f64, f64)> = vec![(0.5, under + 0.1)];
+    for k in 1..=bowl_n {
+        let a = PI * 0.5 * k as f64 / bowl_n as f64;
+        tank.push((
+            0.5 + (r - 0.5) * a.sin(),
+            under + 0.1 + (waist - under - 0.1) * (1.0 - a.cos()),
+        ));
+    }
+    let bowl_rows = tank.len();
+    // The drum, with raised seams at the belt's edges.
+    let (b0, b1) = (waist + 0.55, waist + 1.5);
+    tank.extend([
+        (r, b0 - 0.04),
+        (r + 0.05, b0),
+        (r, b0 + 0.04),
+        (r, b1 - 0.04),
+        (r + 0.05, b1),
+        (r, b1 + 0.04),
+        (r, top - 0.12),
+        (r + 0.12, top - 0.06),
+        (r + 0.12, top),
+        (r - 0.05, top + 0.04),
+    ]);
+    let belt = (bowl_rows + 2, bowl_rows + 4);
+    let drum_rows = tank.len();
+    let dome_n = if far { 3 } else { 8 };
+    let peak = top + 1.15;
+    for k in 1..=dome_n {
+        let a = PI * 0.5 * k as f64 / dome_n as f64;
+        tank.push((
+            (r - 0.05) * a.cos(),
+            top + 0.04 + (peak - top - 0.04) * a.sin(),
+        ));
+    }
+    lathe(&mut b, DVec3::ZERO, DVec3::Y, &tank, seg, |row| {
+        // The belt and the roof in turquoise, the rest cream.
+        if (row >= belt.0 && row < belt.1) || row + 1 >= drum_rows {
+            plain(teal)
+        } else {
+            plain(cream)
+        }
+    });
+    if !far {
+        // A red pinstripe hoop over the belt, chrome under it.
+        tube(
+            &mut b,
+            &hoop(r + 0.03, b1 + 0.22, seg),
+            (0.035, 0.035),
+            6,
+            plain(red),
+        );
+        tube(
+            &mut b,
+            &hoop(r + 0.03, b0 - 0.2, seg),
+            (0.03, 0.03),
+            6,
+            metal(chrome),
+        );
+    }
+    // The walk round the waist: a deck ring on brackets, posts and rails.
+    let (w0, w1, wy) = (r + 0.02, r + 0.95, waist + 0.02);
+    lathe(
+        &mut b,
+        DVec3::ZERO,
+        DVec3::Y,
+        &[(w0, wy - 0.06), (w1, wy - 0.06), (w1, wy), (w0, wy)],
+        seg,
+        |_| metal(dark),
+    );
+    if !far {
+        let posts = if near { 24 } else { 12 };
+        for k in 0..posts {
+            let a = TAU * (k as f64 + 0.5) / posts as f64;
+            let d = DVec3::new(a.cos(), 0.0, a.sin());
+            tube(
+                &mut b,
+                &[
+                    d * (w1 - 0.05) + DVec3::Y * wy,
+                    d * (w1 - 0.05) + DVec3::Y * (wy + 1.05),
+                ],
+                (0.028, 0.028),
+                6,
+                metal(steel),
+            );
+            if near && k % 2 == 0 {
+                // A bracket from the bowl out under the deck.
+                tube(
+                    &mut b,
+                    &[
+                        d * (r - 0.55) + DVec3::Y * (wy - 0.75),
+                        d * (w1 - 0.1) + DVec3::Y * (wy - 0.06),
+                    ],
+                    (0.04, 0.04),
+                    6,
+                    metal(dark),
+                );
+            }
+        }
+        for h in [0.55, 1.05] {
+            let rr = if h > 1.0 { 0.04 } else { 0.022 };
+            tube(
+                &mut b,
+                &hoop(w1 - 0.05, wy + h, seg),
+                (rr, rr),
+                6,
+                metal(chrome),
+            );
+        }
+    }
+    // The ladder up the front, from the ground to the walk, in a cage of
+    // hoops over its upper half.
+    if !far {
+        let lz = |y: f64| leg_at((0.0, 1.0), y).z + 0.32 + (w1 - head - 0.45) * (y / wy).powi(3);
+        let n = if near { 14 } else { 6 };
+        for x in [-0.22, 0.22] {
+            let rail: Vec<DVec3> = (0..=n)
+                .map(|k| {
+                    let y = (wy + 1.05) * k as f64 / n as f64;
+                    DVec3::new(x, y, lz(y.min(wy)))
+                })
+                .collect();
+            tube(&mut b, &rail, (0.028, 0.028), 6, metal(steel));
+        }
+        if near {
+            let mut y = 0.35;
+            while y < wy {
+                tube(
+                    &mut b,
+                    &[DVec3::new(-0.22, y, lz(y)), DVec3::new(0.22, y, lz(y))],
+                    (0.016, 0.016),
+                    6,
+                    metal(steel),
+                );
+                y += 0.32;
+            }
+            let mut y = 3.2;
+            while y < wy - 0.4 {
+                let cage: Vec<DVec3> = (0..=8)
+                    .map(|k| {
+                        let a = PI * k as f64 / 8.0;
+                        DVec3::new(-0.36 * a.cos(), y, lz(y) + 0.62 * a.sin())
+                    })
+                    .collect();
+                tube(&mut b, &cage, (0.014, 0.014), 5, metal(steel));
+                y += 0.9;
+            }
+        }
+    }
+    // The roof's spire: a chrome needle through a ball, an atom's three
+    // orbits round it, a red beacon at the tip.
+    lathe(
+        &mut b,
+        DVec3::Y * (peak - 0.05),
+        DVec3::Y,
+        &[
+            (0.0, 0.0),
+            (0.42, 0.0),
+            (0.3, 0.12),
+            (0.12, 0.3),
+            (0.07, 0.9),
+            (0.04, 2.3),
+            (0.0, 2.32),
+        ],
+        sides(lod, 16),
+        |_| metal(chrome),
+    );
+    let core = DVec3::Y * (peak + 1.25);
+    ball(
+        &mut b,
+        core,
+        DVec3::Y,
+        (0.26, 1.0),
+        sides(lod, 20),
+        plain(red),
+    );
+    if !far {
+        for k in 0..3 {
+            let tilt = glam::DQuat::from_rotation_y(TAU * k as f64 / 3.0)
+                * glam::DQuat::from_rotation_x(1.05);
+            let n = sides(lod, 28);
+            let orbit: Vec<DVec3> = (0..=n)
+                .map(|i| {
+                    let a = TAU * (i % n) as f64 / n as f64;
+                    core + tilt * DVec3::new(0.78 * a.cos(), 0.0, 0.5 * a.sin())
+                })
+                .collect();
+            tube(&mut b, &orbit, (0.022, 0.022), 6, metal(chrome));
+        }
+    }
+    ball(
+        &mut b,
+        DVec3::Y * (peak + 2.32),
+        DVec3::Y,
+        (0.11, 1.0),
+        sides(lod, 12),
+        street_glass(rgb(255, 70, 50)),
+    );
+    b.finish()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// No two differently coloured faces of the water tower fight, at any
+    /// level, and its far levels are light.
+    #[test]
+    #[ignore = "on demand (looks): scripts/check.sh --on-demand"]
+    fn the_water_tower_has_no_z_fighting() {
+        use crate::zfight::{city_options, ZFightCheck};
+        let mut bad = Vec::new();
+        let mut faces = Vec::new();
+        for lod in [Lod::Near, Lod::Mid, Lod::Far] {
+            let mesh = water_tower(lod);
+            let report = ZFightCheck::new()
+                .options(city_options())
+                .with(format!("{lod:?}"), &mesh)
+                .run();
+            if !report.is_clean() {
+                bad.push(format!("{lod:?}: {}", report.summary(8)));
+            }
+            faces.push(mesh.build().triangle_count());
+        }
+        assert!(bad.is_empty(), "{}", bad.join("\n"));
+        assert!(
+            faces[0] > 15_000 && faces[1] * 2 < faces[0] && faces[2] < 2500,
+            "{faces:?}"
+        );
+    }
 
     #[test]
     #[ignore = "on demand (looks): scripts/check.sh --on-demand"]

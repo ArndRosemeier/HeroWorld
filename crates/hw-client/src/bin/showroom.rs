@@ -47,7 +47,7 @@ fn model(name: &str, lod: Lod, paint: u8) -> Mesh {
         "taxi" => taxi_into(&mut b, lod, true),
         "taxi_open" => taxi_into(&mut b, lod, false),
         "cap" => return hw_client::policeview::cap(),
-        n if n.starts_with("officer") || n.starts_with("nemesis") => {}
+        n if n.starts_with("officer") || n.starts_with("nemesis") || n.starts_with("heave") => {}
         "wibbet" | "drakelet" | "driftbell" => {}
         "patrol" => hw_client::carmesh::patrol_into(&mut b, lod, true),
         "patrol_open" => hw_client::carmesh::patrol_into(&mut b, lod, false),
@@ -109,6 +109,7 @@ fn prop(name: &str, lod: Lod) -> Mesh {
         "post" => pm::post_tube(lod),
         "news" => pm::news_stand(lod),
         "busstop" => pm::bus_stop(lod),
+        "tower" => pm::water_tower(lod),
         "cafe" => pm::cafe_table(0, lod),
         "cafe2" => pm::cafe_table(1, lod),
         "bistro" => pm::cafe_table(4, lod),
@@ -245,6 +246,45 @@ fn main() -> EngineResult<()> {
                     Place::new(at[0], at[1], at[2])
                         .with_pitch_deg(at[3])
                         .with_scale(at[4]),
+                )?;
+            }
+            // `HW_SHOW=heave` (a parked car), `heavepost` (a lamp post) or
+            // `heavetree`: a hero holding it overhead as in the game
+            // (`hw_sim::heave`), playing "heave idle" or `HW_CLIP`.
+            if let Some(what) = show.strip_prefix("heave") {
+                use hw_client::people::{packs_dir, People, Who};
+                use hw_gen::urban::props::{LampStyle, PropKind, Species};
+                let kind = match what {
+                    "post" => PropKind::Lamp(LampStyle::Deco),
+                    "tree" => PropKind::Tree(Species::Oak, 0),
+                    _ => PropKind::Car(CarModel::Cruiser, 2),
+                };
+                let scale = if what == "tree" { 0.8 } else { 1.0 };
+                let dir = packs_dir().expect("the Actors packs (assets/packs)");
+                let people = People::start(dir);
+                people.request(Who::Hero("player 1".into()), 0);
+                let built = people.wait(1).pop().expect("a hero");
+                let e = world.spawn_animated_shared(
+                    built.model,
+                    Place::new(0.0, 0.0, 0.0).with_yaw_deg(env_f("HW_TURN", 0.0)),
+                )?;
+                world
+                    .play_animation(e, &std::env::var("HW_CLIP").unwrap_or("heave idle".into()))?;
+                // The load, where the server holds it and as the game draws it.
+                let (raise, rot) = hw_sim::heave::held_over(kind, scale);
+                let middle = Vec3::Y * (hw_sim::combat::CARRY_HEIGHT + raise) as f32;
+                let turn = glam::Quat::from_array(rot);
+                let half = hw_sim::heave::weight(kind, scale).half;
+                let foot = middle - turn * Vec3::new(0.0, half.y, 0.0);
+                let (y, x, z) = turn.to_euler(glam::EulerRot::YXZ);
+                let levels = hw_client::propview::model_levels(kind)?;
+                world.spawn_lod_at(
+                    levels,
+                    &[Place::new(foot.x, foot.y, foot.z)
+                        .with_yaw_deg(y.to_degrees())
+                        .with_pitch_deg(x.to_degrees())
+                        .with_roll_deg(z.to_degrees())
+                        .with_scale(scale as f32)],
                 )?;
             }
             // `HW_SHOW=nemesis` (the first of each gang in a row) or

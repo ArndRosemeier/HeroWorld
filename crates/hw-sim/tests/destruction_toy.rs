@@ -381,3 +381,77 @@ fn the_town_takes_its_bill_from_unspent_karma_only() {
     let fx = press(&mut sim, InputState::default(), quiet * 2);
     assert!(fx.iter().all(|e| e.kind != FxKind::Bill));
 }
+
+/// A hero of `level` punches the town's water tower at its foot, a gang
+/// standing where it would come down. Did it fall, and how many of the
+/// gang did it hit?
+fn tower_felled_by(level: u8) -> (bool, usize) {
+    let t = GeneratedTown::generate(Seed(1), 6000.0);
+    let (i, tower) = nearest(&t, |k| k == PropKind::WaterTower);
+    let mut sim = Sim::for_town(Seed(1), &t);
+    // Nobody lifts a water tower, whatever their strength.
+    assert!(!sim
+        .street
+        .liftable_near(tower.pos, 10.0, f32::MAX)
+        .iter()
+        .any(|(k, _)| *k == i));
+    // The hero west of it, the gang 9 to 12 m east: where the tank lands.
+    let foot = DVec3::new(tower.pos.x, tower.y, tower.pos.y);
+    let hero = sim.spawn_hero_with(ME, DVec3::ZERO, hero_sheet(level, &[LIFT]));
+    sim.set_body(
+        hero,
+        Body {
+            pos: foot - DVec3::X * 3.4,
+            ..Default::default()
+        },
+    );
+    sim.step();
+    sim.add_fight_spot(foot + DVec3::X * 30.0, DVec2::new(-1.0, 0.0));
+    let gang = sim.enemies();
+    assert!(gang.len() >= 3);
+    for (k, (id, ..)) in gang.iter().enumerate() {
+        sim.set_body(
+            *id,
+            Body {
+                pos: foot + DVec3::new(9.0 + (k % 3) as f64 * 1.5, 0.0, (k / 3) as f64 * 1.2 - 0.6),
+                grounded: true,
+                ..Default::default()
+            },
+        );
+    }
+    let smash = InputState {
+        smash: true,
+        aim: [1.0, 0.0, 0.0],
+        ..Default::default()
+    };
+    let fx = press(&mut sim, smash, 10);
+    let hit: std::collections::BTreeSet<NetId> = fx
+        .iter()
+        .filter(|e| e.kind == FxKind::ThrowHit && e.amount > 0)
+        .map(|e| e.to)
+        .collect();
+    // It never comes down through the house beside it.
+    if let Some(b) = sim.street.broken.get(&i) {
+        let yaw = hw_sim::props::byte_to_yaw(b.fell);
+        let way = DVec2::new(yaw.sin(), yaw.cos());
+        let solids = sim.solids();
+        for k in 2..=7 {
+            let q = tower.pos + way * (2.0 * k as f64);
+            assert!(
+                !solids.solid_at(DVec3::new(q.x, tower.y + 5.0, q.y)),
+                "the tower lies in a house, {} m from its foot",
+                2 * k
+            );
+        }
+    }
+    (sim.street.broken.contains_key(&i), hit.len())
+}
+
+#[test]
+#[ignore = "daily (gameplay): scripts/check.sh --daily, and CI's first run of the day"]
+fn a_water_tower_felled_by_a_strong_hero_comes_down_on_the_gang() {
+    assert_eq!(tower_felled_by(4), (false, 0), "a level 4 hero fells it");
+    let (fell, hit) = tower_felled_by(6);
+    assert!(fell, "a level 6 hero cannot fell it");
+    assert!(hit >= 2, "the tower came down on {hit} of the gang");
+}

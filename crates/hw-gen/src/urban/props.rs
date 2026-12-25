@@ -231,7 +231,19 @@ pub enum PropKind {
     /// A graveyard's gate: two pylons under an iron arch, its leaves swung
     /// open inwards; +z faces out to the street.
     GraveGate,
+    /// A water tower on four raked steel legs ([`WATER_TOWER`]): a town's
+    /// own in a works yard or at a village's edge.
+    WaterTower,
 }
+
+/// Water towers stand at most one to a square of this side (m).
+pub const TOWER_CELL: f64 = 500.0;
+
+/// A water tower's measures (m): how far its legs' feet stand from its
+/// middle (along x and z), the same at the tank, the height of the tank's
+/// underside, the tank's radius and the height of its roof's rim (the
+/// finial stands over that).
+pub const WATER_TOWER: (f64, f64, f64, f64, f64) = (2.5, 1.9, 9.6, 3.3, 13.9);
 
 /// Graveyard headstones, by the low bits of [`PropKind::Grave`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -405,6 +417,7 @@ impl PropKind {
         }
         out.extend((0..TombStyle::ALL.len() as u8).map(PropKind::Tomb));
         out.extend([PropKind::GraveRail, PropKind::GraveGate]);
+        out.push(PropKind::WaterTower);
         out.sort();
         out
     }
@@ -540,6 +553,31 @@ impl Prop {
                         y1: 3.3,
                     },
                 ]
+            }
+            // Four legs (each foot's disc reaches to where the leg meets
+            // the tank), the riser pipe up the middle, and the tank: one
+            // walks through under it.
+            PropKind::WaterTower => {
+                let (foot, head, under, r, rim) = WATER_TOWER;
+                let mid = (foot + head) * 0.5;
+                let mut parts: Vec<Footprint> =
+                    [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+                        .iter()
+                        .map(|&(x, z)| Footprint::Disc {
+                            at: DVec2::new(x * mid, z * mid),
+                            r: (foot - head) * 0.5 * std::f64::consts::SQRT_2 + 0.2,
+                            y0: 0.0,
+                            y1: under,
+                        })
+                        .collect();
+                parts.push(disc(0.3, under));
+                parts.push(Footprint::Disc {
+                    at: DVec2::ZERO,
+                    r,
+                    y0: under - 0.6,
+                    y1: rim,
+                });
+                parts
             }
             // Table and chairs; people walk round them, not under the
             // parasol's edge.
@@ -786,6 +824,8 @@ pub(super) fn plan_props(l: &Local, quays: &[QuayWall], steps: &[WaterSteps]) ->
     // The gangs' cars at their hideouts: after everything, so the props
     // before keep their numbers; they take a free place at the kerb.
     p.gang_cars();
+    // Water towers last of all, for the same reason.
+    p.water_towers(seed.child("water-towers"));
     p.out
 }
 
@@ -2034,6 +2074,99 @@ impl<'a> Placer<'a> {
         }
     }
 
+    /// Water towers, at most one to a [`TOWER_CELL`] of the town: in the
+    /// yard beside or behind a works where one stands there (the works
+    /// with the lowest seed), else on open ground of the built-up town: always
+    /// in the square the town's middle lies in (a village's own tower),
+    /// further out in every other square. Each on level, dry ground
+    /// clear of roads, pavements, buildings and graves.
+    fn water_towers(&mut self, seed: Seed) {
+        use crate::building::BuildingUse;
+        let half = self.w.half() - 20.0;
+        let (lo, hi) = (
+            self.l.owner.lo.max(DVec2::splat(-half)),
+            self.l.owner.hi.min(DVec2::splat(half)),
+        );
+        let cell = |v: f64| ((v + half) / TOWER_CELL).floor() as i64;
+        let cell_of = |p: DVec2| (cell(p.x), cell(p.y));
+        // The works of each cell, by seed.
+        let mut works: BTreeMap<(i64, i64), Vec<usize>> = BTreeMap::new();
+        for i in 0..self.l.buildings.len() {
+            let s = &self.building(i).site;
+            if s.usage == BuildingUse::Works {
+                let mid = s.origin + s.along * s.size.x * 0.5 + s.inward * s.size.y * 0.5;
+                works.entry(cell_of(mid)).or_default().push(i);
+            }
+        }
+        for list in works.values_mut() {
+            list.sort_by_key(|&i| self.building(i).site.seed.0);
+        }
+        let off = WATER_TOWER.0 + 3.5;
+        for j in cell(lo.y)..=cell(hi.y) {
+            for i in cell(lo.x)..=cell(hi.x) {
+                let mut rng = seed.cell(i, j).rng();
+                let mut spots: Vec<(DVec2, DVec2)> = Vec::new();
+                match works.get(&(i, j)).and_then(|l| l.first()) {
+                    Some(&b) => {
+                        // Behind it, then at either side, squared to it.
+                        let s = self.building(b).site.clone();
+                        let (w, d) = (s.size.x, s.size.y);
+                        let x = w * rng.range(0.3, 0.7);
+                        let z = d * rng.range(0.3, 0.7);
+                        spots.extend([
+                            (s.origin + s.along * x + s.inward * (d + off), s.along),
+                            (s.origin - s.along * off + s.inward * z, s.inward),
+                            (s.origin + s.along * (w + off) + s.inward * z, s.inward),
+                        ]);
+                    }
+                    // The town's own, in the square its middle lies in;
+                    // further out, in every other square.
+                    None if (i, j) == cell_of(DVec2::ZERO) || rng.unit() < 0.5 => {
+                        // Free ground is rare in a town's middle: many tries.
+                        for _ in 0..60 {
+                            let p = DVec2::new(
+                                -half + (i as f64 + rng.range(0.1, 0.9)) * TOWER_CELL,
+                                -half + (j as f64 + rng.range(0.1, 0.9)) * TOWER_CELL,
+                            );
+                            let a = rng.range(0.0, std::f64::consts::TAU);
+                            spots.push((p, det::dir2(a)));
+                        }
+                    }
+                    None => {}
+                }
+                for (p, dir) in spots {
+                    if cell_of(p) == (i, j)
+                        && self.tower_fits(p, dir)
+                        && self.put(PropKind::WaterTower, p, dir, 1.0, WATER_TOWER.3 + 1.5)
+                    {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    /// May a water tower stand at `p`, squared to `dir`? On built-up, dry
+    /// and level ground, clear of roads with their pavements, of buildings
+    /// and of the graveyard.
+    fn tower_fits(&self, p: DVec2, dir: DVec2) -> bool {
+        let (foot, _, _, r, _) = WATER_TOWER;
+        let y = self.w.ground(p);
+        let level = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)]
+            .iter()
+            .all(|&(x, z)| {
+                let q = p + dir.perp() * (x * foot) + dir * (z * foot);
+                (self.w.ground(q) - y).abs() < 0.25
+            });
+        level
+            && y > 3.0
+            && self.l.owner.owns(p)
+            && super::greenery::built(&self.w.town, p)
+            && !self.on_road(p, r + 1.0, None, true)
+            && !self.in_building(p, r + 0.8)
+            && !self.in_graveyard(p, r + 2.0)
+    }
+
     /// In front of shops: cafe tables against the shop windows where the
     /// pavement is wide enough to walk past, and newspaper stands.
     fn shop_fronts(&mut self, seed: Seed) {
@@ -2502,6 +2635,44 @@ mod tests {
         let again = TownWorld::generate(seed, TownParams::sample(seed, 40_000.0)).everything();
         assert_eq!(w.props, again.props);
     }
+    /// Towns have water towers, never crowded together, each with its
+    /// feet on level ground clear of roads and houses.
+    #[test]
+    #[ignore = "daily (slow blocker): scripts/check.sh --daily, and CI's first run of the day"]
+    fn water_towers_stand_apart_on_free_level_ground() {
+        for (seed, people) in [(1, 6_000.0), (2, 40_000.0)] {
+            let seed = Seed(seed);
+            let tw = TownWorld::generate(seed, TownParams::sample(seed, people));
+            let w = tw.everything();
+            let towers: Vec<&Prop> = (w.props.iter().map(|x| &x.1))
+                .filter(|x| x.kind == PropKind::WaterTower)
+                .collect();
+            eprintln!("{people} people: {} water towers", towers.len());
+            // A small town may have none; a big one has several.
+            assert!(
+                !towers.is_empty(),
+                "a town of {people} without a water tower"
+            );
+            assert!(people < 10_000.0 || towers.len() >= 4, "too few");
+            for (k, t) in towers.iter().enumerate() {
+                for u in &towers[k + 1..] {
+                    assert!(t.pos.distance(u.pos) > 20.0, "two towers side by side");
+                }
+                for f in t.footprints() {
+                    let near = w.buildings.iter().any(|(_, b)| {
+                        let s = &b.site;
+                        let d = f.at() - s.origin;
+                        let (x, z) = (d.dot(s.along), d.dot(s.inward));
+                        let r = f.reach();
+                        x > -r && x < s.size.x + r && z > -r && z < s.size.y + r
+                    });
+                    assert!(!near, "a water tower reaches into a building");
+                    assert!((tw.ground(f.at()) - t.y).abs() < 0.6, "a leg in the air");
+                }
+            }
+        }
+    }
+
     #[test]
     fn gang_cars_stand_at_their_hideouts() {
         let seed = Seed(1);

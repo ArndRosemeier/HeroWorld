@@ -3,6 +3,13 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.360 (2026-12-25)
+
+- Water towers stand in town now: a cream and turquoise tank on four steel legs with a ladder, a railed walk and a red beacon on top, beside the works or on open ground.
+- A strong hero (level 5 and up) can knock one over. It comes down on whoever stands under it, hits much harder than a lamp post over the whole width of its tank, and the tank bursts in a splash. It never falls into the house beside it, and nobody can lift one.
+- Heroes hold what they lift properly: both arms up, the car or lamp post resting on the hands instead of floating above them. A tree is held upright by its trunk.
+- Towns you know change a little, because the towers needed room.
+
 ## 0.359 (2026-12-25)
 
 - Power combos. In a team, your element clings to every villain you hit, and a hero of another element sets it off: fire on frost is a Steam Burst, frost on energy a Flash Freeze, lightning on necrotic heals you both. Fifteen pairs, fifteen reactions. The sign over a villain's head shows what clings, ringed in gold when your blow will set it off.

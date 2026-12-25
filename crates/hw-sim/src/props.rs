@@ -51,6 +51,8 @@ pub fn toughness(kind: PropKind) -> Option<(f32, Breaks)> {
         PropKind::PostTube => (260.0, Breaks::Topples),
         PropKind::NewsStand => (90.0, Breaks::Smashed),
         PropKind::BusStop => (300.0, Breaks::Smashed),
+        // Four steel legs: a level 5 hero's punch.
+        PropKind::WaterTower => (750.0, Breaks::Topples),
         PropKind::CafeTable(_) => (30.0, Breaks::Smashed),
         PropKind::Fence(_) => (60.0, Breaks::Smashed),
         PropKind::Grave(_) => (160.0, Breaks::Topples),
@@ -81,6 +83,7 @@ pub fn trunk(kind: PropKind) -> (f64, f64) {
         PropKind::PostTube => (0.35, 2.6),
         PropKind::NewsStand => (0.9, 2.2),
         PropKind::BusStop => (1.8, 2.7),
+        PropKind::WaterTower => (hw_gen::urban::props::WATER_TOWER.0 + 0.3, 14.0),
         PropKind::CafeTable(v) if v >= hw_gen::urban::props::CAFE_BISTRO => (0.6, 0.9),
         PropKind::CafeTable(_) => (0.9, 0.9),
         PropKind::Fence(_) => (1.2, 1.0),
@@ -101,6 +104,7 @@ pub fn cost(kind: PropKind) -> f64 {
     match kind {
         PropKind::Car(..) => 12_000.0,
         PropKind::Statue(_) => 20_000.0,
+        PropKind::WaterTower => 30_000.0,
         // Somebody's grandmother's stone: the town minds a great deal.
         PropKind::Grave(_) => 4_000.0,
         PropKind::Kiosk => 6_000.0,
@@ -176,6 +180,36 @@ impl PropDamage {
         self
     }
 
+    /// The way a toppling water tower comes down: `want` if no building
+    /// stands where it would lie, else the nearest way round that is free
+    /// (it glances off the house); `want` after all if it is hemmed in.
+    /// Other props fall as they are hit.
+    fn free_fall(&self, p: &Prop, want: DVec2) -> DVec2 {
+        let (Some(solids), PropKind::WaterTower) = (&self.solids, p.kind) else {
+            return want;
+        };
+        let (_, _, _, r, top) = hw_gen::urban::props::WATER_TOWER;
+        let want = want.normalize_or(DVec2::Y);
+        // Nothing solid 5 m up in the strip it sweeps, from beyond its own
+        // legs to where its roof lands (trees and posts are lower).
+        let free = |d: DVec2| {
+            (2..=8).all(|k| {
+                let along = (top + 2.0) * (k as f64 / 8.0);
+                [-r, 0.0, r].iter().all(|side| {
+                    let q = p.pos + d * along + d.perp() * *side;
+                    !solids.solid_at(DVec3::new(q.x, p.y + 5.0, q.y))
+                })
+            })
+        };
+        [
+            0.0f64, 30.0, -30.0, 60.0, -60.0, 90.0, -90.0, 120.0, -120.0, 150.0, -150.0, 180.0,
+        ]
+        .iter()
+        .map(|deg| DVec2::from_angle(deg.to_radians()).rotate(want))
+        .find(|&d| free(d))
+        .unwrap_or(want)
+    }
+
     fn sync(&self, i: u64, broken: bool) {
         if let Some(s) = &self.solids {
             s.set_prop_broken(DetailId(i), broken);
@@ -243,6 +277,7 @@ impl PropDamage {
             let away = DVec2::new(p.pos.x - at.x, p.pos.y - at.z);
             let along = DVec2::new(dir.x, dir.z);
             let fall = if away.length() > 0.3 { away } else { along };
+            let fall = self.free_fall(&p, fall);
             let fell = yaw_to_byte(fall.x.atan2(fall.y));
             self.broken.insert(
                 i,
@@ -328,23 +363,29 @@ impl PropDamage {
         true
     }
 
-    /// Standing props a hero could tear loose: those whose foot is within
-    /// `r` of `p` and whose toughness is at most `heft`, nearest first.
-    pub fn liftable_near(&self, p: DVec2, r: f64, heft: f32) -> Vec<(u64, Prop)> {
+    /// Every whole prop within `r` of `p`, nearest first.
+    pub fn whole_near(&self, p: DVec2, r: f64) -> Vec<(u64, Prop)> {
         let mut out: Vec<(u64, Prop)> = self
             .near(p, r)
             .into_iter()
-            .filter(|(i, q)| {
-                q.pos.distance(p) <= r
-                    && !self.broken.contains_key(i)
-                    && toughness(q.kind).is_some_and(|(t, _)| t <= heft)
-            })
+            .filter(|(i, q)| q.pos.distance(p) <= r && !self.broken.contains_key(i))
             .collect();
         out.sort_by(|a, b| {
             a.1.pos
                 .distance(p)
                 .total_cmp(&b.1.pos.distance(p))
                 .then(a.0.cmp(&b.0))
+        });
+        out
+    }
+
+    /// Standing props a hero could tear loose: those whose foot is within
+    /// `r` of `p` and whose toughness is at most `heft`, nearest first.
+    pub fn liftable_near(&self, p: DVec2, r: f64, heft: f32) -> Vec<(u64, Prop)> {
+        let mut out = self.whole_near(p, r);
+        // A water tower is felled, not carried.
+        out.retain(|(_, q)| {
+            q.kind != PropKind::WaterTower && toughness(q.kind).is_some_and(|(t, _)| t <= heft)
         });
         out
     }
