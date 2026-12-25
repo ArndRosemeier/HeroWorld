@@ -1301,7 +1301,7 @@ fn spray_can(b: &mut MeshBuilder, lod: Lod) {
 
 /// A burlap swag sack, bulging, tied at the neck with rope; held by the
 /// neck.
-fn sack(b: &mut MeshBuilder, lod: Lod) {
+pub fn sack(b: &mut MeshBuilder, lod: Lod) {
     let burlap = rgb(172, 146, 104);
     let n = lod.pick(14, 8, 5);
     let profile: Vec<(f64, f64)> = (0..=n)

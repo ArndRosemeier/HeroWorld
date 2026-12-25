@@ -47,6 +47,16 @@ fn model(name: &str, lod: Lod, paint: u8) -> Mesh {
         "cruiser_open" => car_shell_into(&mut b, CarModel::Cruiser, paint, lod, true),
         "bubble_open" => car_shell_into(&mut b, CarModel::Bubble, paint, lod, true),
         "hover_open" => car_shell_into(&mut b, CarModel::Hover, paint, lod, true),
+        // The gangs' getaway car, canopy off, with all its sacks aboard.
+        "getaway" => {
+            use hw_gen::urban::props::GANG_PAINT;
+            car_shell_into(&mut b, CarModel::Hover, GANG_PAINT, lod, false);
+            for (at, ..) in hw_client::getawayview::sack_places() {
+                let mut part = MeshBuilder::new();
+                hw_client::streetgear::sack(&mut part, lod);
+                b.append(part, at);
+            }
+        }
         "ambulance" => hw_client::carmesh::ambulance_into(&mut b, lod),
         // The bus in livery HW_PAINT, its doors shut (bus) or open (bus_open).
         "bus" | "bus_open" => hw_client::carmesh::bus_into(&mut b, paint, lod, true),

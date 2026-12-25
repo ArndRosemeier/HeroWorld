@@ -67,6 +67,7 @@
 //! the origin, `HW_ELEMENT=n` the element, 1-6);
 //! `HW_VIEW=indoor HW_PLACE=<Type|Browse|Cook|...>` looks at someone doing that in the nearest
 //! building of halls that has a place for it;
+//! `HW_VIEW=stoop` looks at the tallest stairs up to a street door near the start (`HW_DOOR_SKIP=n`: the n-th),
 //! `HW_VIEW=powers` opens the powers window, `HW_VIEW=origin` shows a new
 //! hero's origin card.
 //! `HW_VIEW=fight` starts in front of the minions, `HW_AUTOFIGHT=1` (or a list of power codes)
@@ -2245,6 +2246,46 @@ fn main() -> EngineResult<()> {
             println!("door view: building {i}, door {} ({:?})", d.key, d.kind);
         } else {
             println!("door view: no {want} door near the start");
+        }
+    } else if view == "stoop" {
+        // `HW_VIEW=stoop [HW_DOOR_SKIP=n]`: the free camera before the
+        // tallest stairs up to a street door within 700 m of the start
+        // (the n-th tallest with HW_DOOR_SKIP).
+        let skip = env_num("HW_DOOR_SKIP").unwrap_or(0) as usize;
+        let mut all = Vec::new();
+        for id in generated.area.building_ids.clone() {
+            let Some(b) = generated.world.building(id) else {
+                continue;
+            };
+            let c = b.site.corners();
+            if (c[0] + c[2]).distance(spawn * 2.0) > 1400.0 || b.base - b.low < 0.5 {
+                continue;
+            }
+            let Some(plan) = town.plan(id.0) else {
+                continue;
+            };
+            for s in hw_gen::stoop::stoops(&plan, b.base, &|q| generated.world.ground(q)) {
+                all.push((s.treads.len(), id.0, plan.site.clone(), s));
+            }
+        }
+        all.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        if let Some((n, i, site, s)) = all.into_iter().nth(skip) {
+            let eye_b = s.foot + s.out * 6.5 + s.down * 3.5;
+            let look_b = (s.landing.rect.min + s.landing.rect.max) * 0.5;
+            let eye = site.to_city(glam::DVec3::new(eye_b.x, s.foot_ground + 2.4, eye_b.y));
+            let look = site.to_city(glam::DVec3::new(
+                look_b.x,
+                (s.top + s.foot_ground) * 0.5 + 0.6,
+                look_b.y,
+            ));
+            let dir = look - eye;
+            let yaw = dir.x.atan2(dir.z).to_degrees() as f32;
+            let pitch = (dir.y.atan2(DVec2::new(dir.x, dir.z).length())).to_degrees() as f32;
+            fly = FlyCamera::new((eye.x as f32, eye.y as f32, eye.z as f32), yaw, pitch);
+            flying = true;
+            println!("stoop view: building {i}, {n} treads");
+        } else {
+            println!("stoop view: no stairs to a street door near the start");
         }
     } else if view == "inside" {
         // Start in the lobby of the tallest building near the start.
@@ -5130,7 +5171,28 @@ fn main() -> EngineResult<()> {
             // The hideouts' safes, and where they stand for the things in them.
             safes.update(world, &heroes)?;
             police_view.update(world, &heroes, frame.dt)?;
-            getaways.update(world, &heroes, frame.dt)?;
+            // The sacks in a heist's car (a car caught in flight is full).
+            let loot: Vec<hw_client::getawayview::Loot> = cases
+                .cases
+                .values()
+                .filter(|s| s.stage == hw_sim::missions::INSIDE)
+                .filter_map(|s| {
+                    use hw_client::getawayview::{Loot, SACKS};
+                    let sacks = match s.kind {
+                        hw_sim::missions::CaseKind::Heist => {
+                            (s.gauge * SACKS as f32).round() as usize
+                        }
+                        hw_sim::missions::CaseKind::Chase => SACKS,
+                        _ => return None,
+                    };
+                    Some(Loot {
+                        car: s.mark,
+                        at: s.at,
+                        sacks,
+                    })
+                })
+                .collect();
+            getaways.update(world, &heroes, &loot, frame.dt)?;
             // A case after something that moves points at it where it is.
             cases.follow(&heroes);
             cases.safes = heroes

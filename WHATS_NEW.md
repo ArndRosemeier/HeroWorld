@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.341 (2026-12-25)
+
+- You can see the loot in a heist's getaway car: every sack the bagmen bring drops onto the pile on its rear bench, and the pile flies off with the car.
+
 ## 0.340 (2026-12-25)
 
 - No street lamp, bin or tree stands on the stairs up to a street door any more, and the foot of every flight is free.
