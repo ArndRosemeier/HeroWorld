@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.363 (2026-12-25)
+
+- The moment a city event begins no longer makes the world hitch: where the saucers and pirate airships will hang is now worked out in the background.
+
 ## 0.362 (2026-12-25)
 
 - The world no longer stutters for moments in a big fight or during a city event. Two things held the game's server up, by up to four tenths of a second at a time with the colossus in town: a power waiting for its target, and villains looking for their way round walls. Both now cost a fraction of what they did.

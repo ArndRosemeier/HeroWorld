@@ -314,6 +314,9 @@ fn craft_for(
 pub struct CityEvents {
     /// The one that is on.
     pub current: Option<CityEvent>,
+    /// The one that starts at the next step, and its raiders' craft as
+    /// their worker sends them (see `begin`).
+    coming: Option<(CityEvent, std::sync::mpsc::Receiver<Vec<Craft>>)>,
     /// What breaches left behind, until nobody is near.
     pub remains: Vec<CityEvent>,
     /// How many have started (seeds the next).
@@ -373,13 +376,21 @@ impl CityEvents {
         let heroes = seen_heroes(world);
         self.clear_remains(tick, &heroes);
         self.note_sites(incidents, &heroes);
+        if let Some((mut ev, craft)) = self.coming.take() {
+            // Planned a second ago: its raiders' ways in are worked out by
+            // now (were they not, this waits for them, as it always did).
+            ev.craft = craft.recv().unwrap_or_default();
+            ev.since = tick;
+            self.news.push(ev.news());
+            self.current = Some(ev);
+        }
         if self.current.is_some() {
             self.run(world, tick, incidents, alarms, &heroes);
         } else {
             incidents.ended.clear();
             self.begin(world, tick, incidents, &heroes);
         }
-        incidents.paused = self.current.is_some();
+        incidents.paused = self.current.is_some() || self.coming.is_some();
     }
 
     /// What a breach left is cleared away once nobody is near.
@@ -583,19 +594,31 @@ impl CityEvents {
             phase: Phase::Alarm,
             since: tick,
             level,
-            craft: incidents
-                .town()
-                .map(|w| craft_for(w, &solids, &plan.sites))
-                .unwrap_or_default(),
-            planned: plan.sites,
+            craft: Vec::new(),
+            planned: plan.sites.clone(),
             sites: Vec::new(),
             total: 0,
             won: 0,
             lost: 0,
             credited: BTreeSet::new(),
         };
-        self.news.push(ev.news());
-        self.current = Some(ev);
+        // Where the raiders' craft moor and how high they sail in takes a
+        // search over the roofs for each (20 to 50 ms): on a worker, not in
+        // the tick. The event starts at the next second's step whatever
+        // the worker's pace, so the same game gives the same event tick.
+        let (tx, rx) = std::sync::mpsc::channel();
+        let sites = plan.sites;
+        let work = move || {
+            let _ = tx.send(craft_for(&town, &solids, &sites));
+        };
+        let spawned = std::thread::Builder::new()
+            .name("event craft".into())
+            .spawn(work.clone());
+        if spawned.is_err() {
+            // No thread to be had: here and now, as before.
+            work();
+        }
+        self.coming = Some((ev, rx));
     }
 
     /// The solids of the events' machines at `tick`, those near any of
