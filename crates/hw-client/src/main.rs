@@ -696,6 +696,8 @@ fn main() -> EngineResult<()> {
     });
     if let Some(n) = demo_trophies {
         base.load(hw_client::trophies::Shelf::sample(n));
+        // With `HW_PLINTH=<slot>` that plinth's plate shows too.
+        base.demo_plate = std::env::var("HW_PLINTH").ok().and_then(|v| v.parse().ok());
     }
     let mut trophies_saved = base.shelf.clone();
     let mut base_sited = false;

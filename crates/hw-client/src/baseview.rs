@@ -59,6 +59,9 @@ pub struct BaseView {
     phases: BTreeMap<u32, Phase>,
     /// What there is to tell (taken by `main` for the chat).
     pub words: Vec<Word>,
+    /// A plinth whose plate shows wherever the hero stands (screenshots:
+    /// `HW_PLINTH` with `HW_TROPHIES`).
+    pub demo_plate: Option<usize>,
     /// The plinth the hero stands in front of.
     reading: Option<usize>,
 }
@@ -157,7 +160,7 @@ impl BaseView {
     /// is near the base, and the plinth our hero (at `hero`) stands in
     /// front of.
     pub fn update(&mut self, world: &mut World, eye: Vec3, hero: Option<Vec3>) -> EngineResult<()> {
-        self.reading = None;
+        self.reading = self.demo_plate;
         let Some((l, base, yaw)) = self.site.clone() else {
             return Ok(());
         };

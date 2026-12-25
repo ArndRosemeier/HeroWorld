@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.353 (2026-12-25)
+
+- For screenshots only: `HW_TROPHIES` with `HW_PLINTH` shows that plinth's name plate in the hero's base. Nothing changes in play.
+
 ## 0.352 (2026-12-25)
 
 - People waiting for the walk light no longer all stand on one spot, one inside the other: each takes a place beside or behind the others. The same where many walks end at one corner.
