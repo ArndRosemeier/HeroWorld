@@ -217,9 +217,16 @@ level) and to **unspent karma** (which buys powers). Spending never lowers your 
   (1 + 0.04 × max(0, l − 5))`). Cap: level 20 (karma keeps coming after it, for powers).
 - Each level-up refills health and energy, with a burst of light and a fanfare.
 - Pacing target: level 2 in about ten minutes, level 5 (flight) in about an hour, level 20
-  in about ten hours. `tests/powers.rs` plays the first hour (level 5 ≈ 62 minutes for a
-  bot before the power trees; about 75 since, to be balanced); `tests/high_tiers.rs`
-  plays all ten (`cargo test --release -p hw-sim --test high_tiers -- --ignored`).
+  in about ten hours. `tests/powers.rs` plays the first hour (level 5 after 51 minutes);
+  `tests/high_tiers.rs` plays all ten (`cargo test --release -p hw-sim --test high_tiers
+  -- --ignored`): level 10 after 2.0 h, 15 after 4.8 h, 20 after 9.8 h, with 18 powers
+  owned by then when every augment found is traded in.
+- **A villain beaten in a fight pays a seasoned hero less** (0.361, `progress::fight_karma`):
+  its karma is divided by `1 + 0.07 × max(0, level − 5)`, so a 7-karma minion pays 7 up
+  to level 5, 5 at level 12 and 3 at level 20. A hero with a dozen powers clears a street
+  corner three times as fast as a new one (about 30 villains a minute against 18), and
+  without this level 20 came after 6.4 hours. Bonuses are not cut: a closed case, a city
+  event, a rescue and the nemesis pay as before.
 
 | Level | Lifetime karma | Level | Lifetime karma |
 | --- | --- | --- | --- |

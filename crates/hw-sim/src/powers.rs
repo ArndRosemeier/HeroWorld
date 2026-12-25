@@ -555,7 +555,9 @@ const BEAM: Fields = Fields {
 const METEOR: Fields = Fields {
     damage: 32.0,
     range: 45.0,
-    radius: 5.5,
+    // Wide enough for a street group as it stands now, its shooters a few
+    // steps behind its brawlers.
+    radius: 6.0,
     delay: 1.2,
     knock: 1.0,
     wreck: 3.0,

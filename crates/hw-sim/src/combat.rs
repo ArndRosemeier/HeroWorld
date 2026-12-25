@@ -5047,7 +5047,7 @@ fn pay_out(actors: &[Actor], out: &mut Out) {
             if h.body.pos.distance(v.body.pos) > REWARD_RADIUS {
                 continue;
             }
-            let karma = crate::progress::defeat_karma(base, v.f.level, h.f.level);
+            let karma = crate::progress::fight_karma(base, v.f.level, h.f.level);
             let bounty = 1.0 + h.f.kit.passive.bounty;
             out.rewards.push(Reward {
                 hero: h.id,

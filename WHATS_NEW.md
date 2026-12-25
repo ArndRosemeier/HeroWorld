@@ -3,6 +3,11 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.361 (2026-12-25)
+
+- Level 20 takes about ten hours again. It had crept down to about six and a half, because a hero with many powers clears a street corner three times as fast as a new one. From level 6 on, each villain you beat in a fight pays a little less karma per level (7 at level 5, 5 at level 12, 3 at level 20). The first five levels are as quick as before, and the bonuses for cases, city events, rescues and your nemesis are untouched.
+- Strikes from the sky (Orbital Ray and its kin) are a little wider, 6 m instead of 5.5, so they catch a gang whose shooters stand behind its brawlers.
+
 ## 0.360 (2026-12-25)
 
 - Water towers stand in town now: a cream and turquoise tank on four steel legs with a ladder, a railed walk and a red beacon on top, beside the works or on open ground.

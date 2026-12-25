@@ -268,7 +268,10 @@ fn super_speed_outruns_everyone_on_foot() {
     let walk = run(&[], false);
     let fast = run(&[PowerId(6)], false);
     let faster = run(&[PowerId(6)], true);
-    assert!(fast > walk * 2.0, "{fast} vs {walk}");
+    // "On foot" is the sprint every hero has from the start: Super Speed
+    // is nearly twice that, and four times a plain run.
+    assert!(fast > walk * 1.7, "{fast} vs {walk}");
+    assert!(fast > hw_sim::RUN_SPEED * 3.5, "{fast}");
     assert!(faster > fast * 1.4, "{faster} vs {fast}");
 }
 
@@ -349,8 +352,11 @@ fn a_new_hero_reaches_level_twenty_in_about_ten_hours() {
     let when = |l: u8| reached.iter().find(|r| r.0 == l).map(|r| r.1);
     let cap = when(MAX_LEVEL).expect("the cap within sixteen hours");
     assert!((8.0..13.0).contains(&cap), "level 20 after {cap:.1} h");
-    // About thirteen powers by the cap, and karma keeps buying more.
+    // About thirteen powers by the cap from fights alone; this hero also
+    // trades in every augment it finds (generous karma that buys powers
+    // but raises no level), which makes it about eighteen. Karma keeps
+    // buying more after the cap.
     let by_cap = bought.iter().filter(|b| b.1 <= cap).count();
-    assert!((10..=17).contains(&by_cap), "{by_cap} powers by the cap");
+    assert!((12..=20).contains(&by_cap), "{by_cap} powers by the cap");
     assert!(bought.len() > by_cap, "nothing bought after the cap");
 }

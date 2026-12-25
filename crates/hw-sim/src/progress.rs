@@ -12,8 +12,10 @@
 //! Pacing: one level costs about one first-row power, level 2 comes after
 //! about ten minutes of play, level 20 after about ten hours, with about
 //! thirteen powers owned by then (half a tree and a few travel powers).
-//! A minion is worth six or seven karma, and a hero beats about ten a
-//! minute, walking between street corners (`tests/powers.rs` plays it).
+//! A minion is worth six or seven karma to a new hero and three to one of
+//! level 20 ([`fight_karma`]): a new hero beats about eighteen a minute
+//! walking between street corners, one with a dozen powers about thirty
+//! (`tests/powers.rs` and `tests/high_tiers.rs` play it).
 
 use crate::powers::{self, Element, Tree};
 use hw_net::{OwnedPower, PowerId, Sheet};
@@ -341,6 +343,20 @@ pub fn defeat_karma(base: f32, villain: u8, hero: u8) -> u32 {
     (base * k).round().max(1.0) as u32
 }
 
+/// Past level 5 a villain beaten in a fight pays this much less per level
+/// (7 karma at level 5, 5 at level 12, 3 at level 20): a hero with a dozen
+/// powers clears a street corner three times as fast as a new one, and
+/// level 20 should still take about ten hours. Bonuses (a case closed, a
+/// city event, the nemesis) are not cut: they go by [`defeat_karma`].
+pub const SEASONED_STEP: f32 = 0.07;
+
+/// Karma for a villain beaten in a fight: [`defeat_karma`], less for a
+/// seasoned hero (see [`SEASONED_STEP`]).
+pub fn fight_karma(base: f32, villain: u8, hero: u8) -> u32 {
+    let seasoned = 1.0 + SEASONED_STEP * hero.saturating_sub(5) as f32;
+    defeat_karma(base / seasoned, villain, hero)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -479,6 +495,11 @@ mod tests {
         assert!(defeat_karma(10.0, 4, 3) > 10);
         assert!(defeat_karma(10.0, 1, 5) < 5);
         assert!(defeat_karma(10.0, 1, 20) >= 1);
+        // A fight pays a seasoned hero less; a bonus is not cut.
+        assert_eq!(fight_karma(7.0, 5, 5), 7);
+        assert_eq!(fight_karma(7.0, 12, 12), 5);
+        assert_eq!(fight_karma(7.0, 20, 20), 3);
+        assert_eq!(defeat_karma(400.0, 20, 20), 400);
     }
 
     #[test]
