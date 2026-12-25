@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.339 (2026-12-25)
+
+- The launcher gets new versions again. It had been stuck on 0.335 since the 9th, so this update brings you everything below at once.
+
 ## 0.338 (2026-12-24)
 
 - Much faster: the game runs on the newest Engine (0.508) and Actors. On our test PC the street went from 59 to 89 frames a second and a flight over town from 51 to 69.

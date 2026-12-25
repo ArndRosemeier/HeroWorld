@@ -15,6 +15,9 @@ jobs:
     runs-on: windows-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      # A step's `if` cannot read secrets (GitHub then rejects the whole
+      # file), so whether they are set is worked out here.
+      HAS_LICENSED: ${{ secrets.PRIVATE_ASSETS_TOKEN != '' && secrets.HW_PACK_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Skip when this version is already published
@@ -44,7 +47,7 @@ jobs:
         if: steps.want.outputs.build == 'yes'
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/fetch-packs.ps1
       - name: Pack private licensed assets (.hwpk)
-        if: steps.want.outputs.build == 'yes' && secrets.PRIVATE_ASSETS_TOKEN != '' && secrets.HW_PACK_KEY != ''
+        if: steps.want.outputs.build == 'yes' && env.HAS_LICENSED == 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.PRIVATE_ASSETS_TOKEN }}
@@ -68,6 +71,10 @@ jobs:
           src_dir="$(dirname "$manifest_file")"
           target/release/hw-pack.exe pack "$src_dir" assets/metahumans.hwpk
           target/release/hw-pack.exe verify assets/metahumans.hwpk
+      - name: Say so when the licensed assets are left out
+        if: steps.want.outputs.build == 'yes' && env.HAS_LICENSED != 'true'
+        shell: bash
+        run: echo "::warning::PRIVATE_ASSETS_TOKEN or HW_PACK_KEY is not set, so this build has no MetaHumans pack"
       - name: Build
         if: steps.want.outputs.build == 'yes'
         shell: bash
