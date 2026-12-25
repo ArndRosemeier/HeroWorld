@@ -528,6 +528,16 @@ pub(crate) fn sheet_to_json(s: &Sheet) -> Value {
         "bag": s.bag.iter().map(|a| augment_to_json(*a)).collect::<Vec<_>>(),
         // What the hero found exploring, in the world it was found in.
         "finds": finds_to_json(&s.finds),
+        // The villain who took the hero personally, and how the feud
+        // stands (see `hw_sim::nemesis`).
+        "nemesis": json!({
+            "seed": s.nemesis.seed,
+            "gang": s.nemesis.gang,
+            "beaten": s.nemesis.beaten,
+            "won": s.nemesis.won,
+            "locked": s.nemesis.locked,
+            "since": s.nemesis.since,
+        }),
         // Where the hero's portals lead, in the world it was marked in
         // (a string: JSON numbers lose bits past 2^53).
         "portal_home": s.gate_home.map(|g| json!({
@@ -617,6 +627,18 @@ fn finds_to_json(f: &hw_net::FindBook) -> Value {
 
 /// A hero's finds from their file; an empty book for a file without any
 /// (heroes from before there was anything to find) or with junk.
+fn feud_from_json(v: &Value) -> hw_net::Feud {
+    let num = |k: &str| v.get(k).and_then(|x| x.as_u64()).unwrap_or(0);
+    hw_net::Feud {
+        seed: num("seed").min(u32::MAX as u64) as u32,
+        gang: num("gang").min(255) as u8,
+        beaten: num("beaten").min(hw_sim::nemesis::LAST as u64) as u8,
+        won: num("won").min(255) as u8,
+        locked: num("locked").min(255) as u8,
+        since: num("since").min(u32::MAX as u64) as u32,
+    }
+}
+
 fn finds_from_json(v: &Value) -> hw_net::FindBook {
     let bytes = |x: &Value| -> Vec<u8> {
         x.as_array().map_or_else(Vec::new, |a| {
@@ -709,6 +731,7 @@ pub(crate) fn sheet_from_json(v: &Value) -> Option<Sheet> {
             .map(|list| list.iter().filter_map(augment_from_json).collect())
             .unwrap_or_default(),
         finds: Box::new(finds_from_json(&v["finds"])),
+        nemesis: feud_from_json(&v["nemesis"]),
     };
     if num("version") < 2 {
         // Before the power trees: every power back, nothing picked.

@@ -183,16 +183,31 @@ fn gang_index(gang: u8) -> usize {
         .unwrap_or(0)
 }
 
-/// The name of the nemesis `seed` of `gang`, and whether it is a woman.
-pub fn name(seed: u32, gang: u8) -> (&'static str, bool) {
-    let names = &NAMES[gang_index(gang)];
-    names[(Seed(seed as u64).child("name").0 % names.len() as u64) as usize]
+/// Which of their gang's names the nemesis `seed` has.
+fn name_index(seed: u32) -> usize {
+    (Seed(seed as u64).child("name").0 % NAMES[0].len() as u64) as usize
 }
 
-/// The looks they wear, one of 256 (rides on the entity: see
-/// [`combat::Enemy::look`]).
-pub fn look(seed: u32) -> u8 {
-    (Seed(seed as u64).child("look").0 & 0xff) as u8
+/// The name of the nemesis `seed` of `gang`, and whether it is a woman.
+pub fn name(seed: u32, gang: u8) -> (&'static str, bool) {
+    NAMES[gang_index(gang)][name_index(seed)]
+}
+
+/// The looks they wear (rides on the entity: see [`combat::Enemy::look`]):
+/// their gang in the top two bits, which of its names in the next three,
+/// and one of eight cuts of costume, so the same nemesis looks the same on
+/// every machine and whoever draws them knows who they are.
+pub fn look(seed: u32, gang: u8) -> u8 {
+    let cut = (Seed(seed as u64).child("look").0 & 7) as u8;
+    (gang_index(gang) as u8) << 6 | (name_index(seed) as u8) << 3 | cut
+}
+
+/// What a look byte says: (the gang, the name, a woman, the cut of the
+/// costume, 0-7).
+pub fn of_look(look: u8) -> (Faction, &'static str, bool, u8) {
+    let gang = (look >> 6) as usize;
+    let (name, woman) = NAMES[gang][(look >> 3 & 7) as usize];
+    (GANGS[gang], name, woman, look & 7)
 }
 
 /// What they say at `event`, `k` picking one of the lines (it wraps).
@@ -841,7 +856,7 @@ impl Nemeses {
             if en.kind == EnemyKind::Nemesis {
                 id = n.0;
                 en.grudge = grudge;
-                en.look = Some(look(h.feud.seed));
+                en.look = Some(look(h.feud.seed, h.feud.gang));
                 f.max_health *= TOUGHER[grudge as usize];
                 f.health = f.max_health;
             }

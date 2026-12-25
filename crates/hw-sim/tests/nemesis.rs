@@ -151,7 +151,11 @@ fn they_strike_escape_arrest_and_come_back_stronger_until_their_last_stand() {
             .find(|e| e.id == id)
             .expect("replicated");
         assert_eq!(kind.kind, EntityKind::Nemesis);
-        assert_eq!(kind.mount, Some((id, nemesis::look(seed))));
+        let look = nemesis::look(seed, Faction::Jackets.index() as u8);
+        assert_eq!(kind.mount, Some((id, look)));
+        let (gang, name, woman, _) = nemesis::of_look(look);
+        assert_eq!(gang, Faction::Jackets);
+        assert_eq!((name, woman), nemesis::name(seed, gang.index() as u8));
         // The hero wins (this is about the feud's rules, not about how
         // hard the fight is: the bot goes for the nemesis and lets the
         // crew punch, so it gets health to spare).
