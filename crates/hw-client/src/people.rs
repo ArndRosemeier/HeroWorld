@@ -816,6 +816,15 @@ const COSTUMES: &[Costume] = &[
     ),
 ];
 
+/// What each of the costumes above is made of.
+#[cfg(test)]
+pub fn costume_garments() -> Vec<Vec<String>> {
+    COSTUMES
+        .iter()
+        .map(|c| c.3.iter().map(|g| g.to_string()).collect())
+        .collect()
+}
+
 /// The costumes above that the catalog can make.
 fn costumes(catalog: &CharacterCatalog) -> Vec<actors_generator::OutfitPreset> {
     COSTUMES

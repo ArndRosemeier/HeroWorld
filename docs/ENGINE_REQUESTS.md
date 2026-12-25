@@ -246,7 +246,7 @@ Not taken yet, and why: `World::reset` (back to the title still restarts the pro
 teardown that cannot leak; worth a thread of its own), `AnimatedModel::footfalls` (the hero's
 steps are still timed by stride length; needs the clip clock from the hero view),
 `Label::mark`, `MapPin::Pointer` and the skinned-UI widgets (HeroWorld draws its own labels,
-minimap and UI), Engine's `dress` and loose cloth (Actors fits its garments itself; a change
+minimap and UI), Engine's `dress` and loose cloth for the generated people (the MetaHumans use both since 0.357; Actors fits its garments itself; a change
 for Actors' adapter), `GroundLayers::with_under_land` and `with_scatter` (the town ground is
 not painted ground layers yet).
 

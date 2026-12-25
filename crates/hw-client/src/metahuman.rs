@@ -16,6 +16,7 @@ use actors_generator::{costume_dyes_solid, costume_finish, CharacterConfig, COST
 use actors_human::costume::{build_costume, costume_hides_hair, has_costume};
 use actors_human::PartsBody;
 use engine::anim::{AnimatedModel, SkinMesh, MAX_JOINTS};
+use engine::dress::{even_rims, DressStyle, Dresser, Garment};
 use engine::limits::EngineLimits;
 use engine::mesh::{AlbedoMap, EyeLook, MaterialMaps, SurfaceLook};
 use engine::world::{EntityId, World};
@@ -28,11 +29,9 @@ use std::sync::{Arc, Mutex};
 /// Maximum magnitude of a MetaHuman face slider weight.
 pub const FACE_WEIGHT_LIMIT: f32 = 2.5;
 
-/// Normal displacement per garment layer unit (2.8 mm) so layered HeroWorld
-/// garments (`skin_body`/`head` < `tights` < `briefs` < `tank-top` < `boots`)
-/// clear MetaHuman's clavicle skirt and never poke through each other.
-const LAYER_GAP: f32 = 0.0028;
-const MAX_GARMENT_OFFSET: f32 = 0.012;
+/// How far (metres) clothes are taken to stand off the skin where the costume
+/// kit finds none to measure.
+const GARMENT_CLEARANCE: f32 = 0.006;
 
 /// Maximum texture dimension for player heroes' non-groom maps, alpha-card
 /// grooms (pre-downscaled with strand-preserving alpha coverage so GPU mipmaps
@@ -1093,16 +1092,6 @@ pub struct CostumeClearance {
     pub waist_offset: f32,
 }
 
-/// Displaces a mesh's vertices outward along unit vertex normals by `offset` m.
-fn displace_mesh_along_normals(mesh: &mut SkinMesh, offset: f32) {
-    if offset <= 0.0 {
-        return;
-    }
-    for (p, n) in mesh.positions.iter_mut().zip(mesh.normals.iter()) {
-        *p += n.normalize_or_zero() * offset;
-    }
-}
-
 /// Measures how far worn garment meshes protrude in front of `part` along
 /// `part`'s outward vertex normals (within local neighbourhood `radius`), so
 /// procedural emblems and belts clear the actual outer garment surface
@@ -1655,7 +1644,7 @@ pub fn pick_hair_groom<'a>(
     Some(choices[idx])
 }
 
-// ------------------------------------------------------------------ texture memory & layer offsets
+// ------------------------------------------------------------------ texture memory & wearing order
 
 type MapCacheKey = (u64, u32, u32, u32, bool, bool, u8);
 static MAP_CACHE: Mutex<BTreeMap<MapCacheKey, AlbedoMap>> = Mutex::new(BTreeMap::new());
@@ -1907,8 +1896,7 @@ fn is_waist_garment(id: &str) -> bool {
 }
 
 /// Strips triangles from `mesh` whose three corner vertices all have `y < y_cut`.
-/// Used to remove hidden `tights` foot/toe geometry tucked inside worn boots and
-/// MetaHuman's lower `head` clavicle skirt tucked below the `tights` neckline.
+/// Used to remove the toes of the tights inside worn boots.
 pub fn strip_triangles_below_y(mesh: &mut SkinMesh, y_cut: f32) {
     let n = mesh.positions.len();
     let below = |v: u32| (v as usize) < n && mesh.positions[v as usize].y < y_cut;
@@ -1921,53 +1909,50 @@ pub fn strip_triangles_below_y(mesh: &mut SkinMesh, y_cut: f32) {
     mesh.indices = kept.into();
 }
 
-/// Computes the front-centre neckline `max_y` of a full-body `tights` mesh.
-fn tights_front_neckline_y(mesh: &SkinMesh) -> Option<f32> {
-    mesh.positions
-        .iter()
-        .filter(|p| p.x.abs() < 0.05 && p.z > 0.0)
-        .map(|p| p.y)
-        .reduce(f32::max)
-}
-
-/// Computes the effective outward layer order for a garment among `worn`.
-/// Returns `0.0` for head/face accessories (`fedora`, glasses) that hide zero
-/// body vertices so they are never bloated.
-pub fn garment_effective_layer(
-    gid: &str,
-    info: Option<&ExportGarmentInfo>,
-    worn: &[String],
-) -> f32 {
+/// The place of a garment in the order clothes are put on: higher lies further
+/// out. Every pair that can be worn together and meets on the body gets two
+/// different numbers, because garments at the same height cross each other.
+/// `0.0` for what lies on no other garment (hats, glasses).
+///
+/// Long gloves go over shirt sleeves and tights, under jackets and coats;
+/// boots go over trouser legs, low shoes under them; skirts hang over boots.
+pub fn wearing_order(gid: &str, info: Option<&ExportGarmentInfo>, worn: &[String]) -> f32 {
     let hides_body = info.is_some_and(|i| !i.hides_body_vertices.is_empty());
-    let is_body_item = hides_body || BODY_GARMENT_HINTS.iter().any(|h| gid.contains(h));
-    if !is_body_item {
+    let covers = |hints: &[&str]| hints.iter().any(|h| gid.contains(h));
+    if !hides_body && !covers(BODY_GARMENT_HINTS) {
         return 0.0;
     }
-    let mut layer = info.map(|i| i.layer).filter(|&l| l > 0.0).unwrap_or(1.5);
-    let has_tights = worn.iter().any(|g| g == "tights");
-    let has_legs = has_tights
-        || worn
-            .iter()
-            .any(|g| g.contains("trousers") || g.contains("pants"));
-    if gid == "tights" {
-        // Give tights enough clearance (~4.6 mm) to clear MetaHuman's upper-chest
-        // head/clavicle seam in heroic and action poses.
-        layer = layer.max(1.65);
-    } else if gid == "briefs" && has_tights {
-        // Briefs worn over superhero tights must sit outside tights (1.65) and
-        // cleanly under tank-tops / vests (2.5+).
-        layer = layer.max(2.2);
-    } else if is_footwear(gid) && has_legs {
-        // Boots/shoes worn over tights/pants need generous ankle/toe clearance.
-        layer = layer.max(3.3);
-    } else if is_glove(gid) {
-        // Keep fingers slim while clearing tights sleeves.
-        layer = layer.clamp(1.9, 2.15);
-    } else if has_tights && is_torso_garment(gid) {
-        // Outer torso pieces (tank-top, vest, sweater) sit clearly over tights & briefs.
-        layer = layer.max(2.55);
+    let over_tights = worn.iter().any(|g| g == "tights");
+    match gid {
+        // The superhero's trunks: over the tights.
+        "briefs" if over_tights => 1.2,
+        "briefs" => 1.0,
+        "tights" => 1.1,
+        "longsleeve" => 1.6,
+        "future-trousers" => 1.65,
+        "worksuit" => 1.75,
+        "future-shorts" => 1.8,
+        "tank-top" => 1.85,
+        "future-vest" => 2.1,
+        "fisherman-sweater" => 2.4,
+        "jacket-jeans" => 2.45,
+        "skirt" => 2.8,
+        "gauntlet-gloves" => 2.75,
+        "blouse-pencil-skirt" | "halter-midi" | "shift-dress" => 2.85,
+        "future-mantle" => 2.9,
+        "future-cuffs" => 3.2,
+        "future-bolero" => 3.3,
+        "future-belt" => 3.5,
+        // Whatever else a pack may bring, by what it is.
+        _ if is_glove(gid) => 2.2,
+        _ if covers(&["shoe", "sneaker", "ankle-boot"]) => 1.3,
+        _ if is_footwear(gid) => 2.6,
+        _ if covers(&["pants", "trousers"]) => 1.7,
+        _ if covers(&["coat"]) => info.map_or(4.5, |i| i.layer.max(4.5)),
+        _ if covers(&["suit"]) => 2.5,
+        _ if covers(&["dress", "gown"]) => 2.85,
+        _ => info.map(|i| i.layer).filter(|&l| l > 0.0).unwrap_or(1.5),
     }
-    layer
 }
 
 /// Resolves active `face:*` morph target weights present on `model`.
@@ -1989,6 +1974,246 @@ fn resolve_initial_morphs(
         }
     }
     out
+}
+
+/// How near (metres) the hem of a top or a skirt the cloth under it stays whole.
+const HEM_MARGIN: f32 = 0.045;
+
+/// Points by grid cell, to ask whether any lies near.
+struct Near {
+    cells: std::collections::HashMap<[i32; 3], Vec<Vec3>>,
+}
+
+impl Near {
+    fn cell(p: Vec3) -> [i32; 3] {
+        (p / HEM_MARGIN).floor().as_ivec3().to_array()
+    }
+
+    fn of(points: impl Iterator<Item = Vec3>) -> Self {
+        let mut cells: std::collections::HashMap<[i32; 3], Vec<Vec3>> = Default::default();
+        for p in points {
+            cells.entry(Self::cell(p)).or_default().push(p);
+        }
+        Self { cells }
+    }
+
+    /// Whether one of the points lies within [`HEM_MARGIN`] of `p`.
+    fn any(&self, p: Vec3) -> bool {
+        let [x, y, z] = Self::cell(p);
+        (-1..=1).any(|i| {
+            (-1..=1).any(|j| {
+                (-1..=1).any(|k| {
+                    let cell = self.cells.get(&[x + i, y + j, z + k]);
+                    cell.is_some_and(|c| c.iter().any(|q| q.distance(p) < HEM_MARGIN))
+                })
+            })
+        })
+    }
+}
+
+/// An open edge shorter than this (metres across) is a seam or a stray hole in
+/// the garment, no hem, neck or arm hole.
+const LEAST_OPENING: f32 = 0.14;
+
+/// The points of a mesh's openings: hem, neck, arm holes.
+fn rim_points(mesh: &SkinMesh) -> Vec<Vec3> {
+    // Points split for their texture count as one.
+    let key = |v: u32| {
+        let p = mesh.positions[v as usize] * 1e4;
+        p.round().as_ivec3().to_array()
+    };
+    let mut sides: BTreeMap<_, u32> = BTreeMap::new();
+    for t in mesh.indices.as_chunks::<3>().0 {
+        for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+            let (a, b) = (key(a), key(b));
+            *sides.entry((a.min(b), a.max(b))).or_default() += 1;
+        }
+    }
+    let mut next: BTreeMap<[i32; 3], Vec<[i32; 3]>> = BTreeMap::new();
+    for ((a, b), _) in sides.into_iter().filter(|(_, n)| *n == 1) {
+        next.entry(a).or_default().push(b);
+        next.entry(b).or_default().push(a);
+    }
+    // Edge by edge round each opening.
+    let mut rims = Vec::new();
+    while let Some((start, first)) = next.pop_first() {
+        let mut open = first;
+        let mut edge = vec![start];
+        while let Some(p) = open.pop() {
+            if let Some(more) = next.remove(&p) {
+                edge.push(p);
+                open.extend(more);
+            }
+        }
+        let edge: Vec<Vec3> = (edge.into_iter())
+            .map(|p| Vec3::from(p.map(|x| x as f32)) * 1e-4)
+            .collect();
+        let low = edge.iter().copied().fold(Vec3::INFINITY, Vec3::min);
+        let high = edge.iter().copied().fold(Vec3::NEG_INFINITY, Vec3::max);
+        if (high - low).length() >= LEAST_OPENING {
+            rims.extend(edge);
+        }
+    }
+    rims
+}
+
+/// Puts back the cloth that dressing left out right under the hem of a top or
+/// a skirt. Dressing leaves cloth out where it would come through and is
+/// covered in every pose it looks at; at a hem the next pose uncovers it, and
+/// then one looks through a hole into the hero. A little cloth over a hem is
+/// the lesser fault. Under gloves and boots nothing slips free: it stays out.
+fn mend_hems(model: &mut AnimatedModel, garments: &[(String, AnimatedModel, f32)]) {
+    let snug = |id: &str| is_glove(id) || is_footwear(id);
+    let find = |model: &AnimatedModel, m: &SkinMesh| {
+        let same =
+            |x: &SkinMesh| x.material == m.material && x.positions.len() == m.positions.len();
+        model.meshes.iter().position(same)
+    };
+    /// A garment as it lies on the body now, with all its faces.
+    struct Worn {
+        order: f32,
+        snug: bool,
+        points: Vec<Vec3>,
+        rim: Vec<Vec3>,
+    }
+    let mut worn: Vec<Worn> = Vec::new();
+    for (id, garment, order) in garments {
+        for m in &garment.meshes {
+            let Some(at) = find(model, m) else { continue };
+            let mut whole = model.meshes[at].clone();
+            whole.indices = m.indices.clone();
+            worn.push(Worn {
+                order: *order,
+                snug: snug(id),
+                rim: rim_points(&whole),
+                points: whole.positions.to_vec(),
+            });
+        }
+    }
+    for (id, garment, order) in garments {
+        if snug(id) {
+            continue;
+        }
+        // Per hem over this garment: the hem, and what else lies between them
+        // (that shows there, not this) or holds this in place.
+        let hems: Vec<(Near, Near)> = worn
+            .iter()
+            .filter(|w| w.order > *order && !w.snug)
+            .map(|hem| {
+                let between = worn
+                    .iter()
+                    .filter(|w| w.order > *order && (w.snug || w.order < hem.order));
+                (
+                    Near::of(hem.rim.iter().copied()),
+                    Near::of(between.flat_map(|w| w.points.iter().copied())),
+                )
+            })
+            .collect();
+        for m in &garment.meshes {
+            let Some(at) = find(model, m) else { continue };
+            let mesh = &mut model.meshes[at];
+            let shown: BTreeSet<[u32; 3]> =
+                mesh.indices.as_chunks::<3>().0.iter().copied().collect();
+            let mut indices = mesh.indices.to_vec();
+            for t in m.indices.as_chunks::<3>().0 {
+                let p = t.map(|v| mesh.positions[v as usize]);
+                let near = |to: &Near| p.iter().any(|p| to.any(*p));
+                if !shown.contains(t)
+                    && hems
+                        .iter()
+                        .any(|(hem, between)| near(hem) && !near(between))
+                {
+                    indices.extend_from_slice(t);
+                }
+            }
+            mesh.indices = indices.into();
+        }
+    }
+}
+
+/// Clips a dressed hero is checked in while dressing, at [`DRESS_STEPS`] times
+/// each: what still comes through an outer garment there is left out.
+const DRESS_CLIPS: [&str; 11] = [
+    "idle",
+    "walk",
+    "sprint",
+    "fight stance",
+    "punch cross",
+    "fly",
+    "heroic",
+    "hover",
+    "power pose",
+    "talk",
+    "dance",
+];
+const DRESS_STEPS: usize = 3;
+
+/// A lock that a panic elsewhere does not take down with it.
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The dressers of the bodies dressed so far, by preset (and NPC or not: their
+/// maps are smaller). Each keeps what it worked out per garment and per pair,
+/// so a new outfit in the hero creator is quick. Bounded: two presets, twice.
+static DRESSERS: Mutex<BTreeMap<String, Arc<Mutex<Dresser>>>> = Mutex::new(BTreeMap::new());
+
+/// Puts `garments` (id, model, [`wearing_order`]) on `body`, which `key` names.
+fn dress_garments(
+    key: &str,
+    body: AnimatedModel,
+    garments: &[(String, AnimatedModel, f32)],
+    cloth_motion: bool,
+) -> Result<AnimatedModel, String> {
+    let clips = body.clips.clone();
+    let known = lock(&DRESSERS).get(key).cloned();
+    let dresser = match known {
+        Some(d) => d,
+        None => {
+            let mut posed = body;
+            // Flying and the heroic stance bend a hero furthest: check in them too.
+            poses::add_hero_clips(&mut posed).map_err(|e| format!("metahuman clips: {e}"))?;
+            let checked: Vec<&str> = DRESS_CLIPS
+                .into_iter()
+                .filter(|c| posed.find_clip(c).is_some())
+                .collect();
+            let style = DressStyle::skin(&["skin_body", "head"]).checked_in(&checked, DRESS_STEPS);
+            let made = Dresser::new(Arc::new(posed), style).map_err(|e| e.to_string())?;
+            let made = Arc::new(Mutex::new(made));
+            // Two heroes built at once may both get here: the first one stays.
+            lock(&DRESSERS)
+                .entry(key.to_string())
+                .or_insert(made)
+                .clone()
+        }
+    };
+    let coat = garments.iter().any(|(id, ..)| id.contains("coat"));
+    let list: Vec<Garment> = garments
+        .iter()
+        .map(|(id, model, order)| {
+            let g = Garment::new(id, model, *order);
+            // (The open coat has holes and hangs open: one sees what is under it.)
+            if id.contains("belt") || id == "open-coat" {
+                g.strap()
+            } else if !cloth_motion
+                || is_footwear(id)
+                || is_glove(id)
+                || (coat && !id.contains("coat"))
+            {
+                // (Under a coat nothing swings: it would come out through it.)
+                g.rigid()
+            } else {
+                g
+            }
+        })
+        .collect();
+    let (mut model, _) = lock(&dresser)
+        .dress_garments(&list)
+        .map_err(|e| e.to_string())?;
+    mend_hems(&mut model, garments);
+    // The game's own clips go on last, once the cape's bones are there.
+    model.clips = clips;
+    Ok(model)
 }
 
 /// Builds a MetaHuman hero (or NPC hero) from `catalog`, attaching garments,
@@ -2014,98 +2239,96 @@ pub fn build_metahuman(
         downscale_mesh_maps(mesh, who);
     }
 
-    // 1. Garments: load metadata, sort by effective layer, downscale & tint,
-    //    displace outward per layer so garments never clip, and attach.
-    let mut hidden_body: BTreeSet<u32> = BTreeSet::new();
-    let mut expected_body_verts: Option<u32> = None;
+    // 1. Garments: loaded, tinted, and dressed onto the body in their wearing
+    //    order by Engine, so each follows the skin and stays outside what is
+    //    under it.
     let mut styled_garment_mats: BTreeSet<String> = BTreeSet::new();
-    let garments = resolve_garments(&preset.entry, config);
-    let mut garment_specs: Vec<(String, Option<ExportGarmentInfo>, f32)> = garments
-        .iter()
-        .map(|gid| {
-            let info_rel = join_rel(&preset.entry.garments_dir, &format!("{gid}.json"));
-            let info: Option<ExportGarmentInfo> = catalog
-                .source
-                .read_string(&info_rel)
-                .ok()
-                .and_then(|s| serde_json::from_str(&s).ok());
-            let layer = garment_effective_layer(gid, info.as_ref(), &garments);
-            (gid.clone(), info, layer)
-        })
-        .collect();
-    garment_specs.sort_by(|a, b| a.2.total_cmp(&b.2));
-
-    let mut last_torso_layer: f32 = 0.0;
     let mut clearance = CostumeClearance::default();
-    let mut footwear_top_y: Option<f32> = None;
-    let mut tights_neck_y: Option<f32> = None;
-
-    for (gid, info, mut layer) in garment_specs {
-        let glb_rel = join_rel(&preset.entry.garments_dir, &format!("{gid}.glb"));
-        if !catalog.source.has_file(&glb_rel) {
+    let mut dressed: Vec<(String, AnimatedModel, f32)> = Vec::new();
+    let garments = resolve_garments(&preset.entry, config);
+    let mut loose: Vec<AnimatedModel> = Vec::new();
+    let mut hidden_body: BTreeSet<u32> = BTreeSet::new();
+    let mut body_verts: Option<u32> = None;
+    let mut boot_top: Option<f32> = None;
+    for gid in &garments {
+        let file = |ext: &str| join_rel(&preset.entry.garments_dir, &format!("{gid}.{ext}"));
+        if !catalog.source.has_file(&file("glb")) {
             continue;
         }
-        let mut garment = match catalog.source.load_animated_model(&glb_rel, &limits) {
+        let info: Option<ExportGarmentInfo> = catalog
+            .source
+            .read_string(&file("json"))
+            .ok()
+            .and_then(|s| serde_json::from_str(&s).ok());
+        let mut garment = match catalog.source.load_animated_model(&file("glb"), &limits) {
             Ok(g) => g,
             Err(e) => {
                 eprintln!("metahuman garment {gid} skipped: {e}");
                 continue;
             }
         };
-        if let Some(ref i) = info {
-            if let Some(vc) = i.body_vertex_count {
-                expected_body_verts.get_or_insert(vc);
-            }
-            hidden_body.extend(i.hides_body_vertices.iter().copied());
-        }
-        if layer > 0.0 && is_torso_garment(&gid) {
-            if last_torso_layer > 0.0 && layer <= last_torso_layer + 0.05 {
-                layer = last_torso_layer + 0.25;
-            }
-            last_torso_layer = layer;
-        }
-        let offset = (layer * LAYER_GAP).min(MAX_GARMENT_OFFSET);
-        if is_torso_garment(&gid) {
-            clearance.torso_offset = clearance.torso_offset.max(offset);
-        }
-        if is_waist_garment(&gid) {
-            clearance.waist_offset = clearance.waist_offset.max(offset);
-        }
         for m in &mut garment.meshes {
             downscale_mesh_maps(m, who);
-            displace_mesh_along_normals(m, offset);
+            // Hems cut along the body's triangles end in a zigzag.
+            even_rims(m);
         }
-        style_garment_meshes(&mut garment.meshes, &gid, info.as_ref(), config);
-        if gid == "tights" {
-            for m in &garment.meshes {
-                if let Some(ny) = tights_front_neckline_y(m) {
-                    tights_neck_y = Some(tights_neck_y.map_or(ny, |cur| cur.max(ny)));
-                }
+        // One sees the foot in a strapped shoe.
+        let closed_shoe = is_footwear(gid) && gid != "t-bar-shoes";
+        if let Some(i) = &info {
+            body_verts = body_verts.or(i.body_vertex_count);
+            // (Not under loose legs and skirts: they swing clear of the skin.)
+            if is_glove(gid) || closed_shoe || gid == "tights" {
+                hidden_body.extend(i.hides_body_vertices.iter().copied());
             }
         }
-        if is_footwear(&gid) {
-            for m in &garment.meshes {
-                if let Some(top) = m.positions.iter().map(|p| p.y).reduce(f32::max) {
-                    footwear_top_y = Some(footwear_top_y.map_or(top, |cur| cur.max(top)));
-                }
-            }
+        if closed_shoe {
+            let heights = garment.meshes.iter().flat_map(|m| m.positions.iter());
+            boot_top = heights
+                .map(|p| p.y)
+                .fold(boot_top, |top, y| Some(top.map_or(y, |t: f32| t.max(y))));
         }
-        for m in &garment.meshes {
-            styled_garment_mats.insert(m.material.clone());
+        style_garment_meshes(&mut garment.meshes, gid, info.as_ref(), config);
+        styled_garment_mats.extend(garment.meshes.iter().map(|m| m.material.clone()));
+        if is_torso_garment(gid) {
+            clearance.torso_offset = GARMENT_CLEARANCE;
         }
-        if let Err(e) = model.attach_meshes(&garment) {
-            eprintln!("metahuman garment {gid} attach skipped: {e}");
+        if is_waist_garment(gid) {
+            clearance.waist_offset = GARMENT_CLEARANCE;
+        }
+        let order = wearing_order(gid, info.as_ref(), &garments);
+        if order > 0.0 {
+            dressed.push((gid.clone(), garment, order));
+        } else {
+            loose.push(garment);
         }
     }
-
-    // Strip tights foot/toe triangles tucked well inside worn footwear so tights
-    // never poke through boot toes in any pose.
-    if let Some(boot_top) = footwear_top_y {
-        let foot_cut = (boot_top - 0.045).clamp(0.08, 0.28);
-        for mesh in &mut model.meshes {
-            if mesh.material == "tights" {
-                strip_triangles_below_y(mesh, foot_cut);
+    // The whole skin's faces: the costume kit samples the body it lies on,
+    // also where clothes cover it.
+    let whole_skin: Vec<_> = model.meshes.iter().map(|m| m.indices.clone()).collect();
+    if !dressed.is_empty() {
+        let npc = matches!(who, Who::NpcHero(_));
+        let key = format!(
+            "{}|{}|{npc}",
+            catalog.source.cache_key().display(),
+            preset.entry.id
+        );
+        model = dress_garments(&key, model, &dressed, config.cloth_motion)?;
+    }
+    // Dressing leaves cloth near an opening drawn. A glove's and a boot's inside
+    // is never seen: the skin the garments themselves name goes as well, and the
+    // feet of the tights in boots.
+    for mesh in &mut model.meshes {
+        if mesh.material == "skin_body" {
+            strip_hidden_body_triangles(mesh, &hidden_body, body_verts);
+        } else if mesh.material == "tights" {
+            if let Some(top) = boot_top {
+                strip_triangles_below_y(mesh, (top - 0.045).clamp(0.08, 0.28));
             }
+        }
+    }
+    for hat in &loose {
+        if let Err(e) = model.attach_meshes(hat) {
+            eprintln!("metahuman accessory attach skipped: {e}");
         }
     }
 
@@ -2184,29 +2407,18 @@ pub fn build_metahuman(
     // 3. Active face morph weights (resolved after grooms merge morph targets).
     let initial_morphs = resolve_initial_morphs(&model, mh_look);
 
-    // 4. Procedural Hero Costume Kit (built BEFORE stripping hidden body triangles
-    //    so emblems, belts, and capes sample the full torso/head surface!).
+    // 4. Procedural Hero Costume Kit, on the whole skin: emblems, belts and
+    //    capes sample the full torso and head, not what the clothes left of it.
+    let mut shown = Vec::with_capacity(whole_skin.len());
+    for (mesh, whole) in model.meshes.iter_mut().zip(whole_skin) {
+        shown.push(std::mem::replace(&mut mesh.indices, whole));
+    }
     let caped = attach_hero_costume_with_clearance(&mut model, config, &initial_morphs, clearance)?;
-
-    // 5. Strip covered body triangles under worn garments, plus MetaHuman's lower
-    //    `head` clavicle skirt that overlaps full-neck `tights`.
-    if !hidden_body.is_empty() {
-        for mesh in &mut model.meshes {
-            if mesh.material == "skin_body" {
-                strip_hidden_body_triangles(mesh, &hidden_body, expected_body_verts);
-            }
-        }
-    }
-    if let Some(neck_y) = tights_neck_y {
-        let head_cut = neck_y - 0.015;
-        for mesh in &mut model.meshes {
-            if mesh.material == "head" {
-                strip_triangles_below_y(mesh, head_cut);
-            }
-        }
+    for (mesh, shown) in model.meshes.iter_mut().zip(shown) {
+        mesh.indices = shown;
     }
 
-    // 6. Eyes & surface looks across all meshes.
+    // 5. Eyes & surface looks across all meshes.
     configure_eyes(&mut model, config);
     let eye_glow = config.eye_glow as f32;
     for mesh in &mut model.meshes {
@@ -2225,10 +2437,10 @@ pub fn build_metahuman(
         mesh.maps.look = people::surface_look_for(&mesh.material, &mesh.maps, eye_glow);
     }
 
-    // 7. Procedural HeroWorld clips on the MetaHuman GAME_JOINTS rig.
+    // 6. Procedural HeroWorld clips on the MetaHuman GAME_JOINTS rig.
     poses::add_hero_clips(&mut model).map_err(|e| format!("metahuman {who:?} clips: {e}"))?;
 
-    // 8. Bake cape cloth swing on all clips (baked + procedural hero clips).
+    // 7. Bake cape cloth swing on all clips (baked + procedural hero clips).
     if caped {
         swing_all_clips(&mut model);
     }
@@ -2837,28 +3049,77 @@ mod tests {
     }
 
     #[test]
-    fn garment_layer_offsets_separate_tights_from_outer_layers() {
-        let worn: Vec<String> = ["tights", "briefs", "tank-top", "biker-boots", "fedora"]
-            .into_iter()
-            .map(String::from)
-            .collect();
-        let info = |id: &str, layer: f32, hides: bool| ExportGarmentInfo {
-            id: id.into(),
-            layer,
-            hides_body_vertices: if hides { vec![0] } else { vec![] },
+    fn clothes_go_on_in_the_order_people_wear_them() {
+        let known = ExportGarmentInfo {
+            layer: 2.2,
+            hides_body_vertices: vec![0],
             ..Default::default()
         };
-        let tights = garment_effective_layer("tights", Some(&info("tights", 1.1, true)), &worn);
-        let briefs = garment_effective_layer("briefs", Some(&info("briefs", 1.15, true)), &worn);
-        let tank = garment_effective_layer("tank-top", Some(&info("tank-top", 2.2, true)), &worn);
-        let boots =
-            garment_effective_layer("biker-boots", Some(&info("biker-boots", 2.2, true)), &worn);
-        let hat = garment_effective_layer("fedora", Some(&info("fedora", 2.2, false)), &worn);
-        assert!(tights > 0.0);
-        assert!(briefs > tights + 0.5, "briefs must sit cleanly over tights");
-        assert!(tank > briefs, "tank-top must sit outside briefs");
-        assert!(boots > tights + 1.5, "boots must clear tights at toes");
-        assert_eq!(hat, 0.0, "head accessories must not be bloated");
+        // Each line from the skin outwards.
+        for worn in [
+            &["tights", "briefs", "longsleeve", "tank-top", "biker-boots"][..],
+            &["tights", "longsleeve", "gloves-long", "ga-trench-coat"],
+            &["tights", "worksuit", "gloves-medium"],
+            &[
+                "gloves-short",
+                "suit-double",
+                "gauntlet-gloves",
+                "open-coat",
+            ],
+            &[
+                "tights",
+                "black-shoes",
+                "wool-pants",
+                "riding-boots",
+                "skirt",
+            ],
+            &[
+                "future-trousers",
+                "future-vest",
+                "future-bolero",
+                "future-belt",
+            ],
+        ] {
+            let names: Vec<String> = worn.iter().map(|g| g.to_string()).collect();
+            let order: Vec<f32> = names
+                .iter()
+                .map(|g| wearing_order(g, Some(&known), &names))
+                .collect();
+            assert!(order[0] > 0.0, "{worn:?}: {order:?}");
+            assert!(order.is_sorted_by(|a, b| a < b), "{worn:?}: {order:?}");
+        }
+        let hat = wearing_order("fedora", Some(&ExportGarmentInfo::default()), &[]);
+        assert_eq!(hat, 0.0, "a hat lies on no other garment");
+    }
+
+    #[test]
+    fn only_real_openings_count_as_hems() {
+        // Two loose triangles: an opening 30 cm across and a stray hole of 3 cm.
+        let tri = |x: f32, size: f32| {
+            [(0.0, 0.0), (size, 0.0), (0.0, size)].map(|(a, b)| Vec3::new(x + a, b, 0.0))
+        };
+        let positions: Vec<Vec3> = tri(0.0, 0.3).into_iter().chain(tri(1.0, 0.03)).collect();
+        let mesh = SkinMesh {
+            normals: vec![Vec3::Z; 6].into(),
+            colors: vec![Vec4::ONE; 6].into(),
+            uvs: vec![[0.0, 0.0]; 6].into(),
+            joints: vec![[0; 4]; 6].into(),
+            weights: vec![[1.0, 0.0, 0.0, 0.0]; 6].into(),
+            indices: vec![0, 1, 2, 3, 4, 5].into(),
+            positions: positions.into(),
+            double_sided: true,
+            albedo: None,
+            maps: MaterialMaps::default(),
+            morphs: Vec::new(),
+            push: Vec::new().into(),
+            material: "sweater".into(),
+        };
+        let rim = rim_points(&mesh);
+        assert_eq!(rim.len(), 3);
+        assert!(rim.iter().all(|p| p.x < 0.5));
+        let near = Near::of(rim.into_iter());
+        assert!(near.any(Vec3::new(0.0, -0.04, 0.0)));
+        assert!(!near.any(Vec3::new(0.0, -0.05, 0.0)));
     }
 
     #[test]
@@ -3074,4 +3335,253 @@ mod tests {
 
         let _ = std::fs::remove_dir_all(&work);
     }
+
+    /// Outfits that between them put every top with every pair of gloves, over
+    /// and without tights, and go round all trousers, shoes, coats and extras:
+    /// one garment per place on the body, as the creator allows.
+    fn sweep_outfits() -> Vec<Vec<&'static str>> {
+        let tops = [
+            "longsleeve",
+            "fisherman-sweater",
+            "tank-top",
+            "future-vest",
+            "worksuit",
+            "jacket-jeans",
+            "suit-double",
+            "suit-female",
+            "suit-tie",
+            "blouse-pencil-skirt",
+            "halter-midi",
+            "shift-dress",
+        ];
+        let gloves = [
+            "gloves-short",
+            "gloves-medium",
+            "gloves-long",
+            "gauntlet-gloves",
+        ];
+        let bottoms = ["future-trousers", "wool-pants", "skirt", "future-shorts"];
+        let shoes = [
+            "biker-boots",
+            "black-shoes",
+            "overknee-boots",
+            "ankle-boots",
+            "riding-boots",
+            "sneakers",
+            "cuffed-knee-boots",
+            "t-bar-shoes",
+            "leather-boots",
+            "leather-shoes",
+            "cuffed-boots",
+        ];
+        let extras: [&[&str]; 7] = [
+            &[],
+            &["future-belt"],
+            &["open-coat"],
+            &["future-bolero"],
+            &["ga-trench-coat"],
+            &["future-cuffs"],
+            &["future-mantle", "future-belt"],
+        ];
+        let mut out = Vec::new();
+        for (t, top) in tops.iter().enumerate() {
+            for (g, glove) in gloves.iter().enumerate() {
+                let i = out.len();
+                let mut o = vec!["briefs", *top, *glove, shoes[i % shoes.len()]];
+                if (t + g) % 2 == 0 {
+                    o.push("tights");
+                }
+                if t < 4 {
+                    o.push(bottoms[(t + g) % bottoms.len()]);
+                }
+                o.extend(extras[i % extras.len()]);
+                out.push(o);
+            }
+        }
+        out
+    }
+
+    /// Counts what comes through what on the real MetaHumans, over the outfits
+    /// of [`sweep_outfits`] and the ready-made costumes, in the clips a hero
+    /// spends the day in. `HW_CLIPPING_ALL=1` prints every outfit.
+    #[test]
+    #[ignore = "on demand (looks): scripts/check.sh --on-demand"]
+    fn garments_do_not_come_through_each_other() {
+        use engine::dress::{clipping_in, exposed_skin, Layered};
+        let holes_at = |model: &AnimatedModel| -> Vec<(&'static str, Vec<f32>)> {
+            [
+                "walk",
+                "sprint",
+                "heroic",
+                "hover",
+                "power pose",
+                "talk",
+                "dance",
+                "jump",
+            ]
+            .into_iter()
+            .filter_map(|c| {
+                let len = model.clips.iter().find(|k| k.name == c)?.duration;
+                Some((c, vec![len * 0.17, len * 0.8]))
+            })
+            .collect()
+        };
+        let Some(cat) = MetaHumanCatalog::cached() else {
+            eprintln!("no MetaHumans here: nothing to measure");
+            return;
+        };
+        let times = |model: &AnimatedModel| -> Vec<(&'static str, Vec<f32>)> {
+            [
+                "idle",
+                "walk",
+                "sprint",
+                "fight stance",
+                "punch cross",
+                "fly",
+                "heroic",
+            ]
+            .into_iter()
+            .filter_map(|c| {
+                let len = model.clips.iter().find(|k| k.name == c)?.duration;
+                Some((c, vec![0.0, len * 0.3, len * 0.65]))
+            })
+            .collect()
+        };
+        let mut outfits: Vec<Vec<String>> = sweep_outfits()
+            .into_iter()
+            .map(|o| o.into_iter().map(String::from).collect())
+            .collect();
+        outfits.extend(people::costume_garments());
+        let jobs: Vec<(&str, &Vec<String>)> = ["human-f", "human-m"]
+            .iter()
+            .flat_map(|p| outfits.iter().map(move |o| (*p, o)))
+            .collect();
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        let found = Mutex::new(Vec::new());
+        std::thread::scope(|s| {
+            for _ in 0..4 {
+                s.spawn(|| loop {
+                    let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some((preset, outfit)) = jobs.get(i) else {
+                        break;
+                    };
+                    let mut cfg = CharacterConfig::default();
+                    cfg.body.gender = if *preset == "human-f" { 0.0 } else { 1.0 };
+                    cfg.outfit = (*outfit).clone();
+                    let who = Who::Hero(format!("clip {i}"));
+                    let model = build_metahuman(&cat, &who, &cfg, None)
+                        .expect("builds")
+                        .model;
+                    let layers: Vec<Layered> = model
+                        .meshes
+                        .iter()
+                        .enumerate()
+                        .filter_map(|(mesh, m)| {
+                            let skin = m.material == "skin_body" || m.material == "head";
+                            let place = outfit.iter().find(|g| {
+                                m.material == **g || m.material.starts_with(&format!("{g}_"))
+                            });
+                            let layer = match place {
+                                None if skin => 0.0,
+                                None => return None,
+                                Some(g) => {
+                                    let hides = ExportGarmentInfo {
+                                        layer: 4.5,
+                                        hides_body_vertices: vec![0],
+                                        ..Default::default()
+                                    };
+                                    let hat = ["hat", "fedora", "glasses"];
+                                    if hat.iter().any(|h| g.contains(h)) {
+                                        return None;
+                                    }
+                                    wearing_order(g, Some(&hides), outfit)
+                                }
+                            };
+                            Some(Layered {
+                                mesh,
+                                layer,
+                                garment: None,
+                            })
+                        })
+                        .collect();
+                    let worn = layers.iter().filter(|l| l.layer > 0.0).count();
+                    assert!(
+                        worn >= outfit.len() - 2,
+                        "{outfit:?}: only {worn} meshes known"
+                    );
+                    let clips = times(&model);
+                    let clips: Vec<(&str, &[f32])> =
+                        clips.iter().map(|(c, t)| (*c, t.as_slice())).collect();
+                    let c = clipping_in(&model, &layers, &clips).expect("measures");
+                    let (rel, limits) = (format!("presets/{preset}/character.glb"), glb_limits());
+                    let bare = cat
+                        .source
+                        .load_animated_model(&rel, &limits)
+                        .expect("loads");
+                    let mut hole = 0.0f32;
+                    let mut at = String::new();
+                    for (mesh, m) in bare.meshes.iter().enumerate() {
+                        if m.material != "skin_body" {
+                            continue;
+                        }
+                        for (clip, times) in &holes_at(&model) {
+                            let e =
+                                exposed_skin(&model, &layers, mesh, &m.indices, &[(clip, times)])
+                                    .expect("measures");
+                            if e.area > hole {
+                                (hole, at) = (e.area, format!("{clip} {} {}", e.sample, e.yaw));
+                            }
+                        }
+                    }
+                    let hole = (hole * 1e4, at);
+                    let mut pairs = Vec::new();
+                    for (a, b, n) in &c.pairs {
+                        let name = |k: usize| model.meshes[k].material.clone();
+                        // `pairs` holds model mesh indices.
+                        pairs.push((name(*a), name(*b), *n));
+                    }
+                    found
+                        .lock()
+                        .unwrap()
+                        .push((i, c.total(), c.deepest, pairs, hole));
+                });
+            }
+        });
+        let mut found = found.into_inner().unwrap();
+        found.sort_by_key(|f| f.0);
+        let mut by_pair: BTreeMap<(String, String), (usize, usize)> = BTreeMap::new();
+        for (i, total, deepest, pairs, (hole, at)) in &found {
+            if std::env::var_os("HW_CLIPPING_ALL").is_some() {
+                println!(
+                    "{total:6} {:4.1} mm, hole {hole:.0} cm2 ({at})  {:?}",
+                    deepest * 1000.0,
+                    jobs[*i]
+                );
+            }
+            for (a, b, n) in pairs {
+                let e = by_pair.entry((a.clone(), b.clone())).or_default();
+                e.0 += n;
+                e.1 += 1;
+            }
+        }
+        let mut list: Vec<_> = by_pair.into_iter().collect();
+        list.sort_by_key(|(_, (n, _))| std::cmp::Reverse(*n));
+        for ((a, b), (n, outfits)) in list.iter().take(40) {
+            println!("{n:7} points of {a} through {b} ({outfits} outfits)");
+        }
+        let total: usize = found.iter().map(|f| f.1).sum();
+        let hole = found.iter().map(|f| f.4 .0).fold(0.0, f32::max);
+        println!(
+            "{total} points through in {} outfits, largest hole {hole:.0} cm2",
+            found.len()
+        );
+        assert!(total <= CLIPPING_ALLOWED, "{total} points come through");
+        assert!(hole <= HOLE_ALLOWED, "a hole of {hole} cm2");
+    }
+    /// What the sweep may still find, over 108 outfits in 21 poses each (it was
+    /// 1.3 million before Engine dressed them). Most of the rest is cloth kept
+    /// on purpose at hems and under the ragged open coat. Only ever lower it.
+    const CLIPPING_ALLOWED: usize = 250_000;
+    /// The largest area (cm²) one may look right through a hero.
+    const HOLE_ALLOWED: f32 = 65.0;
 }

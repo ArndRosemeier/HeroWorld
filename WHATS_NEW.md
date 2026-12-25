@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.358 (2026-12-25)
+
+- Clothes on the lifelike heroes sit in the right order and stay there: sleeves no longer poke through long gloves, tights through boots or trunks through trousers, and loose skirts, shorts and coats swing.
+
 ## 0.357 (2026-12-25)
 
 - People in the street no longer walk through a hero or stand inside one: walkers step round, and fans stop at arm's length.
