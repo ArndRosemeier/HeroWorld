@@ -488,11 +488,13 @@ fn careful_win(wreck: usize) -> bool {
         },
     );
     sim.step();
-    // Smashing up the buildings round the fight.
+    // Smashing up the buildings round the fight, until the town counts
+    // it (a gang's own hideout costs nothing).
     let mut broken = 0;
     'search: for r in 1..=12 {
         for k in 0..24 {
-            if broken >= wreck {
+            let billed = sim.damage.collateral.get(&me).copied().unwrap_or(0.0);
+            if broken >= wreck && (wreck == 0 || billed > incidents::CAREFUL_COST) {
                 break 'search;
             }
             let a = k as f64 * std::f64::consts::TAU / 24.0;

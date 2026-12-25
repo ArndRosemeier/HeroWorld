@@ -65,6 +65,13 @@ pub struct PropView {
     tiles: BTreeMap<TileKey, PropTile>,
     /// Broken props, and which way each fell.
     broken: BTreeMap<u64, u8>,
+    /// Props a hero tore loose and carried off (they count as broken
+    /// too): nothing is drawn where they stood.
+    taken: BTreeSet<u64>,
+    /// Torn-loose things in a hero's hands, in the air or lying about, by
+    /// their entity: the set that draws each, where it is now, and the
+    /// body that place was made from (its middle and turn).
+    loose: BTreeMap<u32, (usize, Place, [f32; 7])>,
     /// Sets whose places changed since the last [`PropView::flush`].
     dirty: BTreeSet<usize>,
     /// Goes up whenever tiles come or go (lights and signals follow it).
@@ -128,6 +135,8 @@ impl PropView {
             bounds,
             tiles: BTreeMap::new(),
             broken: BTreeMap::new(),
+            taken: BTreeSet::new(),
+            loose: BTreeMap::new(),
             dirty: BTreeSet::new(),
             generation: 0,
         }
@@ -308,6 +317,9 @@ impl PropView {
             Some(f) => self.broken.insert(id, f),
             None => self.broken.remove(&id),
         };
+        if fell.is_none() {
+            self.taken.remove(&id);
+        }
         // Only a loaded prop needs drawing again (one loaded later lies as
         // `broken` says); a far one is not looked up, which would plan its
         // ground.
@@ -334,6 +346,63 @@ impl PropView {
         }
     }
 
+    /// A hero tore prop `id` loose and carried it off: nothing is drawn
+    /// where it stood until it is whole again ([`PropView::set_broken`]
+    /// with `None`). It counts as broken (its lamp is dark).
+    pub fn set_taken(&mut self, id: u64) {
+        self.set_broken(id, Some(0));
+        self.taken.insert(id);
+    }
+
+    /// The torn-loose things there are now, each drawn as the prop it was:
+    /// (its entity, its kind, its scale, the middle of its body, how the
+    /// body is turned). The model's foot is at the bottom of the body
+    /// ([`hw_sim::heave::weight`]).
+    pub fn set_loose(&mut self, things: &[(u32, PropKind, f64, Vec3, glam::Quat)]) {
+        let mut now: BTreeMap<u32, (usize, Place, [f32; 7])> = BTreeMap::new();
+        for &(id, kind, scale, middle, turn) in things {
+            let Ok(set) = self.kinds.binary_search(&kind) else {
+                continue;
+            };
+            let half = hw_sim::heave::weight(kind, scale).half;
+            let foot = middle - turn * Vec3::new(0.0, half.y, 0.0);
+            let (y, x, z) = turn.to_euler(glam::EulerRot::YXZ);
+            let stands = prop_place(&Prop {
+                kind,
+                pos: DVec2::ZERO,
+                y: 0.0,
+                dir: DVec2::Y,
+                scale,
+            });
+            now.insert(
+                id,
+                (
+                    set,
+                    Place {
+                        position: foot,
+                        yaw_degrees: y.to_degrees(),
+                        pitch_degrees: x.to_degrees(),
+                        roll_degrees: z.to_degrees(),
+                        ..stands
+                    },
+                    [middle.x, middle.y, middle.z, turn.x, turn.y, turn.z, turn.w],
+                ),
+            );
+        }
+        // Only the sets something moved in, came to or left are sent again.
+        for (id, (set, _, body)) in &now {
+            if self.loose.get(id).is_none_or(|was| was.2 != *body) {
+                self.dirty.insert(*set);
+            }
+        }
+        for (id, (set, ..)) in &self.loose {
+            if !now.contains_key(id) {
+                self.dirty.insert(*set);
+            }
+        }
+        self.loose = now;
+    }
+
     /// Sends changed places to Engine.
     pub fn flush(&mut self, world: &mut World) -> EngineResult<()> {
         for k in std::mem::take(&mut self.dirty) {
@@ -342,7 +411,14 @@ impl PropView {
                 .values()
                 .filter_map(|t| t.places.get(&k))
                 .flatten()
+                .filter(|(id, _)| !self.taken.contains(id))
                 .map(|(_, p)| *p)
+                .chain(
+                    self.loose
+                        .values()
+                        .filter(|(set, ..)| *set == k)
+                        .map(|(_, p, _)| *p),
+                )
                 .collect();
             crate::hitch::count("prop kinds re-sent", 1);
             crate::hitch::count("prop places re-sent", places.len() as u64);

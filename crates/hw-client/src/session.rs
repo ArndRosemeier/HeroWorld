@@ -104,6 +104,7 @@ fn is_world_news(m: &ToClient) -> bool {
             | ToClient::Impact { .. }
             | ToClient::PropsBroken { .. }
             | ToClient::PropsRepaired { .. }
+            | ToClient::PropsTaken { .. }
             | ToClient::CarsWrecked { .. }
             | ToClient::CarsCleared { .. }
             | ToClient::AreaMoved { .. }
@@ -769,6 +770,34 @@ impl Session {
             let hit = host.sim.hit_buildings(at, radius, power, None);
             hit.broken + hit.fell
         })
+    }
+
+    /// For screenshots (`HW_HEAVE`): my hero goes to the nearest parked car
+    /// before a house (or, with `posts`, the nearest such lamp post) and
+    /// lifts it. Returns what it lifted and the way to the house.
+    pub fn heave_demo(&mut self, posts: bool) -> Option<(hw_gen::urban::props::PropKind, DVec3)> {
+        use hw_gen::urban::props::PropKind;
+        let Session::Local { host, .. } = self else {
+            return None;
+        };
+        host.call(move |host, me| {
+            host.sim.demo_lift(me, |k| {
+                if posts {
+                    matches!(k, PropKind::Lamp(_))
+                } else {
+                    matches!(k, PropKind::Car(..))
+                }
+            })
+        })
+    }
+
+    /// For screenshots (`HW_HEAVE_THROW`): my hero throws what
+    /// [`Session::heave_demo`] lifted along `aim`, as a level 20 hero.
+    pub fn heave_throw(&mut self, aim: DVec3) -> bool {
+        let Session::Local { host, .. } = self else {
+            return false;
+        };
+        host.call(move |host, me| host.sim.demo_throw(me, aim, 20))
     }
 
     /// Wrecks the street cars within `r` of `near` (for screenshots).

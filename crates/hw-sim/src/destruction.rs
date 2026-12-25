@@ -1019,7 +1019,8 @@ impl Damage {
                 .filter_map(|id| bp.element(*id))
                 .map(|e| element_cost(e.kind))
                 .sum();
-            if let Some(p) = by {
+            // A gang's own hideout: nobody sends a bill for that.
+            if let (Some(p), false) = (by, plan.site.is_hideout()) {
                 *self.collateral.entry(p).or_default() += cost;
             }
             let ids: Vec<u32> = change.broken.iter().map(|e| e.0).collect();

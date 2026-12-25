@@ -465,7 +465,7 @@ fn seat(world: &mut World, hero: Entity, at: DVec3, vel: DVec3) {
     }
 }
 
-fn flat(p: DVec3) -> DVec2 {
+pub(crate) fn flat(p: DVec3) -> DVec2 {
     DVec2::new(p.x, p.z)
 }
 

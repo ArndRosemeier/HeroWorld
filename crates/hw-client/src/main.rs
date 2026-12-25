@@ -75,6 +75,9 @@
 //! `HW_SMASH=<frames>` blasts the building `HW_SMASH_AT` metres (4) in front
 //! of the camera that many frames in;
 //! `HW_WRECK=<frames>` wrecks the cars near the camera that many frames in;
+//! `HW_HEAVE=<frames>` has the hero lift the nearest parked car then
+//! (`HW_HEAVE_WHAT=post`: a lamp post) and `HW_HEAVE_THROW=<frames>` later
+//! throw it the way the camera looks;
 //! `HW_VIEW=riders` looks in at the driver of the nearest car
 //! (`HW_RIDER=cruiser|bubble|hover|taxi` picks the kind, `HW_RIDER_CAM=front`
 //! looks in through the windscreen);
@@ -572,6 +575,12 @@ fn main() -> EngineResult<()> {
     // HW_SMASH=<frames>: that many frames in, a blast `HW_SMASH_AT` metres
     // (4) in front of the camera breaks what stands there (for screenshots).
     let mut smash_demo = env_num("HW_SMASH");
+    // HW_HEAVE=<frames>: that many frames in, the hero lifts the nearest
+    // parked car (`HW_HEAVE_WHAT=post`: the nearest lamp post), and
+    // HW_HEAVE_THROW=<frames> after that throws it the way the camera looks
+    // (for screenshots; see `hw_sim::heave`).
+    let mut heave_demo = env_num("HW_HEAVE");
+    let mut heave_throw = env_num("HW_HEAVE_THROW");
     // People from Actors, built on a worker thread from the packs.
     let actors = match people::packs_dir() {
         Some(dir) => {
@@ -2502,6 +2511,8 @@ fn main() -> EngineResult<()> {
     }
     // Each hero's entity, and whether it is the Actors character yet.
     let mut hero_entities: BTreeMap<hw_core::NetId, (EntityId, bool)> = BTreeMap::new();
+    // Every kind of street prop, in the order the server numbers them.
+    let prop_kinds = hw_gen::urban::props::PropKind::all();
     // Taxi canopies: the hinged part, and how far open (0 shut, 1 up).
     let mut canopies: BTreeMap<hw_core::NetId, (EntityId, f32)> = BTreeMap::new();
     let mut tick_clock = hw_sim::hostthread::TickClock::default();
@@ -3691,6 +3702,30 @@ fn main() -> EngineResult<()> {
                     *n -= 1;
                 }
             }
+            if let Some(n) = heave_demo.as_mut() {
+                if *n == 0 {
+                    let posts = std::env::var("HW_HEAVE_WHAT").is_ok_and(|w| w == "post");
+                    let lifted = session.heave_demo(posts);
+                    eprintln!("lifted {lifted:?}");
+                    if let Some((_, aim)) = lifted {
+                        // Looking at the house it will be thrown at.
+                        hero_cam.yaw = aim.x.atan2(aim.z).to_degrees() as f32;
+                        world.reset_eye_adaptation();
+                    }
+                    heave_demo = None;
+                } else {
+                    *n -= 1;
+                }
+            } else if let Some(n) = heave_throw.as_mut() {
+                if *n == 0 {
+                    let cam = world.camera();
+                    let aim = (cam.target() - cam.eye()).normalize_or_zero().as_dvec3();
+                    eprintln!("threw it: {}", session.heave_throw(aim));
+                    heave_throw = None;
+                } else {
+                    *n -= 1;
+                }
+            }
             if let Some(n) = smash_demo.as_mut() {
                 if *n == 0 {
                     let cam = world.camera();
@@ -4561,6 +4596,25 @@ fn main() -> EngineResult<()> {
                     }
                     false
                 }
+                hw_net::ToClient::PropsTaken { props, .. } => {
+                    // A hero tore them loose: gone from where they stood
+                    // (the hero holds the thing itself, an entity).
+                    for &i in props {
+                        if let Some(v) = extras.props.as_mut() {
+                            v.set_taken(i);
+                        }
+                        generated
+                            .obstacles
+                            .set_prop_broken(hw_gen::urban::quarter::DetailId(i), true);
+                        if let Some(l) = extras.lights.as_mut() {
+                            l.refresh();
+                        }
+                        if let Some(s) = extras.signals.as_mut() {
+                            s.refresh();
+                        }
+                    }
+                    false
+                }
                 hw_net::ToClient::PropsRepaired { props } => {
                     for &i in props {
                         if let Some(v) = extras.props.as_mut() {
@@ -4703,6 +4757,26 @@ fn main() -> EngineResult<()> {
                     .find(|e| e.id == id)
                     .map(|e| Vec3::new(e.pos[0] as f32, e.pos[1] as f32, e.pos[2] as f32))
             };
+            // Street things torn loose (in a hero's hands, flying, lying
+            // about) are drawn as the props they were, with the props.
+            if let Some(v) = extras.props.as_mut() {
+                let loose: Vec<_> = heroes
+                    .iter()
+                    .filter(|h| h.kind == hw_net::EntityKind::Heaved)
+                    .filter_map(|h| {
+                        let (kind, scale) = hw_sim::heave::of_mount(&prop_kinds, h.mount?)?;
+                        Some((
+                            h.id.0,
+                            kind,
+                            scale,
+                            Vec3::new(h.pos[0] as f32, h.pos[1] as f32, h.pos[2] as f32),
+                            glam::Quat::from_array(h.rot).normalize(),
+                        ))
+                    })
+                    .collect();
+                v.set_loose(&loose);
+                v.flush(world)?;
+            }
             for h in &heroes {
                 let vel = Vec3::from_array(h.vel);
                 if h.kind == hw_net::EntityKind::Taxi
@@ -4778,6 +4852,10 @@ fn main() -> EngineResult<()> {
                                 .with_pitch_deg(eased * 52.0),
                         )?;
                     }
+                    continue;
+                }
+                if h.kind == hw_net::EntityKind::Heaved {
+                    // Drawn with the props (above).
                     continue;
                 }
                 if matches!(

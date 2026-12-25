@@ -3,6 +3,16 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.355 (2026-12-25)
+
+- Destruction is a toy now. Lifting powers (Mighty Heave, Tractor Beam, Telekinesis, Car Slam) tear real things off the street: the lamp post, the bench, the phone booth, the tree, the parked car next to you. It is gone from where it stood, and you carry the real thing overhead.
+- How much you can lift grows with your level: bins, benches and lamp posts from the start, a parked car at level 2, a tree at 3, a bronze statue at 8.
+- What you throw crashes where it lands. A car thrown at a house goes through the wall, a bin bounces off it. Everyone near the crash is hit, not only your target.
+- Knock a villain hard into a wall and the wall hurts them. If your punch is strong enough for that wall, they go through it.
+- A lamp post or tree you topple hurts the villains it falls on.
+- Power needs care: the town sends the bill. A little while after you stop breaking things, you see what it cost. The first 2 000 credits are free, after that it costs karma. It only ever takes karma you have not spent, never your level or your powers; if you have none, it comes off what you earn next. A gang's own hideout costs nothing, so wreck that as you like.
+- What your big powers wreck (Fissure, Earthshaker and the like) is on your bill too.
+
 ## 0.354 (2026-12-25)
 
 - Quit really is at once now: the game ends as soon as your hero is saved and the other players are told, instead of spending seven or eight seconds clearing the town away first.

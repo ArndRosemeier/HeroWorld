@@ -744,6 +744,9 @@ pub struct Fighter {
     pub shield_reflect: f32,
     /// What it holds over its head to throw, and the power that lifted it.
     pub carrying: Option<NetId>,
+    /// The hero whose blow sent this villain flying (while it tumbles): a
+    /// wall it hits on the way is that hero's doing.
+    pub flung_by: Option<NetId>,
     pub lifted_with: PowerId,
     /// Tick the held thing slips free if not thrown first.
     pub carry_until: u64,
@@ -836,6 +839,7 @@ impl Fighter {
             shield_block: 0.0,
             shield_reflect: 0.0,
             carrying: None,
+            flung_by: None,
             lifted_with: PowerId::STRIKE,
             carry_until: 0,
             marks: 0,
@@ -1431,6 +1435,17 @@ pub struct Fights {
     /// Blows at the city this tick (the colossus's feet and shells):
     /// (where, radius, power); the simulation breaks buildings with them.
     pub city: Vec<(DVec3, f32, f32)>,
+    /// Blows at the city this tick that a hero is to blame for (a power
+    /// that wrecks the street, a villain knocked into a wall): the
+    /// simulation breaks things with them and bills the hero (see
+    /// [`crate::heave`]).
+    pub hero_city: Vec<crate::heave::CityBlow>,
+    /// Things that crashed down among the villains since the last tick (a
+    /// thrown car, a felled lamp post): whoever is under them is hit.
+    pub crashes: Vec<crate::heave::Crash>,
+    /// Villains knocked into a wall that gave way last tick: they fly on
+    /// through the hole at this velocity.
+    pub through: Vec<(NetId, DVec3)>,
     /// The streets the colossus walks (none on a bare test ground).
     pub streets: Option<std::sync::Arc<crate::streets::Streets>>,
     /// Every street of the square round the heroes, as a graph (a getaway
@@ -1560,6 +1575,9 @@ impl Default for Fights {
             sky: Vec::new(),
             paths: BTreeMap::new(),
             city: Vec::new(),
+            hero_city: Vec::new(),
+            crashes: Vec::new(),
+            through: Vec::new(),
             streets: None,
             walks: None,
             floors: None,
@@ -2036,6 +2054,10 @@ struct Out {
     sky: Vec<SkyStrike>,
     /// Blows at the city (where, radius, power).
     city: Vec<(DVec3, f32, f32)>,
+    /// Blows at the city a hero is to blame for.
+    hero_city: Vec<crate::heave::CityBlow>,
+    /// Things thrown this tick: (what, how it flies and who threw it).
+    hurls: Vec<(NetId, crate::heave::Hurled)>,
     rewards: Vec<Reward>,
     drops: Vec<Drop>,
     deeds: Vec<Deed>,
@@ -2174,6 +2196,17 @@ pub(crate) fn step(world: &mut World, tick: u64) {
     throws.append(&mut out.throws);
     land_sky(&mut actors, &mut sky, &solids, tick, &mut out);
     sky.append(&mut out.sky);
+    let crashes = std::mem::take(&mut world.resource_mut::<Fights>().crashes);
+    land_crashes(&mut actors, &crashes, tick, &mut out);
+    // Villains whose wall gave way fly on through the hole.
+    for (id, vel) in std::mem::take(&mut world.resource_mut::<Fights>().through) {
+        if let Some(a) = actors.iter_mut().find(|a| a.id == id) {
+            if a.enemy.is_some() && a.f.status != Status::Standing {
+                a.body.vel = vel;
+                a.body.grounded = false;
+            }
+        }
+    }
     lap("combat npc+throws+sky");
     let floors = world.resource::<Fights>().floors.clone();
     let min_stride = world.resource::<Fights>().min_think_stride;
@@ -2227,6 +2260,7 @@ pub(crate) fn step(world: &mut World, tick: u64) {
         f.tiers = tiers;
     }
     let runs: BTreeSet<NetId> = plan.run.iter().map(|r| r.0).collect();
+    let mut slams: Vec<Slam> = Vec::new();
     let (searches, acted) = enemies_act(
         &mut actors,
         &solids,
@@ -2238,8 +2272,14 @@ pub(crate) fn step(world: &mut World, tick: u64) {
         },
         &mut out.fx,
         &mut paths,
-        &mut bombs,
+        Blows {
+            bombs: &mut bombs,
+            slams: &mut slams,
+        },
     );
+    for s in slams {
+        slam(&mut actors, s, tick, &mut out);
+    }
     lap("combat enemies");
     land_bombs(&mut actors, &mut bombs, &solids, tick, &mut out);
     let mut city = std::mem::take(&mut out.city);
@@ -2284,6 +2324,7 @@ pub(crate) fn step(world: &mut World, tick: u64) {
         f.throws = throws;
         f.sky = sky;
         f.bombs = bombs;
+        f.hero_city.append(&mut out.hero_city);
     }
     let mut fx = std::mem::take(&mut out.fx);
 
@@ -2511,6 +2552,9 @@ pub(crate) fn step(world: &mut World, tick: u64) {
                     Prop,
                     Rubble { gone_at: None },
                     Carried(hero.id),
+                    // The server may find a real street thing in reach
+                    // to lift in its place (see `crate::heave`).
+                    crate::heave::Fresh,
                     LastChange(tick),
                 ));
                 id
@@ -2570,18 +2614,31 @@ pub(crate) fn step(world: &mut World, tick: u64) {
         }
     }
     let tosses = std::mem::take(&mut out.tosses);
+    let hurls = std::mem::take(&mut out.hurls);
+    let mut hurled: Vec<(Entity, crate::heave::Hurled)> = Vec::new();
     let mut lost: Vec<NetId> = Vec::new();
-    for (e, n, mut m, rubble) in world
-        .query_filtered::<(Entity, &Net, &mut Motion, Option<&mut Rubble>), With<Carried>>()
+    for (e, n, mut m, rubble, heaved) in world
+        .query_filtered::<(
+            Entity,
+            &Net,
+            &mut Motion,
+            Option<&mut Rubble>,
+            Option<&crate::heave::Heaved>,
+        ), With<Carried>>()
         .iter_mut(world)
-        .map(|(e, n, m, r)| (e, n.0, m, r))
+        .map(|(e, n, m, r, h)| (e, n.0, m, r, h.copied()))
         .collect::<Vec<_>>()
     {
-        let _ = e;
         if let Some(b) = riding.get(&n) {
-            m.set_if_neq(Motion(*b));
+            // A big thing is held higher, clear of the hero's head.
+            let mut b = *b;
+            b.pos.y += heaved.map_or(0.0, |h| h.raise);
+            m.set_if_neq(Motion(b));
         } else if let Some((_, v)) = tosses.iter().find(|t| t.0 == n) {
             m.0.vel = *v;
+            if let Some((_, h)) = hurls.iter().find(|h| h.0 == n) {
+                hurled.push((e, *h));
+            }
             if let Some(mut r) = rubble {
                 r.gone_at = Some(tick + ticks(RUBBLE_SECONDS));
             }
@@ -2601,6 +2658,9 @@ pub(crate) fn step(world: &mut World, tick: u64) {
         .collect();
     for e in unhook {
         world.entity_mut(e).remove::<Carried>();
+    }
+    for (e, h) in hurled {
+        world.entity_mut(e).insert(h);
     }
     // A hero whose lifted thing is gone holds nothing.
     let props: Vec<NetId> = world
@@ -3050,6 +3110,7 @@ fn strike(
         let speed = if knock { 9.0 } else { 5.0 };
         t.body.vel = DVec3::new(push.x * speed, 5.0, push.y * speed);
         t.body.grounded = false;
+        t.f.flung_by = Some(credit);
     }
     if let Some(en) = t.enemy.as_mut() {
         en.windup = None;
@@ -4177,7 +4238,12 @@ fn heroes_act(
                 if wreck > 0.0 {
                     let blast = crate::destruction::hero_power(level).blast;
                     let mid = from + dir * (len * 0.5);
-                    out.city.push((mid, 2.0, blast * wreck));
+                    out.hero_city.push(crate::heave::CityBlow::of(
+                        mid,
+                        2.0,
+                        blast * wreck,
+                        actors[i].hero.map(|h| h.0),
+                    ));
                 }
             }
             Delivery::Cone => {
@@ -4246,7 +4312,12 @@ fn heroes_act(
                 if wreck > 0.0 {
                     // The street round the hero takes it too.
                     let blast = crate::destruction::hero_power(level).blast;
-                    out.city.push((pos + DVec3::Y * 0.5, 4.0, blast * wreck));
+                    out.hero_city.push(crate::heave::CityBlow::of(
+                        pos + DVec3::Y * 0.5,
+                        4.0,
+                        blast * wreck,
+                        actors[i].hero.map(|h| h.0),
+                    ));
                 }
             }
             Delivery::Sky => {
@@ -4295,13 +4366,33 @@ fn heroes_act(
                 };
                 let (to, tid) = match target {
                     Some(t) => (actors[t].chest(), Some(actors[t].id)),
-                    None => (from + ahead * 15.0 - DVec3::Y * 2.0, None),
+                    // At nobody: into the first wall that way within the
+                    // power's range, or down onto the street ahead.
+                    None => (
+                        crate::destruction::raycast(solids, from, ahead, f.range.max(15.0))
+                            .map_or(from + ahead * 15.0 - DVec3::Y * 2.0, |wall| {
+                                wall + ahead * 0.5
+                            }),
+                        None,
+                    ),
                 };
                 let flat = DVec2::new(to.x - from.x, to.z - from.z);
                 let time = (flat.length() / THROW_SPEED).max(0.15);
                 let up = (to.y - from.y + 0.5 * PHYSICS_GRAVITY * time * time) / time;
-                out.tosses
-                    .push((prop, DVec3::new(flat.x / time, up, flat.y / time)));
+                let toss = DVec3::new(flat.x / time, up, flat.y / time);
+                out.tosses.push((prop, toss));
+                out.hurls.push((
+                    prop,
+                    crate::heave::Hurled {
+                        by: actors[i].hero.map(|h| h.0),
+                        hero: me_id,
+                        level,
+                        damage,
+                        target: tid,
+                        until: tick + ticks(crate::heave::FLIGHT_SECONDS),
+                        vel: toss,
+                    },
+                ));
                 if let Some(t) = tid {
                     actors[i].f.target = Some(t);
                     out.throws.push(Throw {
@@ -4399,7 +4490,12 @@ fn heroes_act(
                         let wreck = f.wreck * (1.0 - f.spare).max(0.0);
                         if wreck > 0.0 {
                             let blast = crate::destruction::hero_power(level).blast;
-                            out.city.push((centre + DVec3::Y * 0.5, 3.0, blast * wreck));
+                            out.hero_city.push(crate::heave::CityBlow::of(
+                                centre + DVec3::Y * 0.5,
+                                3.0,
+                                blast * wreck,
+                                actors[i].hero.map(|h| h.0),
+                            ));
                         }
                     }
                     _ => {}
@@ -4732,7 +4828,93 @@ fn land_sky(
         let wreck = f.wreck * (1.0 - f.spare).max(0.0);
         if wreck > 0.0 {
             let blast = crate::destruction::hero_power(m.level).blast;
-            out.city.push((m.at + DVec3::Y * 0.5, 3.5, blast * wreck));
+            out.hero_city.push(crate::heave::CityBlow::of(
+                m.at + DVec3::Y * 0.5,
+                3.5,
+                blast * wreck,
+                actors[i].hero.map(|h| h.0),
+            ));
+        }
+    }
+}
+
+/// A tumbling villain this fast across the ground (m/s) that is stopped
+/// dead has hit a wall.
+pub const SLAM_SPEED: f64 = 4.5;
+/// What hitting the wall costs it, as a share of its full health.
+pub const SLAM_HURT: f32 = 0.12;
+
+/// A villain knocked flying met a wall: actor `who`, going `way` (x, z).
+struct Slam {
+    who: usize,
+    way: DVec2,
+}
+
+/// A villain a hero sent flying hits a wall: it is hurt, and the wall takes
+/// the hero's punch there. Where the wall gives way the villain goes on
+/// through the hole (see [`Fights::through`]).
+fn slam(actors: &mut [Actor], s: Slam, tick: u64, out: &mut Out) {
+    let Some(by) = actors[s.who].f.flung_by.take() else {
+        return;
+    };
+    let Some(h) = index_of(&*actors, by) else {
+        return;
+    };
+    let level = actors[h].f.level;
+    let player = actors[h].hero.map(|x| x.0);
+    let way = DVec3::new(s.way.x, 0.0, s.way.y).normalize_or(DVec3::X);
+    let speed = s.way.length();
+    let hurt = actors[s.who].f.max_health * SLAM_HURT;
+    let (_, defeat, dealt) = strike(actors, h, s.who, hurt, 0.0, tick, false);
+    let t = &actors[s.who];
+    let mut e = event(tick, FxKind::ThrowHit, by, t.id, t.chest());
+    e.amount = dealt.round() as u16;
+    e.defeat = defeat;
+    out.fx.push(e);
+    out.hero_city.push(crate::heave::CityBlow {
+        at: t.chest() + way * 0.7,
+        dir: way,
+        radius: 1.4,
+        power: crate::destruction::hero_power(level).punch * (speed / 9.0).clamp(0.6, 1.3) as f32,
+        by: player,
+        through: Some((t.id, way * speed * 0.8 + DVec3::Y * 2.5)),
+    });
+}
+
+/// Things that crashed down among the villains: everyone under one is
+/// hit (less at its edge) and knocked away from it. The one a throw was
+/// aimed at is left out: the throw itself hits it.
+fn land_crashes(actors: &mut [Actor], crashes: &[crate::heave::Crash], tick: u64, out: &mut Out) {
+    for c in crashes {
+        let Some(i) = index_of(&*actors, c.from) else {
+            continue;
+        };
+        for k in 0..actors.len() {
+            if !hittable(&actors[k]) || Some(actors[k].id) == c.skip {
+                continue;
+            }
+            let near = c.nearest(actors[k].chest());
+            let d = near.distance(actors[k].chest());
+            if d > c.radius {
+                continue;
+            }
+            let share = 1.0 - 0.5 * (d / c.radius) as f32;
+            let (knock, defeat, dealt) = strike(actors, i, k, c.damage * share, 1.0, tick, false);
+            let t = &mut actors[k];
+            if knock || defeat {
+                // Away from what came down, not from the hero.
+                let away = DVec2::new(t.body.pos.x - near.x, t.body.pos.z - near.z);
+                let speed = t.body.vel.x.hypot(t.body.vel.z);
+                if let Some(away) = away.try_normalize() {
+                    t.body.vel.x = away.x * speed;
+                    t.body.vel.z = away.y * speed;
+                }
+            }
+            let mut e = event(tick, FxKind::ThrowHit, c.from, t.id, t.chest());
+            e.amount = dealt.round() as u16;
+            e.knock = knock;
+            e.defeat = defeat;
+            out.fx.push(e);
         }
     }
 }
@@ -4995,6 +5177,13 @@ fn heading(
     flat(here, p.points[0]).normalize_or(direct)
 }
 
+/// What the villains' turn leaves to be dealt with after it: bombs thrown,
+/// and villains that were knocked into a wall.
+struct Blows<'a> {
+    bombs: &'a mut Vec<Bomb>,
+    slams: &'a mut Vec<Slam>,
+}
+
 fn enemies_act(
     actors: &mut [Actor],
     solids: &Obstacles,
@@ -5002,8 +5191,9 @@ fn enemies_act(
     turn: Turn<'_>,
     fx: &mut Vec<Fx>,
     paths: &mut BTreeMap<NetId, Path>,
-    bombs: &mut Vec<Bomb>,
+    blows: Blows<'_>,
 ) -> (u32, u32) {
+    let Blows { bombs, slams } = blows;
     let Turn {
         tick,
         min_stride,
@@ -5451,8 +5641,22 @@ fn enemies_act(
                 body.vel.x *= 0.8;
                 body.vel.z *= 0.8;
             }
+            // A villain sent flying by a hero's blow that meets a wall
+            // slams into it (see `slam`).
+            let mut flung =
+                actors[i].f.status != Status::Standing && actors[i].f.flung_by.is_some();
             for _ in 0..owed {
+                let before = DVec2::new(body.vel.x, body.vel.z);
                 step_hero(&mut body, input, solids);
+                let after = DVec2::new(body.vel.x, body.vel.z);
+                if flung && before.length() >= SLAM_SPEED && after.length() < before.length() * 0.5
+                {
+                    flung = false;
+                    slams.push(Slam {
+                        who: i,
+                        way: before,
+                    });
+                }
             }
             actors[i].body = body;
         }
@@ -5738,6 +5942,7 @@ fn statuses(
         match actors[i].f.status {
             Status::Knocked if tick >= actors[i].f.until => {
                 actors[i].f.status = Status::Standing;
+                actors[i].f.flung_by = None;
                 actors[i].f.busy_until = tick + ticks(GET_UP_SECONDS);
             }
             Status::Down if actors[i].enemy.is_some() => {

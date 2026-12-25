@@ -1668,6 +1668,20 @@ impl FightView {
                         self.play(world, |s| &s.chime, at, 0.9, 0.9);
                     }
                 }
+                FxKind::Bill => {
+                    // The town sends the bill for what the hero broke.
+                    if on_me {
+                        let (float, note) = bill_words(e.amount, e.theme, e.knock);
+                        self.float(
+                            at + Vec3::Y * 1.3,
+                            float,
+                            egui::Color32::from_rgb(255, 120, 90),
+                            true,
+                        );
+                        self.note = Some((note, 6.0));
+                        self.play(world, |s| &s.chime, at, 0.8, 0.5);
+                    }
+                }
                 FxKind::Careful => {
                     // The fight is won and the street still stands.
                     if on_me {
@@ -3863,6 +3877,29 @@ pub fn mate_under(all: &[EntityState], ids: &[NetId], from: Vec3, dir: Vec3) -> 
         })
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, id)| id)
+}
+
+/// What a hero reads when the town bills them ([`FxKind::Bill`]): the
+/// words over their head and the note. `karma` was taken, for damage of
+/// `thousands` thousand credits (0: an old bill, paid from what they
+/// earned since); `owed`: they could not pay it all.
+fn bill_words(karma: u16, thousands: u8, owed: bool) -> (String, String) {
+    let float = if karma > 0 {
+        format!("City bill: -{karma} karma")
+    } else {
+        "City bill: owed".to_string()
+    };
+    let damage = match thousands {
+        0 => "The city collects what you owe".to_string(),
+        255 => "You broke a fortune's worth of the city".to_string(),
+        k => format!("You broke {k} 000 credits' worth of the city"),
+    };
+    let note = match (karma, owed) {
+        (0, _) => format!("{damage}. You have no karma to pay: it comes off what you earn next."),
+        (k, true) => format!("{damage}: -{k} karma, and the rest comes off what you earn next."),
+        (k, false) => format!("{damage}: -{k} karma."),
+    };
+    (float, note)
 }
 
 #[cfg(test)]

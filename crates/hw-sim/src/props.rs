@@ -97,7 +97,7 @@ pub fn trunk(kind: PropKind) -> (f64, f64) {
 }
 
 /// Collateral cost of a broken prop.
-fn cost(kind: PropKind) -> f64 {
+pub fn cost(kind: PropKind) -> f64 {
     match kind {
         PropKind::Car(..) => 12_000.0,
         PropKind::Statue(_) => 20_000.0,
@@ -128,6 +128,21 @@ pub fn byte_to_yaw(b: u8) -> f64 {
 pub struct Broken {
     pub fell: u8,
     pub last_seen: u64,
+    /// A hero tore it loose and carried it off ([`PropDamage::take`]):
+    /// nothing is left where it stood.
+    pub taken: bool,
+}
+
+/// A prop that just toppled (a post, a tree, a statue): where its foot
+/// stands, which way it came down and how far it reaches. Whoever stands
+/// under it is hit (see [`crate::heave`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fallen {
+    pub foot: DVec3,
+    /// The way it fell, flat (unit).
+    pub along: DVec2,
+    pub length: f64,
+    pub kind: PropKind,
 }
 
 /// The town's broken props, by prop id ([`hw_gen::urban::quarter::DetailId`]).
@@ -142,6 +157,8 @@ pub struct PropDamage {
     news: Vec<ToClient>,
     /// The solids blocking props (barricades) stand in, kept in step.
     solids: Option<Arc<Obstacles>>,
+    /// Props a blow toppled since the last [`PropDamage::take_fallen`].
+    fallen: Vec<Fallen>,
 }
 
 impl PropDamage {
@@ -232,8 +249,18 @@ impl PropDamage {
                 Broken {
                     fell,
                     last_seen: tick,
+                    taken: false,
                 },
             );
+            if let Some((_, Breaks::Topples)) = toughness(p.kind) {
+                let yaw = byte_to_yaw(fell);
+                self.fallen.push(Fallen {
+                    foot: DVec3::new(p.pos.x, p.y, p.pos.y),
+                    along: DVec2::new(yaw.sin(), yaw.cos()),
+                    length: tall * p.scale,
+                    kind: p.kind,
+                });
+            }
             spent += cost(p.kind);
             self.at.insert(i, p.pos);
             self.sync(i, true);
@@ -289,6 +316,7 @@ impl PropDamage {
             Broken {
                 fell,
                 last_seen: tick,
+                taken: false,
             },
         );
         self.at.insert(i, p.pos);
@@ -298,6 +326,59 @@ impl PropDamage {
             live: true,
         });
         true
+    }
+
+    /// Standing props a hero could tear loose: those whose foot is within
+    /// `r` of `p` and whose toughness is at most `heft`, nearest first.
+    pub fn liftable_near(&self, p: DVec2, r: f64, heft: f32) -> Vec<(u64, Prop)> {
+        let mut out: Vec<(u64, Prop)> = self
+            .near(p, r)
+            .into_iter()
+            .filter(|(i, q)| {
+                q.pos.distance(p) <= r
+                    && !self.broken.contains_key(i)
+                    && toughness(q.kind).is_some_and(|(t, _)| t <= heft)
+            })
+            .collect();
+        out.sort_by(|a, b| {
+            a.1.pos
+                .distance(p)
+                .total_cmp(&b.1.pos.distance(p))
+                .then(a.0.cmp(&b.0))
+        });
+        out
+    }
+
+    /// A hero tears prop `i` loose and carries it off: nothing is left
+    /// where it stood, until it is put back like a broken one. Returns the
+    /// prop and its collateral cost; `None` if it is broken or gone
+    /// already, cannot break or is not in town.
+    pub fn take(&mut self, i: u64, tick: u64) -> Option<(Prop, f64)> {
+        if self.broken.contains_key(&i) {
+            return None;
+        }
+        let p = self.prop(i)?;
+        toughness(p.kind)?;
+        self.broken.insert(
+            i,
+            Broken {
+                fell: 0,
+                last_seen: tick,
+                taken: true,
+            },
+        );
+        self.at.insert(i, p.pos);
+        self.sync(i, true);
+        self.news.push(ToClient::PropsTaken {
+            props: vec![i],
+            live: true,
+        });
+        Some((p, cost(p.kind)))
+    }
+
+    /// The props toppled since the last call.
+    pub fn take_fallen(&mut self) -> Vec<Fallen> {
+        std::mem::take(&mut self.fallen)
     }
 
     /// The first standing prop along a ray (from `from` along unit `dir`, at
@@ -337,6 +418,7 @@ impl PropDamage {
                     Broken {
                         fell,
                         last_seen: tick,
+                        taken: false,
                     },
                 );
             }
@@ -372,12 +454,31 @@ impl PropDamage {
 
     /// Every broken prop as messages, for a player who joins.
     pub fn snapshot(&self) -> Vec<ToClient> {
-        let all: Vec<(u64, u8)> = self.broken.iter().map(|(i, b)| (*i, b.fell)).collect();
+        let all: Vec<(u64, u8)> = self
+            .broken
+            .iter()
+            .filter(|(_, b)| !b.taken)
+            .map(|(i, b)| (*i, b.fell))
+            .collect();
+        let taken: Vec<u64> = self
+            .broken
+            .iter()
+            .filter(|(_, b)| b.taken)
+            .map(|(i, _)| *i)
+            .collect();
         all.chunks(hw_net::protocol::MAX_DAMAGE_IDS)
             .map(|c| ToClient::PropsBroken {
                 props: c.to_vec(),
                 live: false,
             })
+            .chain(
+                taken
+                    .chunks(hw_net::protocol::MAX_DAMAGE_IDS)
+                    .map(|c| ToClient::PropsTaken {
+                        props: c.to_vec(),
+                        live: false,
+                    }),
+            )
             .collect()
     }
 
@@ -392,6 +493,7 @@ impl PropDamage {
         self.broken.clear();
         self.at.clear();
         self.news.clear();
+        self.fallen.clear();
     }
 }
 

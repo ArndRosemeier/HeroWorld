@@ -104,10 +104,15 @@ impl Physics {
 
     /// Adds (or wakes) a crate.
     pub fn add_crate(&mut self, id: NetId, state: PropState) {
+        self.add_box(id, state, Vec3::splat(CRATE_HALF as f32));
+    }
+
+    /// Adds (or wakes) a loose box of half size `half` (a crate, a street
+    /// thing a hero tore loose).
+    pub fn add_box(&mut self, id: NetId, state: PropState, half: Vec3) {
         self.remove_prop(id);
-        let h = CRATE_HALF as f32;
         let body = PhysicsBody::dynamic()
-            .shape(BodyShape::Box(Vec3::splat(h)))
+            .shape(BodyShape::Box(half))
             .density(0.6)
             .friction(0.7)
             .velocity(Vec3::from_array(state.vel));

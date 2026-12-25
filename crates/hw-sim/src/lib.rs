@@ -24,6 +24,7 @@ pub mod factions;
 pub mod fame;
 pub mod floornav;
 pub mod gates;
+pub mod heave;
 pub mod herobot;
 pub mod herobots;
 pub mod host;
@@ -827,6 +828,8 @@ pub struct Sim {
     pub damage: Damage,
     /// Broken street props (see [`props`]).
     pub street: props::PropDamage,
+    /// What heroes owe the town for what they broke.
+    pub bills: heave::Bills,
     /// Taxi stands and the taxis flying fares (see [`taxi`]).
     pub taxis: taxi::Taxis,
     /// The police's cruisers out on calls (see [`police`]).
@@ -1256,6 +1259,7 @@ impl Sim {
             bubbles: Bubbles::default(),
             damage: Damage::default(),
             street: props::PropDamage::default(),
+            bills: heave::Bills::default(),
             taxis: taxi::Taxis::default(),
             police: police::Police::default(),
             tubes: tube::Tubes::default(),
@@ -1496,6 +1500,8 @@ impl Sim {
         npcheroes::step(&mut self.world, self.tick, &self.incidents.open);
         self.lap("srv npcheroes us", &mut t);
         self.machines_break_the_city();
+        self.heave_lifts();
+        self.heroes_break_the_city();
         self.incidents
             .collateral
             .clone_from(&self.damage.collateral);
@@ -1639,6 +1645,7 @@ impl Sim {
         self.keep_gate_homes();
         self.explore.step(&mut self.world, self.tick);
         self.pay_karma();
+        self.send_bills();
         self.sync_levels();
         self.clear_rubble();
         self.lap("srv doors+karma+levels+rubble us", &mut t);
@@ -1658,6 +1665,7 @@ impl Sim {
             self.damage.repair_unseen(&solids, &at, self.tick, TICK_HZ);
             self.street.repair_unseen(&at, self.tick, TICK_HZ);
             self.wrecks.repair_unseen(&at, self.tick, TICK_HZ);
+            self.heave_sweep(&at);
             // The town plans the ground ahead of the heroes in the
             // background, so walking or flying on finds it ready.
             solids.prefetch(&at, PREFETCH_REACH);
@@ -1670,6 +1678,7 @@ impl Sim {
         }
         self.lap("srv every-second us", &mut t);
         self.step_physics(&heroes);
+        self.heave_crashes();
         self.lap("srv physics us", &mut t);
         self.tick += 1;
         self.world.resource_mut::<Now>().0 = self.tick;
@@ -1685,6 +1694,7 @@ impl Sim {
         }
         for (at, radius, power) in blows {
             let (_, _) = self.street.hit(at, DVec3::Y, radius, power, self.tick);
+            self.fallen_crush(None);
             let (_, _) = self.wrecks.hit(at, DVec3::Y, radius, power, self.tick);
             let hit = self.hit_buildings(at, radius, power, None);
             let broke = hit.broken;
@@ -1752,6 +1762,7 @@ impl Sim {
         let solids = self.solids();
         for (owner, kind, chest, aim, level) in blows {
             let power = destruction::hero_power(level);
+            let hero = self.blamed(Some(owner));
             let (at, radius, strength) = match kind {
                 ImpactKind::Punch => (chest + aim * 0.9, power.punch_radius, power.punch),
                 ImpactKind::Blast => {
@@ -1769,6 +1780,8 @@ impl Sim {
             };
             let (props, spent) = self.street.hit(at, aim, radius, strength, tick);
             props::charge(&mut self.damage.collateral, Some(owner), spent);
+            // A post felled lands on whoever stands in its way.
+            self.fallen_crush(hero);
             let (cars, spent) = self.wrecks.hit(at, aim, radius, strength, tick);
             props::charge(&mut self.damage.collateral, Some(owner), spent);
             let props = props + cars;
@@ -1981,16 +1994,16 @@ impl Sim {
                 self.physics.remove_prop(id);
             }
         }
-        let mut props: Vec<(Entity, NetId, Body, [f32; 4])> = self
+        let mut props: Vec<_> = self
             .world
-            .query_filtered::<(Entity, &Net, &Motion, &Orientation), (With<Prop>, Without<Carried>)>()
+            .query_filtered::<(Entity, &Net, &Motion, &Orientation, Option<&heave::Heaved>), (With<Prop>, Without<Carried>)>()
             .iter(&self.world)
-            .map(|(e, n, m, o)| (e, n.0, m.0, o.0))
+            .map(|(e, n, m, o, h)| (e, n.0, m.0, o.0, h.copied()))
             .collect();
         props.sort_by_key(|p| p.1);
         let mut ranked: Vec<(usize, f64, NetId)> = props
             .iter()
-            .filter_map(|(_, id, b, _)| {
+            .filter_map(|(_, id, b, ..)| {
                 let (i, bubble) = self
                     .bubbles
                     .list
@@ -2014,22 +2027,30 @@ impl Sim {
                 awake.insert(id);
             }
         }
-        for (_, id, body, rot) in &props {
+        for (_, id, body, rot, heaved) in &props {
             match (awake.contains(id), self.physics.is_awake(*id)) {
-                (true, false) => self.physics.add_crate(
-                    *id,
-                    PropState {
+                (true, false) => {
+                    let state = PropState {
                         pos: body.pos,
                         rot: *rot,
                         vel: body.vel.as_vec3().to_array(),
-                    },
-                ),
+                    };
+                    // A street thing torn loose is a body of its own shape.
+                    match heaved {
+                        Some(h) => self.physics.add_box(
+                            *id,
+                            state,
+                            heave::weight(h.kind, h.scale as f64).half,
+                        ),
+                        None => self.physics.add_crate(*id, state),
+                    }
+                }
                 (false, true) => self.physics.remove_prop(*id),
                 _ => {}
             }
         }
         self.physics.step();
-        for (e, id, _, _) in props {
+        for (e, id, ..) in props {
             let Some(st) = self.physics.prop(id) else {
                 continue;
             };
@@ -2579,6 +2600,7 @@ impl Sim {
 
     pub fn remove_hero(&mut self, owner: PlayerId) {
         self.fresh.remove(&owner);
+        self.bills.forget(owner);
         self.swap_off(owner);
         let found: Vec<Entity> = self
             .world
@@ -2733,7 +2755,7 @@ impl Sim {
                 Option<&Hero>,
                 Option<&Orientation>,
                 (
-                    Has<Prop>,
+                    (Has<Prop>, Option<&heave::Heaved>),
                     Option<&Enemy>,
                     Option<&Drone>,
                     Option<&CombatView>,
@@ -2757,13 +2779,15 @@ impl Sim {
                     m,
                     h,
                     o,
-                    (prop, enemy, drone, view, (cruiser, officer)),
+                    ((prop, heaved), enemy, drone, view, (cruiser, officer)),
                     (c, fare, mount, bystander, rider, npc, sidekick, (idle_bot, bot_hero)),
                 )| {
                     (
                         EntityState {
                             id: n.0,
-                            kind: if prop {
+                            kind: if heaved.is_some() {
+                                EntityKind::Heaved
+                            } else if prop {
                                 EntityKind::Crate
                             } else if fare.is_some() {
                                 EntityKind::Taxi
@@ -2802,6 +2826,7 @@ impl Sim {
                             // the entity's own id (see `Enemy::look`).
                             mount: mount
                                 .map(|m| (m.on, m.part))
+                                .or(heaved.map(heave::mount_of))
                                 .or(npc.map(|h| (n.0, h.index)))
                                 .or(sidekick.map(|s| (s.owner, s.theme)))
                                 .or(idle_bot.map(|b| (n.0, b.slot)))

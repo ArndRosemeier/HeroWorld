@@ -374,6 +374,11 @@ pub enum EntityKind {
     /// famous hero personally, in a costume of their own. `mount` carries
     /// its looks (its own id, a look byte).
     Nemesis,
+    /// A street thing a hero tore loose to throw (a parked car, a lamp
+    /// post, a bench): its `mount` says which kind of prop it is (the
+    /// kind's place in `hw_gen::urban::props::PropKind::all`) and how big
+    /// (its scale in sixteenths).
+    Heaved,
 }
 
 impl EntityKind {
@@ -414,6 +419,7 @@ impl EntityKind {
             EntityKind::Officer => 31,
             EntityKind::Getaway => 33,
             EntityKind::Nemesis => 34,
+            EntityKind::Heaved => 50,
         }
     }
 
@@ -454,6 +460,7 @@ impl EntityKind {
             31 => Ok(EntityKind::Officer),
             33 => Ok(EntityKind::Getaway),
             34 => Ok(EntityKind::Nemesis),
+            50 => Ok(EntityKind::Heaved),
             _ => Err(WireError),
         }
     }
@@ -1715,6 +1722,10 @@ pub enum FxKind {
     /// A city event ended with at least one of its sites won (see
     /// `hw_sim::events`): the town thanks hero `to` with `amount` karma.
     CitySaved,
+    /// The town billed hero `to` for what they broke: `amount` is the karma
+    /// taken, `theme` the damage in thousands of credits (255: that or
+    /// more). `knock`: they could not pay it all, the rest is owed.
+    Bill,
 }
 
 /// What a hero found ([`FxKind::Sight`]).
@@ -1850,6 +1861,7 @@ impl FxKind {
             FxKind::Sight => 80,
             FxKind::Course => 81,
             FxKind::CitySaved => 90,
+            FxKind::Bill => 95,
         }
     }
 
@@ -1929,6 +1941,7 @@ impl FxKind {
             80 => FxKind::Sight,
             81 => FxKind::Course,
             90 => FxKind::CitySaved,
+            95 => FxKind::Bill,
             _ => return Err(WireError),
         })
     }
@@ -2053,6 +2066,13 @@ pub enum ToClient {
     /// Props put back.
     PropsRepaired {
         props: Vec<u64>,
+    },
+    /// Street props a hero tore loose and carried off: they are gone from
+    /// where they stood (until put back, see [`ToClient::PropsRepaired`]).
+    /// `live` as for [`ToClient::Damage`].
+    PropsTaken {
+        props: Vec<u64>,
+        live: bool,
     },
     /// Moving cars wrecked: (vehicle id, the tick it happened, which way
     /// the blow went as a yaw byte, where along its lane it stands).
@@ -2379,6 +2399,7 @@ impl ToClient {
             ToClient::Impact { .. } => 12 + 6 + 1 + 1,
             ToClient::PropsBroken { props, .. } => 1 + 1 + 9 * props.len().min(255),
             ToClient::PropsRepaired { props } => 1 + 8 * props.len().min(255),
+            ToClient::PropsTaken { props, .. } => 1 + 1 + 8 * props.len().min(255),
             ToClient::Doors { doors, .. } => 1 + 1 + 13 * doors.len().min(255),
             ToClient::CarsWrecked { cars, .. } => 1 + 1 + 21 * cars.len().min(255),
             ToClient::Traffic { cars, .. } => 8 + 4 + 2 + 1 + 20 * cars.len().min(255),
@@ -2526,6 +2547,13 @@ impl ToClient {
             ToClient::PropsRepaired { props } => {
                 let n = props.len().min(255);
                 w.u8(9).u8(n as u8);
+                for i in &props[..n] {
+                    w.u64(*i);
+                }
+            }
+            ToClient::PropsTaken { props, live } => {
+                let n = props.len().min(255);
+                w.u8(50).bool(*live).u8(n as u8);
                 for i in &props[..n] {
                     w.u64(*i);
                 }
@@ -2874,6 +2902,15 @@ impl ToClient {
                     props.push(r.u64()?);
                 }
                 ToClient::PropsRepaired { props }
+            }
+            50 => {
+                let live = r.bool()?;
+                let n = r.u8()? as usize;
+                let mut props = Vec::with_capacity(n);
+                for _ in 0..n {
+                    props.push(r.u64()?);
+                }
+                ToClient::PropsTaken { props, live }
             }
             12 => {
                 let live = r.bool()?;
@@ -3981,6 +4018,13 @@ mod tests {
                     },
                 ),
                 (6, ToClient::PropsRepaired { props: vec![3] }),
+                (
+                    6,
+                    ToClient::PropsTaken {
+                        props: vec![4, 9002],
+                        live: true,
+                    },
+                ),
                 (
                     7,
                     ToClient::CarsWrecked {

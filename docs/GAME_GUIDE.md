@@ -28,7 +28,7 @@ code. The game runs a full server inside your client; friends join it.
 
 **Built:** one town per world seed, with everything in this guide.
 **Not built yet:** the planet (continents, many cities, travel between them), a day/night
-cycle (the hour is fixed), NPC heroes, super speed, collateral costs, dystopia liberation.
+cycle (the hour is fixed), NPC heroes, super speed, dystopia liberation.
 See section 14.
 
 ---
@@ -2230,15 +2230,40 @@ on the way. Rides are free.
   plaster and brick; concrete takes about level 6.
 - **Street props break too:** lamp posts and trees fall the way you hit them, parked cars
   land on their roofs, benches, bins and kiosks get crushed, hedges are knocked down,
-  broken lamps go dark at night. Bronze statues need a stronger hero. Lift and Throw picks
-  props up and throws them.
+  broken lamps go dark at night. Bronze statues need a stronger hero.
+- **Lifting powers tear real things off the street** (`hw-sim/src/heave.rs`): Mighty Heave,
+  Tractor Beam, Telekinesis and Car Slam take the nearest lamp post, bench, bin, phone booth,
+  tree, statue or parked car within reach, and it is gone from where it stood for everyone
+  (no light, nothing solid, a gap at the kerb) until the town repairs it. What you can lift
+  goes by level against the thing's toughness (60% of your punch; 90% for powers that hurl
+  cars): bins, benches, lamp posts and phone booths from level 1, a parked car at level 2,
+  a tree at 3, a bollard at 7, a bronze statue at 8. With nothing liftable near, the power
+  lifts a crate or a chunk of the street as before. At most 16 torn-loose things lie about;
+  one nobody is within 160 m of is cleared away.
+- **What you throw crashes where it lands.** For 4 s after the throw, the first thing it
+  runs into takes the crash: walls, props and cars there break as far as your punch times
+  the thing's weight goes (a bin ×0.5, a lamp post ×0.9, a car ×1.5, a statue ×2.2), every
+  villain within its splash (2 to 5 m) is hurt (half to 1.4 times the power's damage), and
+  a thing that broke the wall flies on through the hole at 55% of its speed. A throw with
+  no target goes at the first wall along your aim.
+- **Villains go through walls too.** A villain your blow sends tumbling faster than 4.5 m/s
+  into a wall loses 12% of its full health, and the wall takes your punch: if it breaks,
+  the villain flies on into the room. A post you topple hurts whoever stands under its
+  line (40 at level 1, growing with level).
 - **Crates** at the spawn are physics bodies that tumble, roll and land on ledges.
 - **The town repairs itself:** a damaged building or prop nobody has been within 300 m of
   for 10 minutes is put back whole, unseen.
 - **Collateral** is tallied per player (what broken elements, props and wrecks cost the
   city: window 900, inner wall 400, wall 2 500, slab or roof 3 000, column 6 000). Winning
-  an incident's fight with at most 2 000 of it earns the careful-hero bonus (section 4);
-  a karma or trust cost for wrecking is not built. The villains' barricades cost nothing.
+  an incident's fight with at most 2 000 of it earns the careful-hero bonus (section 4).
+  The villains' barricades and their hideouts cost nothing. What your powers wreck
+  (Fissure, Earthshaker and the like) counts as yours.
+- **The town sends the bill.** Six seconds after you last broke something, the damage since
+  the last bill is added up: the first 2 000 credits are free, then every 1 000 credits
+  cost 0.7 karma (times the game's karma rate), at most 120 per bill. It comes off your
+  unspent karma only, never off your level or your powers; what you cannot pay is owed and
+  comes off what you earn next. A notice in the middle of the screen says what you broke
+  and what it cost.
 - Everyone in a co-op game sees the same ruins, including friends who join later.
 
 ---
@@ -2458,6 +2483,7 @@ run, or put them in a `.bat`.
 | `HW_VIEW=fight` | Places a test group of minions near the spawn (the game starts without one). |
 | `HW_AUTOFIGHT=1` | The hero fights on its own (for screenshots); `HW_AUTOFIGHT=17,20` uses only those powers (power numbers, e.g. 16 Cryo Ray, 18 Tin Pal, 23 Hypno Spiral). `HW_CAM_DIST`, `HW_CAM_PITCH` and `HW_CAM_YAW` (degrees round the hero) set the hero camera for close-ups. |
 | `HW_WRECK=n` | n frames in, the cars near the camera are wrecked. |
+| `HW_HEAVE=n`, `HW_HEAVE_THROW=m` | n frames in, the hero goes to the nearest parked car standing before a house and lifts it (`HW_HEAVE_WHAT=post`: a lamp post); m frames in, throws it at the house (screenshots). |
 
 ### World and camera
 
@@ -2514,7 +2540,7 @@ Showroom for models (`cargo run -p hw-client --bin showroom`): `HW_SHOW`, `HW_LO
 | Combat | Minions with roles (shield bearer, grenadier, orderly), lieutenant, boss, colossus, drones, revive, hospital; Hero Hall's five heroes give tips and answer ignored fights | Teaming up with the town's heroes, the Doctor in person |
 | Factions | Nine factions, regard, turf warnings; mole folk, sky pirates, the Iron Legion and the Zorrak invaders with their own incidents and homes | Patrol units, turf changing hands |
 | Co-op | Host's level for all | Per-player sidekick and exemplar levels |
-| Destruction | Buildings, props, cars, self-repair, collateral tally, careful-hero bonus | Collateral cost, digging and craters |
+| Destruction | Buildings, props, cars, self-repair, collateral tally, careful-hero bonus, lifting and throwing street things, the town's bill | Digging and craters |
 | Saves | Hero on each PC; world save in `hw-headless` and for host migration | World save for the single-player game |
 | Money | Karma only | Dollars for equipment (maybe) |
 | UI | HUD, radio, compass, map, minimap, autorun, powers, menu, debug menu (Ctrl+Shift+F12) | |
