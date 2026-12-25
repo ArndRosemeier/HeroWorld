@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.364 (2026-12-25)
+
+- Ray Burst can be seen at last: a spray of green ray streaks from your hand. The version before drew next to nothing, and used up so many effects at once that others fired in the same moment did not show.
+
 ## 0.363 (2026-12-25)
 
 - The moment a city event begins no longer makes the world hitch: where the saucers and pirate airships will hang is now worked out in the background.

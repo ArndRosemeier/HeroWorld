@@ -518,7 +518,18 @@ pub fn ray_cone(world: &mut World, from: Vec3, to: Vec3, core: Color, edge: Colo
     let p = world.particles_mut();
     // The rays, laid out on a sunflower's spiral so they fill the cone evenly.
     const RAYS: usize = 11;
-    let steps = ((len / 0.3) as usize).clamp(4, 48);
+    /// How far a dash is drawn out along its flight.
+    // (A streak is 0.22 of its size wide and 1 + 30 x speed x stretch
+    // of it long: about 7 cm by 1.5 m here.)
+    const STRETCH: f32 = 0.02;
+    // Each ray is drawn like the villains' ray guns' (a string of small
+    // lights that shrink away), a little thinner: in the showroom
+    // (`HW_SHOW=cones`) streaks flying along the ray did not show at all.
+    // Engine takes 512 bursts a frame and drops the rest without a word
+    // (`TRANSIENT`): a light every 30 cm on eleven rays was 530, and the
+    // effects fired after them never appeared. So a dash a metre, each
+    // stretched along its flight into a piece of the ray.
+    let steps = (len as usize).clamp(4, 16);
     for k in 0..RAYS {
         let out = ((k as f32 + 0.5) / RAYS as f32).sqrt() * len * widen;
         let turn = k as f32 * 2.399_963;
@@ -529,33 +540,34 @@ pub fn ray_cone(world: &mut World, from: Vec3, to: Vec3, core: Color, edge: Colo
             let _ = p.burst(
                 ParticleEmitter::new(from.lerp(end, f))
                     .with_mode(ParticleMode::Burst)
-                    .with_burst_count(2)
-                    .with_size(0.05 + 0.05 * (1.0 - f))
-                    .with_lifetime(0.2 + 0.12 * f)
-                    .with_spread(Vec3::splat(0.015))
-                    .with_velocity(along * 9.0)
-                    .with_drag(1.5)
+                    .with_burst_count(1)
+                    .with_size(0.32 - 0.1 * f)
+                    // The far end goes out last: the burst is seen to fly.
+                    .with_lifetime(0.22 + 0.2 * f)
+                    .with_velocity(along * 7.0)
+                    .with_velocity_stretch(STRETCH)
+                    .with_silhouette(ParticleSilhouette::SparkStreak)
                     .with_color(core)
                     .with_secondary_color(edge)
-                    .with_silhouette(ParticleSilhouette::SparkStreak)
                     .with_size_over_life(SizeOverLife::Shrink)
-                    .with_seed((k * 64 + i) as u32)
-                    .with_emissive_intensity(8.0),
+                    .with_seed((k * 96 + i) as u32)
+                    .with_emissive_intensity(7.0),
             );
         }
         // Where a ray ends: sparks thrown on along it.
         let _ = p.burst(
             ParticleEmitter::new(end)
                 .with_mode(ParticleMode::Burst)
-                .with_burst_count(7)
-                .with_size(0.045)
-                .with_lifetime(0.4)
+                .with_burst_count(9)
+                .with_size(0.09)
+                .with_size_variation(0.5)
+                .with_lifetime(0.5)
                 .with_velocity(along * 3.0)
-                .with_velocity_jitter(Vec3::splat(2.2))
+                .with_velocity_jitter(Vec3::splat(2.6))
                 .with_drag(2.0)
                 .with_color(edge)
                 .with_secondary_color(core)
-                .with_silhouette(ParticleSilhouette::SparkStreak)
+                .with_size_over_life(SizeOverLife::Shrink)
                 .with_seed(k as u32 * 31 + 9)
                 .with_emissive_intensity(6.0),
         );

@@ -12,6 +12,7 @@
 //! headgear), `claw` and `sceptre`; the Vael trader's `disc` and `wares`.
 //! The hero's base: `base` (every bell filled; `HW_DIST=20`), `trophies`, `trophy0`..`trophy15`
 //! (`HW_PAINT=0..2`: bronze, silver, gold).
+//! The cone powers in the air: `cones` (`HW_FIRE=<frame>`, with `ENGINE_FIXED_DT=0.0167`).
 //! The town's animals: `wibbet`, `drakelet`, `driftbell` (`HW_CLIP` picks the clip).
 //!
 //! xvfb-run -a env ENGINE_SCREENSHOT=$PWD/screenshots/show.png HW_SHOW=cruiser \
@@ -48,7 +49,7 @@ fn model(name: &str, lod: Lod, paint: u8) -> Mesh {
         "taxi_open" => taxi_into(&mut b, lod, false),
         "cap" => return hw_client::policeview::cap(),
         n if n.starts_with("officer") || n.starts_with("nemesis") || n.starts_with("heave") => {}
-        "wibbet" | "drakelet" | "driftbell" => {}
+        "wibbet" | "drakelet" | "driftbell" | "cones" => {}
         "patrol" => hw_client::carmesh::patrol_into(&mut b, lod, true),
         "patrol_open" => hw_client::carmesh::patrol_into(&mut b, lod, false),
         "cruiser_open" => car_shell_into(&mut b, CarModel::Cruiser, paint, lod, true),
@@ -191,6 +192,7 @@ fn main() -> EngineResult<()> {
     let dist = env_f("HW_DIST", if names.len() > 1 { 9.0 + width } else { 7.0 });
     let names: Vec<String> = names.iter().map(|n| n.to_string()).collect();
     let mut meshes = Some(meshes);
+    let mut frames = 0u32;
     Engine::run("showroom", move |world, frame| {
         if frame.first {
             for (i, m) in meshes.take().unwrap_or_default().into_iter().enumerate() {
@@ -402,6 +404,22 @@ fn main() -> EngineResult<()> {
             }
         }
         let target_y = env_f("HW_LOOK_Y", 0.8);
+        // `HW_SHOW=cones`: the three cone powers side by side (rays,
+        // frost, siphon), fired at frame `HW_FIRE` (20). Shoot a few frames
+        // later with `ENGINE_FIXED_DT=0.0167`, so they are still in the air.
+        if show == "cones" {
+            frames += 1;
+            if frames == env_f("HW_FIRE", 20.0) as u32 {
+                use hw_client::powerfx::{frost_cone, ray_cone, siphon_cone};
+                let line = |x: f32| (Vec3::new(x, 1.3, -6.0), Vec3::new(x, 1.3, 8.0));
+                let (a, b) = line(-6.0);
+                ray_cone(world, a, b, rgb(150, 255, 140), rgb(40, 200, 80), 0.35);
+                let (a, b) = line(0.0);
+                frost_cone(world, a, b, rgb(210, 245, 255), rgb(90, 180, 255), 0.42);
+                let (a, b) = line(6.0);
+                siphon_cone(world, a, b, rgb(200, 150, 255), rgb(100, 40, 220), 0.4);
+            }
+        }
         world.look_orbit((0.0, target_y, 0.0), dist, yaw, pitch);
         Ok(())
     })

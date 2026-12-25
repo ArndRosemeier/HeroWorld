@@ -299,6 +299,19 @@ Still open from the lists above: a physics-only build, grass on streamed ground,
 meshes (material index per vertex; CPU mesh release is in via `CpuMeshes::Release`), several
 textures in one mesh (per-vertex texture-array index).
 
+Asked 2026-12-25 (found while drawing Ray Burst in the showroom, `HW_SHOW=cones`):
+
+- **Bursts past 512 a frame vanish without a word.** `Particles::burst` returns `Ok`, and the
+  renderer drops every burst after the 512th of a frame (`TRANSIENT` in `particles_gpu.rs`).
+  HeroWorld's `fightview::beam` alone can ask for 260, so a busy fight loses effects and nothing
+  says so. Wanted: the rest carried over to the next frame, or an error from `burst`, and a count
+  in the frame stats. Better still a burst along a line (an emitter shape `Line(to)`), so a beam is
+  one burst, not a string of them.
+- **A spark streak points the wrong way off-centre.** `SparkStreak` is turned by the velocity's
+  dot with the camera's right and up, which is right only in the middle of the picture: streaks
+  flying away to one side are drawn at an angle to their flight. Projecting the two ends would
+  fix it.
+
 ## Ground rules
 
 These stay in HeroWorld, not in Engine, so Engine stays a general game engine:
