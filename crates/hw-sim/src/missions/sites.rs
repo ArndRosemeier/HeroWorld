@@ -410,9 +410,10 @@ pub fn landmark_name(k: LandmarkKind) -> Option<&'static str> {
         LandmarkKind::MoleDrill => "mole drill",
         LandmarkKind::WeatherTower => "Weather Bureau tower",
         LandmarkKind::RobotWorks => "robot works",
-        LandmarkKind::HeroHall | LandmarkKind::Hospital | LandmarkKind::CometBuilding => {
-            return None
-        }
+        LandmarkKind::HeroHall
+        | LandmarkKind::Hospital
+        | LandmarkKind::CometBuilding
+        | LandmarkKind::HeroBase => return None,
     })
 }
 

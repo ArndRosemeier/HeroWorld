@@ -73,6 +73,8 @@ pub struct Profile {
     pub cabinet: Vec<Filed>,
     /// The hero's press cuttings, oldest first (see `fameview`).
     pub cuttings: Vec<crate::headlines::Edition>,
+    /// The hero's trophies, as they stand in their base (see `baseview`).
+    pub trophies: crate::trophies::Shelf,
 }
 
 impl Default for Profile {
@@ -104,6 +106,7 @@ impl Default for Profile {
             tray: Tray::default(),
             cabinet: Vec::new(),
             cuttings: Vec::new(),
+            trophies: crate::trophies::Shelf::default(),
         }
     }
 }
@@ -321,6 +324,7 @@ impl Profile {
             }),
             // Cuttings came with the hero slots: the old file has none.
             cuttings: Vec::new(),
+            trophies: crate::trophies::Shelf::default(),
         }
     }
 
@@ -357,6 +361,7 @@ impl Profile {
             tray: self.tray.clone(),
             cabinet: self.cabinet.clone(),
             cuttings: self.cuttings.clone(),
+            trophies: self.trophies.clone(),
             created: self.created,
             last_played: self.last_played,
         }
@@ -371,6 +376,7 @@ impl Profile {
         self.tray = f.tray.clone();
         self.cabinet = f.cabinet.clone();
         self.cuttings = f.cuttings.clone();
+        self.trophies = f.trophies.clone();
         self.created = f.created;
         self.last_played = f.last_played;
     }
@@ -387,6 +393,7 @@ impl Profile {
         self.tray = d.tray;
         self.cabinet = Vec::new();
         self.cuttings = Vec::new();
+        self.trophies = crate::trophies::Shelf::default();
         self.created = 0;
         self.last_played = 0;
     }
@@ -809,6 +816,11 @@ mod tests {
                 picture: crate::headlines::Picture::Bag,
                 number: 4,
             }],
+            trophies: {
+                let mut shelf = crate::trophies::Shelf::default();
+                shelf.win(crate::trophies::Trophy::Saucer, "");
+                shelf
+            },
         };
         // The settings file holds the settings; the hero lives in a slot file.
         let settings_only = Profile {
@@ -819,6 +831,7 @@ mod tests {
             tray: Tray::default(),
             cabinet: Vec::new(),
             cuttings: Vec::new(),
+            trophies: crate::trophies::Shelf::default(),
             created: 0,
             last_played: 0,
             ..p.clone()

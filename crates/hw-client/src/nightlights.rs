@@ -227,6 +227,14 @@ impl NightLights {
                 // Their lights pulse with what they do: see `teslaview`
                 // and `worksview`.
                 LandmarkKind::TeslaTower | LandmarkKind::RobotWorks => {}
+                LandmarkKind::HeroBase => {
+                    // The star over it (the room's own light is on by day
+                    // too: see `baseview`).
+                    use hw_gen::urban::herobase as hb;
+                    sources.push(Source {
+                        lamp: Lamp::point(at(hb::PYLON_TOP), rgb(255, 214, 120), 10.0, 18.0),
+                    });
+                }
                 LandmarkKind::CometBuilding => {
                     // Its tall room (the lobby, the atrium, the canyon)
                     // and the entrance, glowing through the glass.

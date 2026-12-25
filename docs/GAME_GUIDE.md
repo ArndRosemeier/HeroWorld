@@ -103,7 +103,7 @@ origin); the bin on the picked card asks "Delete for good?" first. The first run
 old single-hero profile moves that hero into slot 1.
 
 Everything a hero owns (name, looks, karma, powers, augments, standings, cases, tray,
-cabinet) is saved **on every change**, never only at the end: `hero-NN.json` under
+cabinet, press cuttings, the trophies in their base) is saved **on every change**, never only at the end: `hero-NN.json` under
 `heroes/` in the settings folder (`%APPDATA%\HeroWorld` on Windows, `~/.config/heroworld`
 elsewhere). One saving thread writes it (the game thread only hands over text, so saving
 cannot hitch), each write is atomic (temp file, sync, rename, old file kept as `.bak`), a
@@ -2125,6 +2125,40 @@ personally.
 - **The Daily Comet** prints every turn: the oath, the arrest, the jailbreak, a lost fight
   and the end of the feud (a mask as its picture).
 
+### Your base and its trophies (`hw-gen/src/urban/herobase.rs`, `hw-client/src/{trophies,basemesh,baseview}.rs`, 0.351)
+
+Every town with a Hero Hall has **your base**: a round trophy room of glass and gold fins
+under a white tulip roof (turquoise underneath, a gold star on its pylon and a starburst
+sign mast outside), on a plaza of its own within 420 m of Hero Hall
+(`herobase::plan`: `REACH`). The doorway (3 m wide) faces the nearest street and has no
+door; the town map and the taxi stands call it "Your base". It is one room, 7 m in radius,
+lit day and night, with **16 plinths under glass bells**: 12 along the wall, 4 round the
+stem. Walls, stem, plinths and bells are solid (`herobase::footprints`).
+
+Each plinth is kept for one trophy. Stand in front of one (within 1.75 m) and its plate
+shows at the bottom of the screen: what stands there and what it was for, or what an empty
+bell is waiting for. A new trophy is announced in the chat ("... stands in your base.").
+
+| Plinth | Trophy | Won by |
+| --- | --- | --- |
+| 1 | The Lifesaver's Medal | a rescue from a fire, a car crash or a collapse |
+| 2, 3, 4, 10, 11 | a robo-sentry's eye, the Syndicate's strongbox, a sky pirate's ship's wheel, a legionary's iron mask, a Zorrak ray gun | a closed case against that gang (`Trophy::of_gang`) |
+| 5, 6, 8, 9 | the mothership to scale, the colossus's eye, the borer's drill point, the pirate flagship to scale | winning that city event (`Trophy::of_event`); it counts only if the event was won while you were in the game |
+| 7 | the Doctor's thinking helmet | finishing the Doctor's story |
+| 12 | the key to the city | becoming the town's favourite (fame step 3) |
+| 13, 14, 15 | your nemesis's pirate radio, storm projector and leap boots | beating your nemesis the first, second and third time: their captured gadgets, with their name on the plate |
+| 16 | your nemesis's mask and hat | locking them away for good |
+
+Trophies that can be won again count up: the collar they stand on is **bronze**, **silver**
+from 3 times and **gold** from 10 (`Tier::SILVER`, `Tier::GOLD`), and the chat says when
+one changes. A new nemesis's gadgets take the old one's place, one by one.
+
+The trophies belong to the hero: they are in the hero's slot file (`trophies`) and saved on
+every change. A hero from before 0.351 starts with what their file already tells of: the
+gangs in their case cabinet, the finished story, their fame, and their nemesis's gadgets
+(`Shelf::from_past`). The base is the same building for everyone in the town; each player
+sees their own trophies in it.
+
 ### Traffic (`hw-sim/src/traffic.rs`)
 
 - **Cars** (finned two-tone cruisers, bubble cars, ground-hugging hover cars) drive lane
@@ -2433,7 +2467,7 @@ run, or put them in a `.bat`.
 | `HW_POP=n` | Town population (default: the profile's city, 40 000 at first; 3 000+ gets a villain quarter). |
 | `HW_HOUR=h` | Hour of day, 0–24 (22 for night). |
 | `HW_SKYLINE=0` | No distant skyline past the built cells (to compare). |
-| `HW_VIEW=...` | Start the camera at a sight: `street`, `sky`, `inside`, `cutaway`, `river`, `quay`, `park`, `lawn`, `props`, `pad`, `timber`, `plinth`, `spire`, `lighthouse`, `tesla`, `tesladome`, `teslayard`, `menace`, `drill`, `drillbore`, `mast`, `mastapron`, `terminal`, `liner`, `rocket`, `rocketpad`, `rocketarm`, `rocketboard`, `atomplant`, `atomgate`, `atomtower`, `works`, `worksline`, `worksdock`, `workshall`, `hall`, `townheroes`, `villain` (with `HW_VILLAIN=delver|buccaneer|gunner|captain|legionary|praetorian`), `airship`, `quarter`, `edge`, `graffiti`, `rooftop`, `hangout`, `traffic`, `skylanes`, `signals`, `wrecked`, `riders` (beside the nearest car's driver; `HW_RIDER=cruiser|bubble|hover|taxi`), `lift`, `tunnel`, `molehaven`, `far`, `mountains`, `woods`, `falls`, `cascade`, `headwater`, `market`, `tube`, `station`, `tubeline`, `kiosk`, `lab`, `ruin`, `grotto`, `homes`, `tubemarket`, `workshop`, `shrine`, `burrow`, `exit` (a tube exit from inside), `exitstreet` (its pavilion), `incident`, `mugging`, `robbery`, `rampage`, `breakout`, `fire`, `crash`, `medic`, `signal`, `map`, `colossus`, `colossus_close`, `sentry`, `alpha`, `citizen`, `wibbet`, `drakelet`, `driftbell`, `cat` (the nearest animal of that kind), `act` (a street act: `HW_ACT=prophet|theremin|statue|juggler|spotter|newsboy|stargazer|dancers|club`, `HW_ACT_FAR=1` wider), `powers`, `origin`, `title`, the sights `spring`, `springclose`, `stones`, `stonesclose`, `wisp`, `race`, `ringclose`, `roofrun`, `hoopclose` (`HW_SIGHT=n` picks which; `HW_RUN=n` shows course n's run under way). |
+| `HW_VIEW=...` | Start the camera at a sight: `street`, `sky`, `inside`, `cutaway`, `river`, `quay`, `park`, `lawn`, `props`, `pad`, `timber`, `plinth`, `spire`, `lighthouse`, `tesla`, `tesladome`, `teslayard`, `menace`, `drill`, `drillbore`, `mast`, `mastapron`, `terminal`, `liner`, `rocket`, `rocketpad`, `rocketarm`, `rocketboard`, `atomplant`, `atomgate`, `atomtower`, `works`, `worksline`, `worksdock`, `workshall`, `hall`, `townheroes`, `base`, `basein`, `baseplinth` (the hero's base from its plaza, from its doorway and at plinth `HW_PLINTH=n`; `HW_TROPHIES=all|n` fills the bells for the shot, unsaved), `villain` (with `HW_VILLAIN=delver|buccaneer|gunner|captain|legionary|praetorian`), `airship`, `quarter`, `edge`, `graffiti`, `rooftop`, `hangout`, `traffic`, `skylanes`, `signals`, `wrecked`, `riders` (beside the nearest car's driver; `HW_RIDER=cruiser|bubble|hover|taxi`), `lift`, `tunnel`, `molehaven`, `far`, `mountains`, `woods`, `falls`, `cascade`, `headwater`, `market`, `tube`, `station`, `tubeline`, `kiosk`, `lab`, `ruin`, `grotto`, `homes`, `tubemarket`, `workshop`, `shrine`, `burrow`, `exit` (a tube exit from inside), `exitstreet` (its pavilion), `incident`, `mugging`, `robbery`, `rampage`, `breakout`, `fire`, `crash`, `medic`, `signal`, `map`, `colossus`, `colossus_close`, `sentry`, `alpha`, `citizen`, `wibbet`, `drakelet`, `driftbell`, `cat` (the nearest animal of that kind), `act` (a street act: `HW_ACT=prophet|theremin|statue|juggler|spotter|newsboy|stargazer|dancers|club`, `HW_ACT_FAR=1` wider), `powers`, `origin`, `title`, the sights `spring`, `springclose`, `stones`, `stonesclose`, `wisp`, `race`, `ringclose`, `roofrun`, `hoopclose` (`HW_SIGHT=n` picks which; `HW_RUN=n` shows course n's run under way). |
 | `HW_TAXI=n` | Hail a taxi to stand n at once (`HW_TAXI_SECS` delays it). |
 | `HW_WALK=1` | The hero walks on its own. |
 | `HW_CUT_LEVEL=n` | Cut buildings open at floor n. |

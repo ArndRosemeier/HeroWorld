@@ -5,6 +5,8 @@
 pub mod assetdir;
 pub mod atomview;
 pub mod augmentview;
+pub mod basemesh;
+pub mod baseview;
 pub mod bench;
 pub mod bridgemesh;
 pub mod buildingmesh;
@@ -120,6 +122,7 @@ pub mod townmesh;
 pub mod trafficview;
 pub mod tray;
 pub mod tricks;
+pub mod trophies;
 pub mod tubenooks;
 pub mod uikit;
 pub mod undergroundview;

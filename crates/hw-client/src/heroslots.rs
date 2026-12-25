@@ -22,6 +22,7 @@ use crate::headlines::{Edition, SCRAPBOOK_KEEP};
 use crate::missionview::{Filed, CABINET_KEEP};
 use crate::profile::{sheet_from_json, sheet_to_json};
 use crate::tray::Tray;
+use crate::trophies::Shelf;
 use actors_generator::CharacterConfig;
 use hw_net::Sheet;
 use serde_json::{json, Value};
@@ -55,6 +56,8 @@ pub struct HeroFile {
     /// What the Daily Comet printed about the hero, oldest first (see
     /// `fameview`).
     pub cuttings: Vec<Edition>,
+    /// The trophies in the hero's base (see `baseview`).
+    pub trophies: Shelf,
     /// Unix seconds: made, and last taken into a game (0: never).
     pub created: u64,
     pub last_played: u64,
@@ -72,6 +75,7 @@ impl HeroFile {
             "tray": self.tray.to_json(),
             "cabinet": self.cabinet.iter().map(Filed::to_json).collect::<Vec<_>>(),
             "cuttings": self.cuttings.iter().map(Edition::to_json).collect::<Vec<_>>(),
+            "trophies": self.trophies.to_json(),
         });
         if let Some(mh) = self
             .metahuman
@@ -104,16 +108,26 @@ impl HeroFile {
             })
             .map(|m| m.sanitized())
             .filter(|m| !m.is_empty());
+        let hero = sheet_from_json(&v["hero"]);
+        let cabinet = v["cabinet"].as_array().map_or_else(Vec::new, |a| {
+            let keep = a.len().saturating_sub(CABINET_KEEP);
+            a[keep..].iter().filter_map(Filed::from_json).collect()
+        });
+        // A hero from before there were bases gets the trophies their
+        // file already tells of.
+        let trophies = Shelf::from_json(&v["trophies"]).unwrap_or_else(|| {
+            let nemesis = hero.as_ref().map(|s| s.nemesis).filter(|f| f.seed != 0);
+            let name = nemesis.map_or("", |f| hw_sim::nemesis::name(f.seed, f.gang).0);
+            Shelf::from_past(&cabinet, hero.as_ref(), name)
+        });
         Some(Self {
             name,
             look: serde_json::from_value::<CharacterConfig>(v["look"].clone()).ok(),
             metahuman,
-            hero: sheet_from_json(&v["hero"]),
+            hero,
             tray: Tray::from_json(&v["tray"]),
-            cabinet: v["cabinet"].as_array().map_or_else(Vec::new, |a| {
-                let keep = a.len().saturating_sub(CABINET_KEEP);
-                a[keep..].iter().filter_map(Filed::from_json).collect()
-            }),
+            cabinet,
+            trophies,
             cuttings: cuttings_from_json(&v["cuttings"]),
             created: v["created"].as_u64().unwrap_or(0),
             last_played: v["last_played"].as_u64().unwrap_or(0),
@@ -440,6 +454,7 @@ mod tests {
             tray: Tray::default(),
             cabinet: Vec::new(),
             cuttings: Vec::new(),
+            trophies: Shelf::default(),
             created: 1000,
             last_played: 2000,
         }

@@ -80,6 +80,7 @@ pub fn model(l: &Landmark, near: bool) -> Vec<Mesh> {
         LandmarkKind::RobotWorks => crate::worksview::model_into(&mut b, near),
         LandmarkKind::Hospital => crate::hospitalmesh::hospital(&mut b, near),
         LandmarkKind::CometBuilding => crate::cometmesh::building(&mut b, l, near),
+        LandmarkKind::HeroBase => crate::basemesh::base(&mut b, near),
     }
     stairs(&mut b, l, near);
     b.finish_parts()
@@ -1138,7 +1139,7 @@ fn hero_hall(b: &mut MeshBuilder, near: bool) {
 }
 
 /// A five-pointed star standing up (in the x-y plane, facing +z) at `c`.
-fn star_upright(b: &mut MeshBuilder, c: DVec3, r: f64, t: f64, color: Color) {
+pub(crate) fn star_upright(b: &mut MeshBuilder, c: DVec3, r: f64, t: f64, color: Color) {
     let pts: Vec<DVec3> = (0..10)
         .map(|k| {
             let a = TAU * k as f64 / 10.0;
@@ -1172,6 +1173,7 @@ mod tests {
             LandmarkKind::MoleDrill,
             LandmarkKind::WeatherTower,
             LandmarkKind::RobotWorks,
+            LandmarkKind::HeroBase,
         ] {
             let l = Landmark {
                 kind,

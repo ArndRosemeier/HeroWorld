@@ -3,6 +3,16 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.351 (2026-12-25)
+
+- Your hero has a base. Near Hero Hall stands a round trophy room of glass under a white tulip roof with a gold star on top, on a plaza of its own. The map and the flying taxis know it as "Your base".
+- Inside are 16 plinths under glass bells, and what you do fills them: a medal for rescues, something taken from every gang whose case you close (the Syndicate's strongbox, a sky pirate's ship's wheel, a Zorrak ray gun and more), a model of the mothership or the pirate flagship when you save the city from them, the colossus's eye, the borer's drill point, the Doctor's thinking helmet, the key to the city.
+- Four plinths are kept for your nemesis. Each time you beat them you keep one of their gadgets: their pirate radio, their storm projector, their leap boots, and at the end their mask and hat, with their name on the plate.
+- Trophies you win again stand on bronze, then silver (3 times), then gold (10 times).
+- Walk up to a plinth to read its plate. An empty bell tells you what it is waiting for.
+- The trophies are saved with your hero. A hero you already play finds the trophies their closed cases, their fame and their feud have earned so far.
+- Existing towns change a little (the base needs its plaza), so a world seed gives a slightly different town than before.
+
 ## 0.350 (2026-12-25)
 
 - The Windows download can now pick up the finished lifelike heroes (faces, hair, beards and 45 garments each) as soon as its key is set.

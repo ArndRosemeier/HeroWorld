@@ -413,6 +413,11 @@ fn save_cuttings(cuttings: &[hw_client::headlines::Edition]) {
     Profile::update(|p| p.cuttings = cuttings.to_vec());
 }
 
+/// Keeps the trophies of the hero's base in the profile on this PC.
+fn save_trophies(shelf: &hw_client::trophies::Shelf) {
+    Profile::update(|p| p.trophies = shelf.clone());
+}
+
 /// Keeps the power tray in the profile on this PC.
 fn save_tray(tray: &hw_client::tray::Tray) {
     Profile::update(|p| p.tray = tray.clone());
@@ -680,6 +685,20 @@ fn main() -> EngineResult<()> {
     });
     let demo_nemesis = std::env::var_os("HW_NEMESIS_UI").is_some();
     let mut cuttings_saved = fame.cuttings.clone();
+    // The hero's base: the trophies under its glass bells live in the
+    // hero's file. `HW_TROPHIES=all|<n>` fills the first n plinths (16
+    // with `all`) for screenshots, and is never saved.
+    let mut base = hw_client::baseview::BaseView::default();
+    base.load(profile.trophies.clone());
+    let demo_trophies = std::env::var("HW_TROPHIES").ok().map(|v| {
+        v.parse::<usize>()
+            .unwrap_or(hw_client::trophies::Trophy::ALL.len())
+    });
+    if let Some(n) = demo_trophies {
+        base.load(hw_client::trophies::Shelf::sample(n));
+    }
+    let mut trophies_saved = base.shelf.clone();
+    let mut base_sited = false;
     // `HW_SCRAPBOOK=1` opens the press cuttings at start, `HW_HEADLINE=1`
     // prints a front page (screenshots).
     fame.scrapbook.open = std::env::var_os("HW_SCRAPBOOK").is_some();
@@ -1023,6 +1042,53 @@ fn main() -> EngineResult<()> {
                 .atan()
                 .to_degrees() as f32;
             FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, pitch)
+        }
+        "base" | "basein" | "baseplinth" => {
+            // The hero's base: from across its plaza, from its doorway
+            // looking in, and close at one plinth (`HW_PLINTH=<slot>`).
+            use hw_gen::urban::herobase;
+            use hw_gen::urban::landmarks::LandmarkKind;
+            let l =
+                hw_client::landmarkview::nearest(&generated.world, LandmarkKind::HeroBase, spawn);
+            match l.and_then(|l| Some((l, herobase::base(l)?))) {
+                Some((l, b)) => {
+                    let c = DVec2::new(b.middle.x, b.middle.z);
+                    let slot: usize = std::env::var("HW_PLINTH")
+                        .ok()
+                        .and_then(|v| v.parse().ok())
+                        .unwrap_or(3);
+                    let (p, eye, to, to_y) = match view.as_str() {
+                        "base" => (
+                            c + b.out * 24.0 + b.out.perp() * 9.0,
+                            l.base + 3.2,
+                            c,
+                            l.base + 4.2,
+                        ),
+                        "basein" => (
+                            c + b.out * (herobase::ROOM_R - 0.6) + b.out.perp() * 0.4,
+                            l.base + 1.75,
+                            c,
+                            l.base + 1.35,
+                        ),
+                        _ => {
+                            let s = b.slots[slot.min(b.slots.len() - 1)];
+                            let s2 = DVec2::new(s.x, s.z);
+                            let back = (c - s2).normalize_or_zero();
+                            (
+                                s2 + back * 1.5 + back.perp() * 0.5,
+                                l.base + 1.6,
+                                s2,
+                                s.y + 0.4,
+                            )
+                        }
+                    };
+                    let d = to - p;
+                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let pitch = ((to_y - eye) / d.length()).atan().to_degrees() as f32;
+                    FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, pitch)
+                }
+                None => FlyCamera::new((spawn.x as f32, 40.0, spawn.y as f32), 0.0, -20.0),
+            }
         }
         "statue" => {
             // The hero's statue in front of Hero Hall (`HW_STORY=7`), from
@@ -2770,6 +2836,7 @@ fn main() -> EngineResult<()> {
                     riders.clear(world, &crowd);
                     bus_folk.clear(world, &crowd);
                     fame.clear(world, &mut crowd);
+                    base.clear(world);
                     nemesis.clear();
                     crowd.clear(world);
                     sweepers.clear(world);
@@ -2911,6 +2978,10 @@ fn main() -> EngineResult<()> {
                     cabinet_saved = cases.filed.clone();
                     fame.load(t.profile.cuttings.clone());
                     cuttings_saved = fame.cuttings.clone();
+                    if demo_trophies.is_none() {
+                        base.load(t.profile.trophies.clone());
+                        trophies_saved = base.shelf.clone();
+                    }
                 }
                 match choice {
                     Some(Choice::Continue) => {
@@ -2949,6 +3020,10 @@ fn main() -> EngineResult<()> {
                         cabinet_saved = cases.filed.clone();
                         fame.load(t.profile.cuttings.clone());
                         cuttings_saved = fame.cuttings.clone();
+                        if demo_trophies.is_none() {
+                            base.load(t.profile.trophies.clone());
+                            trophies_saved = base.shelf.clone();
+                        }
                         hero_file = None;
                         my_sheet = hw_sim::progress::starter();
                         if want_world(mine, Waiting::Single).is_some() {
@@ -3179,6 +3254,9 @@ fn main() -> EngineResult<()> {
                     if !demo_headline {
                         save_cuttings(&fame.cuttings);
                     }
+                    if demo_trophies.is_none() {
+                        save_trophies(&base.shelf);
+                    }
                     hw_client::heroslots::exit_watchdog();
                     world.request_exit();
                 }
@@ -3195,6 +3273,9 @@ fn main() -> EngineResult<()> {
                     save_cabinet(&cases.filed);
                     if !demo_headline {
                         save_cuttings(&fame.cuttings);
+                    }
+                    if demo_trophies.is_none() {
+                        save_trophies(&base.shelf);
                     }
                     hw_client::hitch::event("back to the title screen");
                     hw_client::heroslots::exit_watchdog();
@@ -4122,6 +4203,7 @@ fn main() -> EngineResult<()> {
             // Deeds worth a headline (nothing is taken from the news).
             for m in &news {
                 fame.hear(m, fame_hero);
+                base.hear(m);
             }
             // Word of a nemesis: the radio, the street, the paper.
             {
@@ -5770,6 +5852,23 @@ fn main() -> EngineResult<()> {
                 }
                 // The newsboys cry the latest edition.
                 street.headline = fame.latest.as_ref().map(hw_client::headlines::cry);
+                // The hero's base: what the deeds were worth, the trophies
+                // under their bells while we are near.
+                if !base_sited {
+                    base_sited = true;
+                    base.set_town(world, &generated.world);
+                }
+                for deed in fame.told.drain(..) {
+                    base.note(&deed);
+                }
+                let eye = world.camera().eye();
+                base.update(world, eye, fame_hero)?;
+                if base.shelf != trophies_saved {
+                    trophies_saved = base.shelf.clone();
+                    if demo_trophies.is_none() {
+                        save_trophies(&trophies_saved);
+                    }
+                }
                 // New cuttings go to the hero's file: on this thread, like
                 // the cabinet's saves, so the two never race over the profile.
                 if fame.cuttings != cuttings_saved {
@@ -6457,6 +6556,9 @@ fn main() -> EngineResult<()> {
                     for l in story.heard.drain(..) {
                         chat.add(Channel::Local, l.who, &l.text, Voice::Ally);
                     }
+                    for w in base.words.drain(..) {
+                        chat.add(Channel::Local, "Your base", &w.text, Voice::Ally);
+                    }
                     for l in cases.heard.drain(..) {
                         chat.add(Channel::Local, l.who, &l.text, Voice::Ally);
                     }
@@ -6601,6 +6703,8 @@ fn main() -> EngineResult<()> {
                 if !town_map.open && std::mem::take(&mut town_map.relock) {
                     world.set_pointer_lock(true);
                 }
+                // The plate of the plinth our hero stands at, in their base.
+                base.hud(frame.ui.ctx());
                 // The press cuttings (I): our hero's fame and front pages.
                 if frame.input.pressed(Key::I) && !on_ui_keys(frame) {
                     fame.scrapbook.toggle();

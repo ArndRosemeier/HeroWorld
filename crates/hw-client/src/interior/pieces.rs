@@ -269,6 +269,17 @@ impl<'a> Maker<'a> {
         self.reset();
     }
 
+    /// A closed ring of tube round local `c` in the plane of local `e1` and
+    /// `e2` (unit, at right angles): its radius `big`, the tube's `small`.
+    pub fn ring(&mut self, m: Mat, c: DVec3, e1: DVec3, e2: DVec3, big: f64, small: f64) {
+        if let Some(paint) = self.paint(m) {
+            let seg = (self.seg, (self.seg / 2).max(6));
+            let (c, e1, e2) = (self.p(c), self.d(e1), self.d(e2));
+            crate::atomview::torus(self.b, c, e1, e2, big, small, seg, paint);
+        }
+        self.reset();
+    }
+
     /// A leg from the floor at (x, z) up `h`, tapering from `r0` at the
     /// foot to `r1`, leaning so its top is at (x + lean.x, h, z + lean.y).
     pub fn leg(&mut self, m: Mat, x: f64, z: f64, h: f64, (r0, r1): (f64, f64), lean: DVec2) {

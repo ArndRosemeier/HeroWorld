@@ -633,6 +633,7 @@ pub fn landmark_name(kind: LandmarkKind) -> &'static str {
         LandmarkKind::RobotWorks => "Robot works",
         LandmarkKind::Hospital => "Hospital",
         LandmarkKind::CometBuilding => "Comet building",
+        LandmarkKind::HeroBase => "Your base",
     }
 }
 
@@ -651,6 +652,7 @@ pub fn landmark_colour(kind: LandmarkKind) -> egui::Color32 {
         LandmarkKind::RobotWorks => egui::Color32::from_rgb(200, 60, 50),
         LandmarkKind::Hospital => egui::Color32::from_rgb(120, 255, 200),
         LandmarkKind::CometBuilding => egui::Color32::from_rgb(255, 214, 120),
+        LandmarkKind::HeroBase => egui::Color32::from_rgb(255, 120, 190),
     }
 }
 

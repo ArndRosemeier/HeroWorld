@@ -656,7 +656,8 @@ impl Sights {
 
         // On top of the landmarks.
         for l in &w.landmarks {
-            if l.height < 14.0 || l.kind == LandmarkKind::Hospital {
+            if l.height < 14.0 || matches!(l.kind, LandmarkKind::Hospital | LandmarkKind::HeroBase)
+            {
                 continue;
             }
             wisps.push(Wisp {

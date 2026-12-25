@@ -77,6 +77,10 @@ pub struct FameView {
     /// The newest edition, for the newsboys.
     pub latest: Option<Edition>,
     heard: Vec<Heard>,
+    /// Every deed of our hero as it goes to the paper, printed or not
+    /// (a hero nobody knows makes no headline): for whoever else keeps
+    /// count, like the trophies of the hero's base. Drained by them.
+    pub told: Vec<Deed>,
     incidents: BTreeSet<u32>,
     cases: BTreeSet<u16>,
     story_done: Option<u8>,
@@ -282,6 +286,7 @@ impl FameView {
         self.sounds(world, time);
         // The paper: deeds heard since the last frame.
         for h in std::mem::take(&mut self.heard) {
+            self.told.push(h.deed.clone());
             let place = h.at.map_or(String::new(), |p| {
                 hw_sim::missions::sites::street_near(area, DVec2::new(p.x as f64, p.z as f64))
             });

@@ -57,6 +57,9 @@ pub enum LandmarkKind {
     /// interior, halls, galleries, grand stairs and lifts (see
     /// [`super::comet`]).
     CometBuilding,
+    /// The hero's base: a glass trophy room under a tulip roof, where what
+    /// a hero brought home stands under glass (see [`super::herobase`]).
+    HeroBase,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -296,6 +299,7 @@ impl Landmark {
             LandmarkKind::WeatherTower => super::weather_tower::footprints(self),
             LandmarkKind::Hospital => super::hospital::footprints(),
             LandmarkKind::CometBuilding => super::comet::footprints(self),
+            LandmarkKind::HeroBase => super::herobase::footprints(),
         };
         local
             .into_iter()
@@ -648,6 +652,10 @@ pub fn plan_landmarks(w: &TownWorld, cancel: &Cancel) -> Result<Vec<Landmark>, C
         l.stairs = plan_stairs(w, &roads, l);
     }
     out.extend(comets);
+    // The hero's base, likewise: it takes what room is left near Hero Hall.
+    if let Some(b) = super::herobase::plan(w, &out) {
+        out.push(b);
+    }
     Ok(out)
 }
 

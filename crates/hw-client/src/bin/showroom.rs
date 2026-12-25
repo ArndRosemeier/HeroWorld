@@ -10,6 +10,8 @@
 //! `saucer` (resting just over the floor), `raid` (hanging 14 m up with its
 //! tractor beam), `helmet` and `crown` (a zapper's and an overlord's
 //! headgear), `claw` and `sceptre`; the Vael trader's `disc` and `wares`.
+//! The hero's base: `base` (every bell filled; `HW_DIST=20`), `trophies`, `trophy0`..`trophy15`
+//! (`HW_PAINT=0..2`: bronze, silver, gold).
 //! The town's animals: `wibbet`, `drakelet`, `driftbell` (`HW_CLIP` picks the clip).
 //!
 //! xvfb-run -a env ENGINE_SCREENSHOT=$PWD/screenshots/show.png HW_SHOW=cruiser \
@@ -23,6 +25,11 @@ use hw_gen::urban::props::CarModel;
 
 /// How high the `raid` saucer hangs (its rim's middle, m).
 const RAID_LIFT: f32 = 14.5;
+
+/// `HW_PAINT=0..2`: a trophy's collar in bronze, silver or gold.
+fn paint_tier() -> usize {
+    (env_f("HW_PAINT", 0.0) as usize).min(2)
+}
 
 fn env_f(name: &str, default: f32) -> f32 {
     std::env::var(name)
@@ -118,6 +125,18 @@ fn prop(name: &str, lod: Lod) -> Mesh {
         "claw" => hw_client::factionview::weapon(hw_net::EntityKind::Grabber).unwrap_or_default(),
         "sceptre" => {
             hw_client::factionview::weapon(hw_net::EntityKind::Overlord).unwrap_or_default()
+        }
+        // The hero's base with every bell filled (`HW_DIST=20`), all its
+        // trophies in two rows, or one of them (`trophy0` .. `trophy15`).
+        "base" => hw_client::basemesh::furnished(),
+        "trophies" => hw_client::basemesh::all_trophies(24),
+        t if t.starts_with("trophy") => {
+            use hw_client::trophies::{Tier, Trophy};
+            let k = t["trophy".len()..].parse().unwrap_or(0);
+            let tier = [Tier::Bronze, Tier::Silver, Tier::Gold][paint_tier()];
+            Trophy::from_slot(k)
+                .map(|t| hw_client::basemesh::trophy(t, tier, 24))
+                .unwrap_or_default()
         }
         "disc" => hw_client::streetgear::Gear::Disc.mesh(lod),
         "wares" => hw_client::streetgear::Gear::Wares.mesh(lod),
