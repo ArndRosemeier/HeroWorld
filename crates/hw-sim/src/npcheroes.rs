@@ -308,6 +308,8 @@ fn wants_help(inc: &Incident, tick: u64, players: &[(NetId, DVec3)]) -> bool {
             IncidentKind::Surfacing | IncidentKind::Colossus
         );
     fight
+        // A city event is the players' to win.
+        && inc.event.is_none()
         && !inc.answered
         && !inc.awaited(tick)
         && inc.calmed.is_none()

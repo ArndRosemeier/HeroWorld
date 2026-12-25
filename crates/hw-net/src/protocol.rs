@@ -1640,6 +1640,9 @@ pub enum FxKind {
     /// tenths of a second, `knock` says it is the hero's best, and
     /// `defeat` that it earned a medal not held before.
     Course,
+    /// A city event ended with at least one of its sites won (see
+    /// `hw_sim::events`): the town thanks hero `to` with `amount` karma.
+    CitySaved,
 }
 
 /// What a hero found ([`FxKind::Sight`]).
@@ -1774,6 +1777,7 @@ impl FxKind {
             FxKind::Drop => 71,
             FxKind::Sight => 80,
             FxKind::Course => 81,
+            FxKind::CitySaved => 90,
         }
     }
 
@@ -1852,6 +1856,7 @@ impl FxKind {
             71 => FxKind::Drop,
             80 => FxKind::Sight,
             81 => FxKind::Course,
+            90 => FxKind::CitySaved,
             _ => return Err(WireError),
         })
     }
@@ -1999,6 +2004,25 @@ pub enum ToClient {
         yaw: u8,
         left: u8,
         held: u8,
+    },
+    /// A city event (see `hw_sim::events`): its number, kind
+    /// (`EventKind`), its middle on the ground, which way its machine
+    /// points (a yaw byte), its phase (`Phase`: 0 alarm, 1 under way, 2
+    /// won, 3 lost, 4 what a breach left behind, 5 gone), the tick the
+    /// phase began (its machines move by the game clock from there), how
+    /// many sites it has and how many of them are won and lost, and its
+    /// villains' level.
+    CityEvent {
+        id: u32,
+        kind: u8,
+        at: [f32; 3],
+        yaw: u8,
+        phase: u8,
+        since: u32,
+        sites: u8,
+        won: u8,
+        lost: u8,
+        level: u8,
     },
     /// The hurt person of a rescue (incident `id`): where the medic waits
     /// (and which way the ambulance faces, a yaw byte), and where the
@@ -2278,6 +2302,7 @@ impl ToClient {
             ToClient::AreaMoved { .. } => 16,
             ToClient::Story { .. } => 1 + 1 + 12 + 1 + 1,
             ToClient::Crime { .. } => 8 + 8 + 1,
+            ToClient::CityEvent { .. } => 4 + 1 + 12 + 1 + 1 + 4 + 1 + 1 + 1 + 1,
             ToClient::Gates { gates } => 1 + GATE_BYTES * gates.len().min(MAX_GATES),
             ToClient::Case { clues, steps, .. } => {
                 1 + 2
@@ -2520,6 +2545,25 @@ impl ToClient {
             }
             ToClient::Crime { place, slot, state } => {
                 w.u8(22).u64(*place).u64(*slot as u64).u8(*state);
+            }
+            ToClient::CityEvent {
+                id,
+                kind,
+                at,
+                yaw,
+                phase,
+                since,
+                sites,
+                won,
+                lost,
+                level,
+            } => {
+                w.u8(30).u32(*id).u8(*kind);
+                for v in at {
+                    w.f32(*v);
+                }
+                w.u8(*yaw).u8(*phase).u32(*since);
+                w.u8(*sites).u8(*won).u8(*lost).u8(*level);
             }
             ToClient::Gates { gates } => {
                 let n = gates.len().min(MAX_GATES);
@@ -2816,6 +2860,18 @@ impl ToClient {
                 place: r.u64()?,
                 slot: r.u64()? as i64,
                 state: r.u8()?,
+            },
+            30 => ToClient::CityEvent {
+                id: r.u32()?,
+                kind: r.u8()?,
+                at: [r.f32()?, r.f32()?, r.f32()?],
+                yaw: r.u8()?,
+                phase: r.u8()?,
+                since: r.u32()?,
+                sites: r.u8()?,
+                won: r.u8()?,
+                lost: r.u8()?,
+                level: r.u8()?,
             },
             23 => {
                 let n = r.u8()? as usize;
@@ -3878,6 +3934,21 @@ mod tests {
                         place: 0xdead_beef_0123,
                         slot: -3,
                         state: 1,
+                    },
+                ),
+                (
+                    9,
+                    ToClient::CityEvent {
+                        id: 4,
+                        kind: 3,
+                        at: [120.0, 6.5, -340.25],
+                        yaw: 77,
+                        phase: 1,
+                        since: 123_456,
+                        sites: 3,
+                        won: 1,
+                        lost: 0,
+                        level: 7,
                     },
                 ),
                 (

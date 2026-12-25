@@ -93,6 +93,11 @@ pub const CALM_SECONDS: f64 = 3.0;
 /// Talked down, the mole folk climb back into their hole: gone after this
 /// long (s).
 pub const HOME_SECONDS: f64 = 6.0;
+/// ... but not vanished where they stand: each walks back to the hole and
+/// is gone as it climbs down, this near its mouth (m). They get this long
+/// (s); whoever is still up then is gone with the call.
+pub const HOME_REACH: f64 = 2.5;
+pub const HOME_MOST: f64 = 30.0;
 /// A fight's call stands only while its villains do: once none of them
 /// (standing, down or carried) is this near it (m) for
 /// [`STRAY_SECONDS`], they got away and the call ends. With none left at
@@ -104,6 +109,9 @@ pub const IRON_LEVEL: u8 = 2;
 /// The invaders from Zorrak come down only once the team reaches this
 /// level.
 pub const SAUCER_LEVEL: u8 = 2;
+
+/// Two sites of one city event stand at least this far apart (m).
+pub const SAME_EVENT_APART: f64 = 20.0;
 
 /// News state: unanswered, its crooks are making off with what they took.
 pub const GETTING_AWAY: u8 = 4;
@@ -432,6 +440,20 @@ pub struct Incident {
     pub caught: bool,
     /// The next smash in a rampage (tick).
     pub next_smash: u64,
+    /// The city event it is a site of (see [`crate::events`]): the town's
+    /// own heroes leave it to the players, and how it ends is told to the
+    /// event.
+    pub event: Option<u32>,
+}
+
+/// How a city event's site ended (see [`Incidents::ended`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Ended {
+    pub id: u32,
+    pub event: u32,
+    pub at: DVec3,
+    /// Beaten or talked down by heroes (not got away, nor gone home alone).
+    pub won: bool,
 }
 
 impl Incident {
@@ -858,6 +880,11 @@ pub struct Incidents {
     /// Buildings that came down since the last second (people trapped).
     collapses: Vec<u64>,
     news: Vec<ToClient>,
+    /// A city event is on: no everyday trouble starts meanwhile (the town
+    /// has its hands full; see [`crate::events`]).
+    pub paused: bool,
+    /// City event sites that ended since the event last looked.
+    pub ended: Vec<Ended>,
     /// Every player's collateral tally now (the server copies it in
     /// before each step; see [`crate::destruction::Damage::collateral`]).
     pub(crate) collateral: BTreeMap<PlayerId, f64>,
@@ -967,7 +994,7 @@ impl Incidents {
         // More, and more often, in the rough streets round a gang.
         let hot = heroes.iter().any(|h| self.is_hot(h.1));
         let most = wanted(heroes.len()) + hot as usize;
-        if heroes.is_empty() || self.open.len() >= most {
+        if heroes.is_empty() || self.paused || self.open.len() >= most {
             return;
         }
         let gap = if hot { HOT_GAP } else { GAP_SECONDS };
@@ -1057,6 +1084,7 @@ impl Incidents {
             escaped: 0,
             caught: false,
             next_smash: 0,
+            event: None,
         }
     }
 
@@ -1367,6 +1395,7 @@ impl Incidents {
         {
             if let Some((_, at)) = homeward.iter().find(|h| h.0 == en.spot) {
                 en.home = *at;
+                en.leaving = true;
                 en.windup = None;
                 f.target = None;
             }
@@ -1460,11 +1489,19 @@ impl Incidents {
         let crooks = crooks_of(world);
         let mut ended = Vec::new();
         let (mut making_off, mut caught_up) = (Vec::new(), Vec::new());
+        let mut going_home: Vec<(Option<usize>, DVec3)> = Vec::new();
         for (k, inc) in self.open.iter_mut().enumerate() {
             if let Some(t) = inc.calmed {
-                // Talked down: resolved once they are home.
-                if tick >= t + ticks(HOME_SECONDS) {
-                    inc.state = State::Resolved;
+                // On their way home: each is gone as it climbs down the
+                // hole, and the call ends with the last (talked down, it
+                // is resolved; gone home unanswered, it timed out).
+                let up = inc.spot.map_or(0, |s| climb_down(world, s, inc.at));
+                if (up == 0 && tick >= t + ticks(HOME_SECONDS)) || tick >= t + ticks(HOME_MOST) {
+                    inc.state = if inc.left == 0 {
+                        State::Resolved
+                    } else {
+                        State::TimedOut
+                    };
                     ended.push(k);
                 }
                 continue;
@@ -1543,6 +1580,12 @@ impl Incidents {
                 if inc.spot.is_some() && crew > 0 && inc.kind.makes_off() {
                     // Nobody came: they make off with it, in plain view.
                     making_off.push(k);
+                } else if inc.kind == IncidentKind::Surfacing && crew > 0 {
+                    // Nobody came: the mole folk take heart and go back
+                    // down by themselves.
+                    inc.calmed = Some(tick);
+                    going_home.push((inc.spot, inc.at));
+                    self.news.push(inc.news());
                 } else {
                     inc.state = State::TimedOut;
                     ended.push(k);
@@ -1556,6 +1599,17 @@ impl Incidents {
         for k in making_off {
             self.make_off(world, tick, k, heroes);
         }
+        for (mut en, mut f) in world
+            .query::<(&mut combat::Enemy, &mut Fighter)>()
+            .iter_mut(world)
+        {
+            if let Some((_, at)) = going_home.iter().find(|h| h.0 == Some(en.spot)) {
+                en.home = *at;
+                en.leaving = true;
+                en.windup = None;
+                f.target = None;
+            }
+        }
         for k in caught_up {
             self.catch_up(world, k);
         }
@@ -1568,6 +1622,14 @@ impl Incidents {
         ended.sort_unstable();
         for k in ended.into_iter().rev() {
             let inc = self.open.remove(k);
+            if let Some(event) = inc.event {
+                self.ended.push(Ended {
+                    id: inc.id,
+                    event,
+                    at: inc.at,
+                    won: inc.state == State::Resolved,
+                });
+            }
             release_bystanders(world, tick, inc.id);
             if let Some(spot) = inc.spot {
                 match inc.state {
@@ -1896,7 +1958,11 @@ impl Incidents {
             // is redesigned as a city event the brigade handles; then give it
             // its weight back (was 0.14).
             (IncidentKind::Fire, 0.0),
-            (IncidentKind::Colossus, 0.08),
+            // The walking tank is a city event now (see [`crate::events`]:
+            // the March): it comes out with its escort when the town's
+            // alarm goes, not as one more call. Here only when forced
+            // (HW_INCIDENT=colossus, tests).
+            (IncidentKind::Colossus, 0.0),
             // Parked (Arnd 2026-11-10): the mole folk have no reason to
             // come up yet. Only forced (HW_INCIDENT=moles, tests) until the
             // event is redesigned; then give it its weight back (was 0.1).
@@ -1908,29 +1974,7 @@ impl Incidents {
         // The walking tank marches out of the robot works' gate (or, in a
         // town without works, the Tesla tower's) now and then, once the team
         // can take it, and never two at once.
-        let tower = town
-            .landmarks
-            .iter()
-            .find(|l| l.kind == LandmarkKind::RobotWorks)
-            .or_else(|| {
-                town.landmarks
-                    .iter()
-                    .find(|l| l.kind == LandmarkKind::TeslaTower)
-            })
-            .map(|l| {
-                // Out onto the nearest street wide enough for it.
-                let front = l.pos + l.dir * (l.plaza + 14.0);
-                let street = world
-                    .resource::<Fights>()
-                    .streets
-                    .as_ref()
-                    .and_then(|s| s.nearest(front).map(|n| s.node(n)))
-                    .filter(|p| p.distance(front) < 120.0);
-                match street {
-                    Some(p) => (p, (p - l.pos).normalize_or(l.dir)),
-                    None => (front, l.dir),
-                }
-            });
+        let tower = colossus_gate(&town, world);
         let team = world.resource::<Fights>().team_level;
         let colossus_ok = tower.is_some()
             && !self.open.iter().any(|i| i.kind == IncidentKind::Colossus)
@@ -1947,7 +1991,7 @@ impl Incidents {
             IncidentKind::IronLanding => iron_ok && !streets.is_empty(),
             IncidentKind::SaucerRaid => saucer_ok && !streets.is_empty(),
             IncidentKind::Fire => self.next_kind == Some(IncidentKind::Fire) && !homes.is_empty(),
-            IncidentKind::Colossus => colossus_ok,
+            IncidentKind::Colossus => colossus_ok && self.next_kind == Some(IncidentKind::Colossus),
             IncidentKind::Surfacing => {
                 self.next_kind == Some(IncidentKind::Surfacing) && !streets.is_empty()
             }
@@ -1993,13 +2037,64 @@ impl Incidents {
                 a
             }
         };
-        // Not on top of another one.
-        if self
-            .open
+        self.open_at(world, tick, kind, (p, face), me, heroes, None);
+    }
+
+    /// Starts a city event's site (see [`crate::events`]): a fight of
+    /// `kind` at `place` (where, and the way its street runs across),
+    /// whatever else is open, waiting `wait` seconds for heroes. Its
+    /// number, if there was room for it there.
+    pub(crate) fn start_site(
+        &mut self,
+        world: &mut World,
+        tick: u64,
+        kind: IncidentKind,
+        place: (DVec2, DVec2),
+        event: u32,
+        wait: f64,
+    ) -> Option<u32> {
+        if kind.trapped() > 0 {
+            return None;
+        }
+        let heroes = seen_heroes(world);
+        // It faces the hero nearest to it.
+        let me = heroes
             .iter()
-            .any(|i| DVec2::new(i.at.x, i.at.z).distance(p) < 60.0)
-        {
-            return;
+            .map(|h| DVec2::new(h.1.x, h.1.z))
+            .min_by(|a, b| a.distance(place.0).total_cmp(&b.distance(place.0)))
+            .unwrap_or(place.0 + place.1);
+        self.count += 1;
+        let id = self.open_at(world, tick, kind, place, me, &heroes, Some(event))?;
+        if let Some(inc) = self.open.iter_mut().find(|i| i.id == id) {
+            inc.expires = tick + ticks(wait);
+        }
+        Some(id)
+    }
+
+    /// Opens an incident of `kind` at `place` (see [`Self::start`]) for
+    /// heroes around `me`; none if another is too near.
+    #[allow(clippy::too_many_arguments)]
+    fn open_at(
+        &mut self,
+        world: &mut World,
+        tick: u64,
+        kind: IncidentKind,
+        (p, face): (DVec2, DVec2),
+        me: DVec2,
+        heroes: &[Seen],
+        event: Option<u32>,
+    ) -> Option<u32> {
+        // Not on top of another one (the sites of one city event may
+        // stand nearer each other: they are one scene).
+        if self.open.iter().any(|i| {
+            let apart = if event.is_some() && i.event == event {
+                SAME_EVENT_APART
+            } else {
+                60.0
+            };
+            DVec2::new(i.at.x, i.at.z).distance(p) < apart
+        }) {
+            return None;
         }
         let solids = world.resource::<Solids>().0.clone();
         let y = solids.ground_at(p).max(GROUND_Y);
@@ -2057,8 +2152,9 @@ impl Incidents {
             }
             self.news.push(inc.news());
             self.news.extend(inc.casualty(false));
+            let id = inc.id;
             self.open.push(inc);
-            return;
+            return Some(id);
         }
         let spot = Spot {
             extra,
@@ -2118,6 +2214,7 @@ impl Incidents {
             escaped: 0,
             caught: false,
             next_smash: 0,
+            event,
         };
         if kind == IncidentKind::Colossus {
             self.last_colossus = Some(tick);
@@ -2129,7 +2226,14 @@ impl Incidents {
             spawn_bystander(world, tick, inc.id, p, facing, None);
         }
         self.news.push(inc.news());
+        let id = inc.id;
         self.open.push(inc);
+        Some(id)
+    }
+
+    /// The town new incidents come in (see [`Self::set_town`]).
+    pub fn town(&self) -> Option<&Arc<Area>> {
+        self.town.as_ref()
     }
 
     /// Every open incident, for a player who joins.
@@ -2142,6 +2246,56 @@ impl Incidents {
     pub fn take_news(&mut self) -> Vec<ToClient> {
         std::mem::take(&mut self.news)
     }
+}
+
+/// Where the walking tank comes out: on the nearest street wide enough for
+/// it in front of the robot works' gate (or, in a town without works, the
+/// Tesla tower's), and the way it faces.
+pub(crate) fn colossus_gate(town: &Area, world: &World) -> Option<(DVec2, DVec2)> {
+    let l = town
+        .landmarks
+        .iter()
+        .find(|l| l.kind == LandmarkKind::RobotWorks)
+        .or_else(|| {
+            town.landmarks
+                .iter()
+                .find(|l| l.kind == LandmarkKind::TeslaTower)
+        })?;
+    let front = l.pos + l.dir * (l.plaza + 14.0);
+    let street = world
+        .resource::<Fights>()
+        .streets
+        .as_ref()
+        .and_then(|s| s.nearest(front).map(|n| s.node(n)))
+        .filter(|p| p.distance(front) < 120.0);
+    Some(match street {
+        Some(p) => (p, (p - l.pos).normalize_or(l.dir)),
+        None => (front, l.dir),
+    })
+}
+
+/// Mole folk on their way home (spot `spot`, hole at `hole`): whoever has
+/// reached the hole climbs down and is gone. How many are still up.
+fn climb_down(world: &mut World, spot: usize, hole: DVec3) -> usize {
+    let mut mine: Vec<(NetId, Entity, DVec3)> = world
+        .query::<(Entity, &Net, &combat::Enemy, &Motion, &Fighter)>()
+        .iter(world)
+        .filter(|(_, _, en, _, f)| en.spot == spot && en.leaving && f.fighting())
+        .map(|(e, n, _, m, _)| (n.0, e, m.0.pos))
+        .collect();
+    mine.sort_by_key(|m| m.0);
+    let mut up = 0;
+    for (id, e, pos) in mine {
+        if DVec2::new(pos.x - hole.x, pos.z - hole.z).length() > HOME_REACH {
+            up += 1;
+            continue;
+        }
+        let mut f = world.resource_mut::<Fights>();
+        f.paths.remove(&id);
+        f.spots[spot].members = f.spots[spot].members.saturating_sub(1);
+        world.despawn(e);
+    }
+    up
 }
 
 /// Where crooks making off from `from` run to: about [`FLEE_FAR`] along

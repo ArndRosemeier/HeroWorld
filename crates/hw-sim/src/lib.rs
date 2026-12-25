@@ -18,6 +18,7 @@ pub mod crimes;
 pub mod deepspots;
 pub mod destruction;
 pub mod doors;
+pub mod events;
 pub mod explore;
 pub mod factions;
 pub mod fame;
@@ -835,6 +836,8 @@ pub struct Sim {
     pub wrecks: wrecks::Wrecks,
     /// Trouble that comes to the heroes (see [`incidents`]).
     pub incidents: incidents::Incidents,
+    /// The big trouble the whole town hears of (see [`events`]).
+    pub events: events::CityEvents,
     /// The gangs' street crime near the heroes, and heroes stepping in
     /// (see [`crimes`]).
     pub crimes: crimes::Crimes,
@@ -924,6 +927,7 @@ impl Sim {
         sim.lifts = lifts::Lifts::new(&town.world);
         sim.wrecks = wrecks::Wrecks::new(traffic::Traffic::new(town.area.clone()));
         sim.incidents = incidents::Incidents::new(town.area.clone());
+        sim.events = events::CityEvents::new();
         sim.crimes.set_area(town.area.clone());
         let floors = Arc::new(floornav::Floors::with_hideouts(&town.world, &town.area));
         sim.world.resource_mut::<Fights>().floors = Some(floors.clone());
@@ -1254,6 +1258,7 @@ impl Sim {
             tubes: tube::Tubes::default(),
             wrecks: wrecks::Wrecks::default(),
             incidents: incidents::Incidents::default(),
+            events: events::CityEvents::default(),
             crimes: crimes::Crimes::default(),
             story: story::Story::default(),
             missions: missions::Missions::default(),
@@ -1491,6 +1496,12 @@ impl Sim {
             .collateral
             .clone_from(&self.damage.collateral);
         self.incidents.step(&mut self.world, self.tick);
+        self.events.step(
+            &mut self.world,
+            self.tick,
+            &mut self.incidents,
+            &mut self.alarms,
+        );
         if self.tick.is_multiple_of(TICK_HZ as u64) {
             self.incidents
                 .vandalise(&mut self.world, self.tick, &mut self.street);
@@ -1599,6 +1610,9 @@ impl Sim {
         self.airships.set_saucers(&saucers);
         let mut movers = rocket::solids(&self.rockets, now, &heroes, 25.0);
         movers.extend(self.airships.solids_near(&heroes, now));
+        if let Some(town) = self.incidents.town() {
+            movers.extend(self.events.solids_near(town, &heroes, self.tick));
+        }
         movers.extend(self.story.statue_solids());
         movers.extend(self.missions.safe_solids());
         movers.extend(self.police.solids(&self.world));
@@ -1807,6 +1821,7 @@ impl Sim {
         news.extend(self.street.take_news());
         news.extend(self.wrecks.take_news());
         news.extend(self.incidents.take_news());
+        news.extend(self.events.take_news());
         news.extend(self.crimes.take_news());
         news.extend(self.story.take_news());
         news.extend(self.missions.take_news());
