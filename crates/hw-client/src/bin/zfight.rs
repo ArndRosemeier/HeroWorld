@@ -64,6 +64,7 @@ fn main() {
         );
         if let Some(p) = at {
             faces_near(&t.world, p);
+            bare_near(&t.world, p);
         }
         std::process::exit(i32::from(!report.is_clean()));
     }
@@ -134,8 +135,8 @@ fn faces_near(world: &hw_gen::urban::world::TownWorld, at: glam::DVec2) {
     }
     for (name, mesh) in hw_client::townmesh::road_meshes(world, at - pad, at + pad) {
         let m = mesh.build();
-        for ix in m.indices.chunks_exact(3) {
-            let p = [ix[0], ix[1], ix[2]].map(|i| m.positions[i as usize]);
+        for ix in m.indices.as_chunks::<3>().0 {
+            let p = ix.map(|i| m.positions[i as usize]);
             let mid = (p[0] + p[1] + p[2]) / 3.0;
             let lo = p[0].min(p[1]).min(p[2]);
             let hi = p[0].max(p[1]).max(p[2]);
@@ -156,6 +157,65 @@ fn faces_near(world: &hw_gen::urban::world::TownWorld, at: glam::DVec2) {
                     .join(" ")
             );
         }
+    }
+}
+
+/// Counts the places on the roads within 60 m of `at` that no road face
+/// covers (sampled every 0.2 m), and prints the first few: a hole in the
+/// road shows the ground through it.
+fn bare_near(world: &hw_gen::urban::world::TownWorld, at: glam::DVec2) {
+    use glam::DVec2;
+    use hw_gen::urban::surface::within_strip;
+    const CELL: f64 = 2.0;
+    let pad = DVec2::splat(60.0);
+    let roads = world.roads_in(at - pad * 2.0, at + pad * 2.0);
+    let mut grid: std::collections::HashMap<(i64, i64), Vec<[DVec2; 3]>> = Default::default();
+    for (_, mesh) in hw_client::townmesh::road_meshes(world, at - pad * 2.0, at + pad * 2.0) {
+        let m = mesh.build();
+        for ix in m.indices.as_chunks::<3>().0 {
+            let t = ix.map(|i| {
+                let v = m.positions[i as usize];
+                DVec2::new(v.x as f64, v.z as f64)
+            });
+            let (lo, hi) = (t[0].min(t[1]).min(t[2]), t[0].max(t[1]).max(t[2]));
+            for x in (lo.x / CELL).floor() as i64..=(hi.x / CELL).floor() as i64 {
+                for y in (lo.y / CELL).floor() as i64..=(hi.y / CELL).floor() as i64 {
+                    grid.entry((x, y)).or_default().push(t);
+                }
+            }
+        }
+    }
+    let covered = |p: DVec2| {
+        let key = ((p.x / CELL).floor() as i64, (p.y / CELL).floor() as i64);
+        grid.get(&key).is_some_and(|v| {
+            v.iter().any(|t| {
+                let s = [0, 1, 2].map(|i| (t[(i + 1) % 3] - t[i]).perp_dot(p - t[i]));
+                s.iter().all(|d| *d >= -1e-3) || s.iter().all(|d| *d <= 1e-3)
+            })
+        })
+    };
+    let (mut on, mut bare) = (0usize, Vec::new());
+    for i in -300..300 {
+        for j in -300..300 {
+            let p = at + DVec2::new(i as f64, j as f64) * 0.2;
+            if !roads
+                .iter()
+                .any(|r| within_strip(r, p, r.half + r.pavement, 0.3))
+            {
+                continue;
+            }
+            on += 1;
+            if !covered(p) {
+                bare.push(p);
+            }
+        }
+    }
+    println!(
+        "  {} of {on} places on roads within 60 m are not drawn on",
+        bare.len()
+    );
+    for p in bare.iter().take(12) {
+        println!("    bare at ({:.1}, {:.1})", p.x, p.y);
     }
 }
 

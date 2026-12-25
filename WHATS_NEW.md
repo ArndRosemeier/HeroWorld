@@ -3,6 +3,11 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.345 (2026-12-25)
+
+- Roads no longer flicker where a side street runs in under an avenue on a slope, or where a stop line meets bare asphalt far from the town's middle.
+- Under the bonnet: where roads overlap, only the top one is drawn now.
+
 ## 0.344 (2026-12-25)
 
 - City events: the raiders now fly in while the siren wails. Pirate airships sail in over the roofs and sink to their shops, raid saucers drop out of the sky; nothing simply appears any more.
