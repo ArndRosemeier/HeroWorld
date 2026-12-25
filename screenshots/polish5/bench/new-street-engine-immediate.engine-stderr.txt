@@ -1,0 +1,2252 @@
+hitch log: C:\Projekte\HeroWorld-polish\screenshots\polish5\bench\new-street-engine-immediate.hitches.log
+cpu trace: the frame's threads keep to one hardware thread per core (6 of 12 logical processors)
+Actors packs loaded in 0.1built Hero("Hero") in 0.32 s (11 meshes, 43 MB of maps)
+built Villain(Brute, 0) in 0.20 s (10 meshes, 10 MB of maps)
+built Villain(Brute, 1) in 0.06 s (10 meshes, 9 MB of maps)
+built Villain(Brute, 2) in 0.11 s (10 meshes, 10 MB of maps)
+built Villain(Technician, 0) in 0.30 s (12 meshes, 13 MB of maps)
+built Villain(Technician, 1) in 0.24 s (12 meshes, 16 MB of maps)
+built Villain(Technician, 2) in 0.23 s (12 meshes, 16 MB of maps)
+built Villain(Greaser, 0) in 0.26 s (10 meshes, 13 MB of maps)
+built Villain(Greaser, 1) in 0.26 s (9 meshes, 12 MB of maps)
+built Villain(Greaser, 2) in 0.19 s (10 meshes, 15 MB of maps)
+built Villain(Gunsel, 0) in 0.22 s (11 meshes, 16 MB of maps)
+built Villain(Gunsel, 1) in 0.22 s (11 meshes, 13 MB of maps)
+built Villain(Gunsel, 2) in 0.24 s (11 meshes, 12 MB of maps)
+built Citizen(0) in 0.24 s (11 meshes, 9 MB of maps)
+built Citizen(1) in 0.29 s (11 meshes, 11 MB of maps)
+built Citizen(2) in 0.30 s (11 meshes, 10 MB of maps)
+built Citizen(3) in 0.24 s (13 meshes, 16 MB of maps)
+built Citizen(4) in 0.26 s (10 meshes, 14 MB of maps)
+built Citizen(5) in 0.25 s (12 meshes, 13 MB of maps)
+built Citizen(6) in 0.26 s (11 meshes, 11 MB of maps)
+built Citizen(7) in 0.28 s (10 meshes, 13 MB of maps)
+built Citizen(8) in 0.22 s (11 meshes, 13 MB of maps)
+built Citizen(9) in 0.25 s (11 meshes, 10 MB of maps)
+built Citizen(10) in 0.28 s (14 meshes, 17 MB of maps)
+built Citizen(11) in 0.28 s (13 meshes, 12 MB of maps)
+built Citizen(12) in 0.24 s (11 meshes, 12 MB of maps)
+built Citizen(13) in 0.29 s (12 meshes, 10 MB of maps)
+built Citizen(14) in 0.18 s (11 meshes, 14 MB of maps)
+built Citizen(15) in 0.20 s (10 meshes, 11 MB of maps)
+built Citizen(16) in 0.21 s (10 meshes, 9 MB of maps)
+built Citizen(17) in 0.24 s (11 meshes, 12 MB of maps)
+built Citizen(18) in 0.23 s (11 meshes, 10 MB of maps)
+built Citizen(19) in 0.22 s (13 meshes, 9 MB of maps)
+built Citizen(20) in 0.19 s (10 meshes, 13 MB of maps)
+built Citizen(21) in 0.18 s (12 meshes, 11 MB of maps)
+built Citizen(22) in 0.22 s (12 meshes, 12 MB of maps)
+built Citizen(23) in 0.17 s (12 meshes, 13 MB of maps)
+built Citizen(24) in 0.19 s (10 meshes, 9 MB of maps)
+built Citizen(25) in 0.13 s (12 meshes, 10 MB of maps)
+built Citizen(26) in 0.15 s (12 meshes, 10 MB of maps)
+built Citizen(27) in 0.13 s (11 meshes, 10 MB of maps)
+built Medic in 0.15 s (11 meshes, 16 MB of maps)
+built Officer(0) in 0.15 s (13 meshes, 14 MB of maps)
+built Officer(1) in 0.17 s (13 meshes, 16 MB of maps)
+frame stats: 0 FPS, dt 5188.33 ms avg, 0.01 min, 15119.58 max, 7024.80 spread, 1 long frames of 3
+gpu memory: meshes 266 MiB (2595; geometry 263 (shared 32/48 in 11 pages of 1 groups, by place 155/210 in 36 pages of 8 groups, close-ups 0/0 in 0 pages of 0 groups), instances 1, cull 0, mega 2), textures 0 MiB (66), characters 0 MiB + maps 0 MiB (0); all: buffers 348 MiB (437), textures 360 MiB (260), 63 memory blocks of 804 MiB; driver: 909 of 11175 MiB budget (8%)
+gpu memory by name: textures 342 MiB, buffers 345 MiB; buf mesh-page 258 MiB (47), tex mesh-material-map-bc7 66 MiB (198), tex taa-history 49 MiB (2), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf particles 32 MiB (1), tex hdr-scene-color 24 MiB (1), tex lamp-shadow-maps 24 MiB (1), tex depth 15 MiB (1), tex motion-target 12 MiB (1), tex reflection-probes 7 MiB (1), buf voxel-density-upload 6 MiB (1); close-ups off the card: 0 (0 k vertices)
+town extras in 16.07 s
+Actors packs loaded in 0.1 s
+built NpcHero(0) in 0.24 s (12 meshes, 32 MB of maps)
+frame stats: 0 FPS, dt 17226.29 ms avg, 17226.29 min, 17226.29 max, 0.00 spread, 0 long frames of 1
+gpu memory: meshes 656 MiB (5428; geometry 609 (shared 125/163 in 27 pages of 2 groups, by place 170/243 in 39 pages of 8 groups, close-ups 51/197 in 37 pages of 32 groups), instances 15, cull 15, mega 16), textures 0 MiB (161), characters 0 MiB + maps 0 MiB (0); all: buffers 895 MiB (617), textures 456 MiB (374), 112 memory blocks of 1439 MiB; driver: 1560 of 11175 MiB budget (13%)
+gpu memory by name: textures 431 MiB, buffers 879 MiB; buf mesh-page 586 MiB (103), tex mesh-material-map-bc7 94 MiB (302), tex taa-history 49 MiB (2), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1), tex water-refract 24 MiB (1), tex hdr-scene-color 24 MiB (1), tex lamp-shadow-maps 24 MiB (1), buf voxel-index-arena 24 MiB (1), buf voxel-vertex-arena 20 MiB (1); close-ups off the card: 341 (1559 k vertices)
+cpu trace: 3 frames, frame 5188.33 ms avg, 15119.6 max (ms per frame: avg / max)
+  game update            10319.35 / 16426.8
+  sync.meshes            151.10 /  452.7
+  sync.touched           141.25 /  423.8
+  sync.materials         113.68 /  253.9
+  materials.maps         110.79 /  253.3
+  render.world           109.12 /  305.8
+  world.crowd            102.70 /  302.8
+  world.voxel             46.87 /  140.3
+  maps.mips               43.96 /  102.4
+  maps.submits            40.40 /   99.2
+  maps.pack               36.70 /   88.1
+  maps.write              13.93 /   29.0
+  sync.release            11.04 /   33.1
+  render.profile           8.22 /   24.7
+  stream.wanted            5.49 /    0.3
+  stream.blocks            5.12 /    2.4
+  sync.water               4.50 /   13.5
+  stream.schedule          3.60 /    0.1
+  sync.batches             3.43 /   10.3
+  stream.far               2.15 /    0.1
+  world.shadows            2.12 /    2.7
+  tick.lods                2.10 /    4.9
+  materials.textures       2.04 /    6.1
+  world.probes_fx          1.55 /    4.4
+  tick.animations          1.31 /    3.9
+  stream.tiles             0.94 /    1.2
+  render.water             0.92 /    2.8
+  world.collect_draws      0.85 /    1.5
+  shadows.select           0.81 /    1.2
+  render.submit_scene      0.80 /    0.9
+  draws.gpu_scene          0.73 /    1.1
+  shadows.bundles          0.65 /    1.5
+  tick.stream              0.63 /    1.6
+  render.particles_fx      0.56 /    1.4
+  world.shadow_setup       0.51 /    1.5
+  world.prepass_ao         0.49 /    1.2
+  world.gi                 0.45 /    1.1
+  world.main_pass          0.34 /    0.7
+  materials.table          0.27 /    0.4
+  sync.ground_paint        0.27 /    0.8
+  materials.walk           0.24 /    0.7
+  prepass.first            0.20 /    0.5
+  critters.cells           0.20 /    0.6
+  sync.terrain             0.14 /    0.4
+  prepass.ssao             0.12 /    0.2
+  materials.alpha          0.12 /    0.4
+  render.present           0.11 /    0.3
+  draws.mega               0.11 /    0.3
+  stream.ground            0.11 /    0.1
+  materials.custom         0.10 /    0.3
+  draws.opaque             0.09 /    0.1
+  stream.water             0.09 /    0.0
+  prepass.unseen           0.07 /    0.2
+  prepass.hiz_cull         0.07 /    0.2
+  render.post              0.07 /    0.2
+  world.cull               0.06 /    0.1
+  render.post_ui           0.06 /    0.2
+  stream.unload            0.06 /    0.0
+  sync.effects             0.05 /    0.1
+  changes: parts           3503.3 /   5320.0
+  changes: kB               814.5 /   1348.8
+  changes: touched         1104.3 /   2595.0
+  changes: spawned         2210.0 /   4035.0
+  changes: lists kB           7.4 /     22.2
+  changes: lod lists        140.0 /    420.0
+  changes: lod lists kB     108.0 /    324.0
+  changes: poses              0.0 /      0.0
+  changes: full               0.7 /      1.0
+  rebuilds: full sync         0.7 /      1.0
+  rebuilds: draw sources      0.7 /      1.0
+  rebuilds: shadow sources      0.7 /      1.0
+  rebuilds: mesh rows         1.0 /      1.0
+  rebuilds: shadow rows       1.0 /      1.0
+  rebuilds: batch slots       0.3 /      1.0
+  rebuilds: batch layout      1.0 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.3 /      1.0
+built Look(84534765021030119) in 0.92 s (19 meshes, 27 MB of maps)
+cpu trace: 1 frames, frame 17226.29 ms avg, 17226.3 max (ms per frame: avg / max)
+  game update            105.55 /  105.5
+  sync.meshes             17.22 /   16.7
+  render.world            14.15 /   14.2
+  render.post_ui          13.86 /   13.9
+  sync.batches             5.31 /    5.3
+  tick.lods                5.09 /    5.1
+  world.crowd              3.49 /    3.5
+  world.shadows            2.95 /    2.9
+  world.collect_draws      1.95 /    2.0
+  world.gi                 1.95 /    2.0
+  sync.water               1.74 /    1.7
+  shadows.select           1.68 /    1.7
+  draws.gpu_scene          1.46 /    1.5
+  tick.animations          1.45 /    1.4
+  render.submit_scene      1.44 /    1.4
+  sync.release             1.34 /    1.3
+  world.probes_fx          1.33 /    1.3
+  world.prepass_ao         1.21 /    1.2
+  stream.unload            1.20 /    1.2
+  render.particles_fx      1.11 /    1.1
+  world.voxel              1.07 /    1.1
+  world.main_pass          0.68 /    0.7
+  render.post              0.66 /    0.7
+  sync.ground_paint        0.64 /    0.6
+  ground.build             0.48 /    0.5
+  shadows.bundles          0.47 /    0.5
+  draws.mega               0.46 /    0.5
+  tick.stream              0.43 /    0.4
+  prepass.first            0.42 /    0.4
+  render.submit            0.40 /    0.4
+  critters.cells           0.38 /    0.4
+  ground.scan              0.31 /    0.3
+  prepass.unseen           0.27 /    0.3
+  world.shadow_setup       0.25 /    0.2
+  prepass.hiz_cull         0.22 /    0.2
+  render.water             0.22 /    0.2
+  prepass.ssao             0.21 /    0.2
+  stream.far               0.19 /    0.2
+  render.present           0.18 /    0.2
+  world.cull               0.17 /    0.2
+  render.profile           0.15 /    0.2
+  sync.terrain             0.12 /    0.1
+  draws.opaque             0.12 /    0.1
+  prepass.instances        0.11 /    0.1
+  tick.textures            0.10 /    0.1
+  world.record_opaque      0.09 /    0.1
+  stream.ground            0.09 /    0.1
+  sync.materials           0.09 /    0.1
+  draws.others             0.07 /    0.1
+  sync.effects             0.07 /    0.1
+  stream.wanted            0.06 /    0.1
+  stream.schedule          0.06 /    0.1
+  changes: parts           2184.0 /   2184.0
+  changes: kB               588.5 /    588.5
+  changes: touched         1077.0 /   1077.0
+  changes: spawned          399.0 /    399.0
+  changes: lists kB          17.1 /     17.1
+  changes: lod lists        562.0 /    562.0
+  changes: lod lists kB     260.0 /    260.0
+  changes: poses              0.0 /      0.0
+  changes: full               1.0 /      1.0
+  rebuilds: full sync         1.0 /      1.0
+  rebuilds: draw sources      1.0 /      1.0
+  rebuilds: shadow sources      1.0 /      1.0
+  rebuilds: mesh rows         1.0 /      1.0
+  rebuilds: shadow rows       1.0 /      1.0
+  rebuilds: batch slots       1.0 /      1.0
+  rebuilds: batch layout      1.0 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      1.0 /      1.0
+built NpcHero(1) in 0.35 s (13 meshes, 23 MB of maps)
+built NpcHero(2) in 0.10 s (11 meshes, 19 MB of maps)
+built NpcHero(3) in 0.21 s (11 meshes, 26 MB of maps)
+built NpcHero(4) in 0.12 s (13 meshes, 19 MB of maps)
+built Herobot(0) in 0.14 s (6 meshes, 0 MB of maps)
+built Herobot(1) in 0.13 s (5 meshes, 0 MB of maps)
+built Street(Newsboy, 0) in 0.47 s (11 meshes, 8 MB of maps)
+built Street(Trader, 0) in 0.21 s (9 meshes, 10 MB of maps)
+frame stats: 10 FPS, dt 98.95 ms avg, 47.96 min, 190.30 max, 42.56 spread, 3 long frames of 21
+gpu memory: meshes 849 MiB (7138; geometry 802 (shared 139/181 in 30 pages of 2 groups, by place 209/275 in 41 pages of 8 groups, close-ups 102/339 in 44 pages of 36 groups), instances 15, cull 15, mega 16), textures 0 MiB (162), characters 45 MiB + maps 23 MiB (76); all: buffers 1142 MiB (1030), textures 419 MiB (456), 128 memory blocks of 1655 MiB; driver: 1774 of 11175 MiB budget (15%)
+gpu memory by name: textures 390 MiB, buffers 1122 MiB; buf mesh-page 779 MiB (115), tex mesh-material-map-bc7 119 MiB (381), tex taa-history 49 MiB (2), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1), buf voxel-index-arena 24 MiB (1), tex lamp-shadow-maps 24 MiB (1), buf voxel-vertex-arena 20 MiB (1), buf mesh-page-extras 16 MiB (14), buf clipmap-grass-blades 16 MiB (1); close-ups off the card: 659 (2145 k vertices)
+cpu trace: 21 frames, frame 98.95 ms avg, 190.3 max (ms per frame: avg / max)
+  game update             51.45 /   92.9
+  sync.touched            14.73 /   97.0
+  sync.meshes             12.00 /   58.9
+  render.world             9.37 /   23.0
+  render.profile           6.40 /    7.9
+  skinned.map_uploads      3.06 /    4.8
+  sync.skinned             3.03 /    4.3
+  world.shadows            2.39 /    7.7
+  tick.animations          1.95 /   18.0
+  maps.mips                1.74 /    5.3
+  maps.pack                1.47 /    4.4
+  sync.batches             1.47 /    5.9
+  world.crowd              1.37 /   14.2
+  world.collect_draws      1.37 /    2.4
+  sync.release             1.36 /   11.3
+  ground.build             1.31 /   17.1
+  maps.submits             1.30 /    3.6
+  world.prepass_ao         1.30 /    2.7
+  sync.materials           1.09 /   12.3
+  materials.maps           1.03 /   12.1
+  world.main_pass          0.94 /    1.4
+  shadows.select           0.87 /    1.6
+  draws.gpu_scene          0.85 /    1.9
+  shadows.bundles          0.84 /    5.5
+  world.probes_fx          0.74 /    2.7
+  render.particles_fx      0.73 /    1.1
+  render.submit_scene      0.72 /    1.4
+  world.gi                 0.66 /    1.9
+  maps.write               0.64 /    4.3
+  tick.lods                0.64 /    1.9
+  prepass.unseen           0.51 /    1.9
+  draws.mega               0.49 /    0.6
+  sync.water               0.46 /    0.9
+  skinned.meshes           0.42 /    2.5
+  prepass.first            0.41 /    0.6
+  ground.scan              0.31 /    0.5
+  world.voxel              0.29 /    4.9
+  render.present           0.28 /    1.0
+  world.shadow_setup       0.26 /    0.5
+  render.post              0.26 /    0.3
+  render.post_ui           0.24 /    0.6
+  render.water             0.23 /    3.0
+  tick.stream              0.19 /    0.4
+  render.submit            0.16 /    0.3
+  prepass.instances        0.15 /    0.3
+  world.cull               0.14 /    0.2
+  prepass.hiz_cull         0.13 /    0.3
+  prepass.ssao             0.12 /    0.3
+  stream.far               0.08 /    0.3
+  world.record_opaque      0.07 /    0.1
+  draws.opaque             0.07 /    0.2
+  sync.effects             0.06 /    0.2
+  stream.wanted            0.06 /    0.2
+  draws.others             0.05 /    0.1
+  materials.table          0.05 /    0.4
+  changes: parts            908.0 /   2382.0
+  changes: kB               404.4 /    710.4
+  changes: touched          452.8 /   1298.0
+  changes: spawned           40.1 /    254.0
+  changes: lists kB          18.5 /     21.5
+  changes: lod lists        231.4 /    675.0
+  changes: lod lists kB     273.8 /    369.4
+  changes: poses              2.2 /      8.0
+  changes: full               0.4 /      1.0
+  rebuilds: full sync         0.4 /      1.0
+  rebuilds: draw sources      0.4 /      1.0
+  rebuilds: shadow sources      0.4 /      1.0
+  rebuilds: mesh rows         0.5 /      1.0
+  rebuilds: shadow rows       0.5 /      1.0
+  rebuilds: batch slots       0.4 /      1.0
+  rebuilds: batch layout      1.0 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.4 /      1.0
+frame stats: 34 FPS, dt 29.00 ms avg, 14.63 min, 119.24 max, 17.32 spread, 8 long frames of 69
+gpu memory: meshes 1058 MiB (7662; geometry 1011 (shared 131/165 in 29 pages of 2 groups, by place 256/394 in 55 pages of 19 groups, close-ups 105/445 in 49 pages of 43 groups), instances 15, cull 15, mega 16), textures 0 MiB (162), characters 204 MiB + maps 80 MiB (234); all: buffers 1528 MiB (2889), textures 562 MiB (662), 155 memory blocks of 2183 MiB; driver: 2299 of 11175 MiB budget (20%)
+gpu memory by name: textures 522 MiB, buffers 1492 MiB; buf mesh-page 988 MiB (133), tex mesh-material-map-bc7 175 MiB (537), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), buf skinned-compute-sources 45 MiB (20), buf skinned-deformed-1 42 MiB (31), buf skinned-deformed-0 42 MiB (31), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf skinned-static-vertices 35 MiB (227), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1); close-ups off the card: 691 (2840 k vertices)
+cpu trace: 69 frames, frame 29.00 ms avg, 119.2 max (ms per frame: avg / max)
+  render.world             8.30 /   18.7
+  game update              8.14 /   46.0
+  wait for the draw        7.87 /   15.4
+  render.profile           5.70 /    7.5
+  sync.meshes              2.55 /   57.6
+  sync.touched             2.55 /   34.1
+  world.shadows            2.16 /   11.9
+  skinned.map_uploads      1.88 /   14.1
+  world.crowd              1.82 /   14.1
+  world.main_pass          1.23 /    2.3
+  sync.skinned             1.14 /    4.0
+  world.prepass_ao         1.14 /    2.4
+  world.collect_draws      1.08 /    8.2
+  tick.animations          0.97 /    5.7
+  maps.mips                0.96 /   12.7
+  render.particles_fx      0.79 /    1.5
+  shadows.select           0.73 /    4.6
+  world.voxel              0.68 /    2.8
+  draws.gpu_scene          0.67 /    7.7
+  maps.pack                0.65 /    2.1
+  sync.water               0.61 /   13.3
+  sync.batches             0.61 /    2.7
+  prepass.unseen           0.60 /    1.7
+  render.submit_scene      0.54 /    1.4
+  maps.submits             0.52 /    1.8
+  sync.release             0.44 /   10.7
+  tick.stream              0.41 /    6.8
+  tick.lods                0.38 /    2.0
+  draws.mega               0.38 /    3.8
+  ground.scan              0.37 /    5.4
+  world.gi                 0.36 /    2.0
+  prepass.first            0.33 /    0.5
+  skinned.meshes           0.32 /    2.2
+  render.post_ui           0.30 /    8.7
+  stream.blocks            0.26 /    6.6
+  render.post              0.26 /    0.9
+  anim.feet_soles          0.24 /    5.0
+  maps.write               0.24 /    1.4
+  render.present           0.21 /    0.4
+  shadows.bundles          0.20 /    2.7
+  world.shadow_setup       0.18 /    0.5
+  render.submit            0.11 /    0.3
+  render.water             0.10 /    1.2
+  world.cull               0.10 /    0.2
+  prepass.instances        0.09 /    0.3
+  tick.crowds              0.09 /    2.4
+  prepass.hiz_cull         0.09 /    0.2
+  world.record_opaque      0.09 /    0.2
+  anim.poses               0.09 /    0.2
+  prepass.ssao             0.08 /    0.2
+  tick.audio               0.07 /    0.3
+  world.probes_fx          0.07 /    0.1
+  anim.feet_probe          0.06 /    0.8
+  audio.occlusion          0.06 /    0.3
+  stream.water             0.04 /    1.6
+  changes: parts            586.1 /    873.0
+  changes: kB               208.9 /    263.3
+  changes: touched          290.3 /    576.0
+  changes: spawned           10.6 /     23.0
+  changes: lists kB          18.7 /     19.5
+  changes: lod lists         83.6 /    237.0
+  changes: lod lists kB      55.4 /     65.2
+  changes: poses             20.6 /     31.0
+  changes: full               0.3 /      1.0
+  rebuilds: full sync         0.3 /      1.0
+  rebuilds: draw sources      0.3 /      1.0
+  rebuilds: shadow sources      0.3 /      1.0
+  rebuilds: mesh rows         0.3 /      1.0
+  rebuilds: shadow rows       0.3 /      1.0
+  rebuilds: batch slots       0.3 /      1.0
+  rebuilds: batch layout      0.8 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.3 /      1.0
+instance cull per frame: 6.2 views, 872 batches, 25 dispatches, 8087 instances; 2179 batches held
+gpu_profile frames=120 voxel=0.014ms shadow=1.691ms gi=0.309ms prepass=1.036ms ao=0.102ms scene=2.083ms water=0.216ms fx=0.276ms reflect=0.014ms motion=0.132ms taa=0.189ms lens=0.004ms post=0.313ms ui=0.018ms total=6.395ms
+gpu_profile scene: sky=0.060ms land=0.000ms grass=0.000ms voxel=0.085ms meshes=1.564ms batches=0.000ms terrain=0.000ms skinned=0.170ms custom=0.016ms sky_late=0.000ms portals=0.000ms transparent=0.134ms effects=0.000ms
+gpu_profile shadow: sun=1.354ms lamps=0.000ms lamp_faces=0.0/frame c0=0.246ms/draw(1.00/frame) c1=0.624ms/draw(0.53/frame) c2=1.061ms/draw(0.52/frame) far=0.849ms/draw(0.27/frame) cache=9%(hits=24,skips=0,fills=39,plain=215)
+frame stats: 58 FPS, dt 17.26 ms avg, 12.11 min, 36.08 max, 4.03 spread, 3 long frames of 116
+gpu memory: meshes 1149 MiB (7872; geometry 1094 (shared 131/165 in 29 pages of 2 groups, by place 266/477 in 63 pages of 26 groups, close-ups 108/445 in 49 pages of 43 groups), instances 15, cull 15, mega 24), textures 0 MiB (165), characters 207 MiB + maps 80 MiB (234); all: buffers 1623 MiB (2971), textures 617 MiB (673), 163 memory blocks of 2354 MiB; driver: 2473 of 11175 MiB budget (22%)
+gpu memory by name: textures 575 MiB, buffers 1586 MiB; buf mesh-page 1071 MiB (141), tex mesh-material-map-bc7 178 MiB (546), tex crowd-anim 82 MiB (50), buf skinned-compute-sources 50 MiB (22), tex taa-history 49 MiB (2), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf skinned-static-vertices 39 MiB (252), buf skinned-deformed-0 38 MiB (29), buf skinned-deformed-1 38 MiB (29), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1); close-ups off the card: 624 (2759 k vertices)
+cpu trace: 116 frames, frame 17.26 ms avg, 36.1 max (ms per frame: avg / max)
+  wait for the draw        7.86 /   17.2
+  render.profile           6.15 /    7.7
+  render.world             5.48 /   13.6
+  game update              4.67 /    9.2
+  sync.touched             2.05 /    9.6
+  world.shadows            1.37 /    3.3
+  world.prepass_ao         1.35 /    7.8
+  world.main_pass          1.31 /    2.2
+  prepass.unseen           0.81 /    6.0
+  render.particles_fx      0.80 /    2.3
+  tick.animations          0.58 /    1.2
+  world.collect_draws      0.53 /    2.5
+  tick.lods                0.37 /    1.8
+  world.crowd              0.35 /    0.6
+  render.post_ui           0.35 /   15.4
+  render.submit_scene      0.32 /    1.3
+  prepass.first            0.32 /    0.6
+  ground.scan              0.30 /    0.5
+  draws.mega               0.29 /    0.7
+  sync.meshes              0.27 /    8.9
+  shadows.select           0.26 /    1.9
+  world.voxel              0.25 /    3.0
+  render.post              0.25 /    1.0
+  sync.water               0.23 /    0.7
+  draws.gpu_scene          0.21 /    2.1
+  sync.skinned             0.19 /    3.6
+  render.present           0.17 /    0.3
+  prepass.hiz_cull         0.15 /    6.4
+  shadows.bundles          0.14 /    0.4
+  sync.batches             0.13 /    2.4
+  world.record_opaque      0.12 /    0.5
+  world.shadow_setup       0.12 /    0.3
+  tick.stream              0.11 /    3.6
+  render.water             0.10 /    0.5
+  render.submit            0.10 /    0.5
+  world.cull               0.10 /    0.3
+  skinned.map_uploads      0.08 /    3.5
+  skinned.meshes           0.08 /    2.6
+  prepass.instances        0.08 /    0.6
+  world.probes_fx          0.08 /    0.2
+  anim.poses               0.07 /    0.3
+  world.gi                 0.06 /    1.6
+  tick.audio               0.05 /    0.1
+  prepass.ssao             0.05 /    0.2
+  sync.materials           0.05 /    3.5
+  maps.mips                0.04 /    1.4
+  materials.maps           0.04 /    3.4
+  stream.blocks            0.04 /    3.5
+  maps.pack                0.04 /    1.4
+  stream.far               0.04 /    2.1
+  maps.submits             0.03 /    1.0
+  maps.write               0.03 /    1.4
+  changes: parts            599.6 /    795.0
+  changes: kB               230.2 /    272.7
+  changes: touched          293.2 /    489.0
+  changes: spawned            5.9 /     23.0
+  changes: lists kB          19.6 /     19.8
+  changes: lod lists         94.1 /    133.0
+  changes: lod lists kB      59.2 /     74.1
+  changes: poses             25.4 /     32.0
+  changes: full               0.1 /      1.0
+  rebuilds: full sync         0.1 /      1.0
+  rebuilds: draw sources      0.1 /      1.0
+  rebuilds: shadow sources      0.1 /      1.0
+  rebuilds: mesh rows         0.1 /      1.0
+  rebuilds: shadow rows       0.1 /      1.0
+  rebuilds: batch slots       0.1 /      1.0
+  rebuilds: batch layout      0.7 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.1 /      1.0
+instance cull per frame: 6.3 views, 766 batches, 25 dispatches, 4723 instances; 2184 batches held
+gpu_profile frames=120 voxel=0.004ms shadow=1.757ms gi=0.000ms prepass=0.871ms ao=0.095ms scene=1.990ms water=0.184ms fx=0.256ms reflect=0.012ms motion=0.223ms taa=0.193ms lens=0.005ms post=0.315ms ui=0.018ms total=5.922ms
+gpu_profile scene: sky=0.065ms land=0.000ms grass=0.000ms voxel=0.085ms meshes=1.398ms batches=0.000ms terrain=0.000ms skinned=0.200ms custom=0.026ms sky_late=0.000ms portals=0.000ms transparent=0.158ms effects=0.000ms
+gpu_profile shadow: sun=1.462ms lamps=0.000ms lamp_faces=0.0/frame c0=0.260ms/draw(1.00/frame) c1=0.783ms/draw(0.51/frame) c2=1.155ms/draw(0.50/frame) far=0.907ms/draw(0.25/frame) cache=28%(hits=76,skips=0,fills=72,plain=123)
+frame stats: 69 FPS, dt 14.53 ms avg, 11.82 min, 24.40 max, 2.17 spread, 4 long frames of 138
+gpu memory: meshes 1147 MiB (7817; geometry 1092 (shared 131/167 in 30 pages of 2 groups, by place 260/473 in 61 pages of 26 groups, close-ups 114/445 in 49 pages of 43 groups), instances 15, cull 15, mega 24), textures 0 MiB (165), characters 180 MiB + maps 80 MiB (234); all: buffers 1592 MiB (2854), textures 617 MiB (673), 163 memory blocks of 2354 MiB; driver: 2473 of 11175 MiB budget (22%)
+gpu memory by name: textures 575 MiB, buffers 1556 MiB; buf mesh-page 1069 MiB (140), tex mesh-material-map-bc7 178 MiB (546), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), buf skinned-compute-sources 40 MiB (19), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf skinned-deformed-1 35 MiB (28), buf skinned-deformed-0 35 MiB (28), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1), buf skinned-static-vertices 31 MiB (217); close-ups off the card: 610 (2610 k vertices)
+cpu trace: 138 frames, frame 14.53 ms avg, 24.4 max (ms per frame: avg / max)
+  wait for the draw        6.46 /   12.5
+  render.profile           6.21 /    8.2
+  game update              5.06 /    7.8
+  render.world             4.64 /    9.3
+  sync.touched             1.27 /    8.3
+  world.shadows            1.17 /    3.5
+  world.main_pass          1.14 /    1.6
+  world.prepass_ao         1.08 /    1.7
+  render.particles_fx      0.74 /    2.9
+  prepass.unseen           0.64 /    1.0
+  tick.animations          0.56 /    0.9
+  tick.lods                0.40 /    1.8
+  world.crowd              0.35 /    0.6
+  world.collect_draws      0.35 /    2.5
+  ground.scan              0.32 /    0.7
+  prepass.first            0.30 /    0.6
+  render.post              0.28 /    1.7
+  draws.mega               0.28 /    0.8
+  render.submit_scene      0.25 /    0.5
+  render.post_ui           0.23 /    0.7
+  sync.water               0.21 /    0.7
+  shadows.bundles          0.20 /    0.7
+  render.present           0.15 /    0.3
+  world.record_opaque      0.13 /    0.3
+  world.probes_fx          0.12 /    1.6
+  render.water             0.10 /    0.3
+  shadows.select           0.10 /    2.0
+  world.voxel              0.10 /    1.9
+  world.shadow_setup       0.10 /    0.3
+  world.cull               0.09 /    0.4
+  prepass.hiz_cull         0.08 /    0.2
+  render.submit            0.08 /    0.1
+  prepass.instances        0.07 /    0.1
+  anim.poses               0.06 /    0.1
+  draws.gpu_scene          0.05 /    1.6
+  tick.water               0.05 /    0.2
+  sync.skinned             0.04 /    2.2
+  skinned.meshes           0.03 /    1.7
+  sync.meshes              0.02 /    2.8
+  sync.batches             0.01 /    1.4
+  changes: parts            615.6 /    675.0
+  changes: kB               240.8 /    274.2
+  changes: touched          299.7 /    340.0
+  changes: spawned            0.6 /     10.0
+  changes: lists kB          20.3 /     20.7
+  changes: lod lists        110.8 /    143.0
+  changes: lod lists kB      75.6 /     91.4
+  changes: poses             23.5 /     29.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.7 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.2 views, 883 batches, 25 dispatches, 5885 instances; 2193 batches held
+gpu_profile frames=120 voxel=0.001ms shadow=1.731ms gi=0.000ms prepass=0.960ms ao=0.093ms scene=2.187ms water=0.184ms fx=0.257ms reflect=0.012ms motion=0.223ms taa=0.194ms lens=0.001ms post=0.232ms ui=0.019ms total=6.095ms
+gpu_profile scene: sky=0.083ms land=0.000ms grass=0.000ms voxel=0.083ms meshes=1.538ms batches=0.000ms terrain=0.000ms skinned=0.219ms custom=0.033ms sky_late=0.000ms portals=0.000ms transparent=0.179ms effects=0.000ms
+gpu_profile shadow: sun=1.458ms lamps=0.000ms lamp_faces=0.0/frame c0=0.251ms/draw(1.00/frame) c1=0.763ms/draw(0.50/frame) c2=1.174ms/draw(0.50/frame) far=0.950ms/draw(0.25/frame) cache=40%(hits=109,skips=0,fills=81,plain=80)
+built Street(Statue, 0) in 0.29 s (10 meshes, 11 MB of maps)
+frame stats: 54 FPS, dt 18.46 ms avg, 12.77 min, 40.38 max, 4.29 spread, 3 long frames of 109
+gpu memory: meshes 1163 MiB (7891; geometry 1108 (shared 142/185 in 32 pages of 2 groups, by place 266/473 in 61 pages of 26 groups, close-ups 109/443 in 48 pages of 43 groups), instances 15, cull 15, mega 24), textures 0 MiB (165), characters 281 MiB + maps 83 MiB (245); all: buffers 1716 MiB (3288), textures 621 MiB (684), 168 memory blocks of 2450 MiB; driver: 2569 of 11175 MiB budget (22%)
+gpu memory by name: textures 578 MiB, buffers 1674 MiB; buf mesh-page 1085 MiB (141), tex mesh-material-map-bc7 182 MiB (557), tex crowd-anim 82 MiB (50), buf skinned-compute-sources 66 MiB (29), buf skinned-deformed-1 56 MiB (42), buf skinned-deformed-0 56 MiB (42), buf skinned-static-vertices 51 MiB (328), tex taa-history 49 MiB (2), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1); close-ups off the card: 611 (2747 k vertices)
+cpu trace: 109 frames, frame 18.46 ms avg, 40.4 max (ms per frame: avg / max)
+  game update              6.71 /   13.7
+  wait for the draw        6.68 /   12.7
+  render.profile           6.42 /    8.1
+  render.world             6.13 /   10.7
+  sync.touched             1.95 /   23.7
+  world.shadows            1.72 /    3.5
+  world.prepass_ao         1.44 /    3.4
+  world.main_pass          1.37 /    2.2
+  prepass.unseen           0.86 /    2.6
+  render.particles_fx      0.84 /    2.2
+  tick.animations          0.74 /    2.1
+  world.voxel              0.74 /    3.6
+  world.collect_draws      0.50 /    2.5
+  world.crowd              0.45 /    0.9
+  prepass.first            0.40 /    0.8
+  ground.scan              0.40 /    1.2
+  draws.mega               0.38 /    1.0
+  render.submit_scene      0.34 /    0.9
+  tick.lods                0.33 /    2.2
+  render.post              0.32 /    0.8
+  render.post_ui           0.31 /    0.9
+  sync.water               0.28 /    0.9
+  sync.skinned             0.26 /    3.4
+  shadows.bundles          0.25 /    1.2
+  render.present           0.18 /    0.4
+  skinned.meshes           0.17 /    2.4
+  shadows.select           0.16 /    1.7
+  world.record_opaque      0.16 /    0.3
+  world.cull               0.12 /    0.5
+  render.water             0.12 /    0.3
+  tick.stream              0.11 /    2.3
+  world.shadow_setup       0.11 /    0.4
+  prepass.hiz_cull         0.11 /    0.3
+  anim.poses               0.11 /    0.2
+  render.submit            0.11 /    0.2
+  world.probes_fx          0.10 /    0.3
+  prepass.instances        0.10 /    0.5
+  draws.gpu_scene          0.09 /    1.9
+  ground.build             0.07 /    1.4
+  tick.crowds              0.06 /    2.6
+  tick.audio               0.06 /    0.2
+  sync.meshes              0.05 /    2.6
+  tick.water               0.05 /    0.3
+  prepass.ssao             0.05 /    0.1
+  sync.batches             0.05 /    2.0
+  skinned.map_uploads      0.05 /    3.4
+  stream.blocks            0.04 /    1.7
+  stream.far               0.04 /    2.1
+  maps.mips                0.02 /    1.6
+  maps.pack                0.02 /    1.3
+  changes: parts            622.1 /    723.0
+  changes: kB               272.0 /    306.5
+  changes: touched          298.4 /    352.0
+  changes: spawned            1.7 /     11.0
+  changes: lists kB          20.7 /     20.9
+  changes: lod lists        108.7 /    165.0
+  changes: lod lists kB      76.4 /     97.1
+  changes: poses             32.3 /     42.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.8 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.3 views, 918 batches, 25 dispatches, 5663 instances; 2193 batches held
+gpu_profile frames=120 voxel=0.007ms shadow=1.911ms gi=0.000ms prepass=0.966ms ao=0.090ms scene=2.163ms water=0.185ms fx=0.257ms reflect=0.012ms motion=0.225ms taa=0.195ms lens=0.001ms post=0.232ms ui=0.016ms total=6.263ms
+gpu_profile scene: sky=0.098ms land=0.000ms grass=0.000ms voxel=0.092ms meshes=1.571ms batches=0.000ms terrain=0.000ms skinned=0.203ms custom=0.040ms sky_late=0.000ms portals=0.000ms transparent=0.107ms effects=0.000ms
+gpu_profile shadow: sun=1.563ms lamps=0.000ms lamp_faces=0.0/frame c0=0.283ms/draw(1.00/frame) c1=0.830ms/draw(0.51/frame) c2=1.262ms/draw(0.50/frame) far=0.911ms/draw(0.25/frame) cache=17%(hits=46,skips=0,fills=57,plain=168)
+frame stats: 56 FPS, dt 17.94 ms avg, 12.59 min, 27.01 max, 3.34 spread, 1 long frames of 112
+gpu memory: meshes 1227 MiB (8455; geometry 1172 (shared 159/199 in 32 pages of 2 groups, by place 298/523 in 65 pages of 26 groups, close-ups 110/443 in 48 pages of 43 groups), instances 15, cull 15, mega 24), textures 0 MiB (165), characters 306 MiB + maps 83 MiB (245); all: buffers 1811 MiB (3296), textures 621 MiB (684), 173 memory blocks of 2551 MiB; driver: 2669 of 11175 MiB budget (23%)
+gpu memory by name: textures 578 MiB, buffers 1770 MiB; buf mesh-page 1149 MiB (145), tex mesh-material-map-bc7 182 MiB (557), tex crowd-anim 82 MiB (50), buf skinned-deformed-0 69 MiB (50), buf skinned-deformed-1 69 MiB (50), buf skinned-compute-sources 66 MiB (28), buf skinned-static-vertices 51 MiB (316), tex taa-history 49 MiB (2), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1); close-ups off the card: 568 (2563 k vertices)
+cpu trace: 112 frames, frame 17.94 ms avg, 27.0 max (ms per frame: avg / max)
+  game update              6.76 /    8.7
+  render.profile           6.53 /    7.7
+  wait for the draw        5.79 /   11.2
+  render.world             5.45 /    9.5
+  sync.touched             3.35 /   11.9
+  world.shadows            1.58 /    4.1
+  world.prepass_ao         1.25 /    2.3
+  world.main_pass          1.23 /    1.7
+  tick.animations          0.76 /    2.0
+  prepass.unseen           0.74 /    1.5
+  render.particles_fx      0.69 /    1.5
+  world.collect_draws      0.43 /    3.0
+  ground.scan              0.38 /    0.8
+  world.crowd              0.37 /    0.7
+  prepass.first            0.36 /    0.6
+  render.submit_scene      0.32 /    0.5
+  draws.mega               0.30 /    0.7
+  render.post              0.26 /    0.5
+  sync.water               0.25 /    0.6
+  tick.lods                0.24 /    0.9
+  shadows.bundles          0.22 /    0.9
+  render.post_ui           0.21 /    0.4
+  shadows.select           0.18 /    2.8
+  render.present           0.17 /    0.3
+  world.record_opaque      0.16 /    0.2
+  world.shadow_setup       0.11 /    0.3
+  draws.gpu_scene          0.11 /    2.4
+  prepass.hiz_cull         0.10 /    0.4
+  anim.poses               0.10 /    0.2
+  world.cull               0.10 /    0.3
+  sync.skinned             0.10 /    3.2
+  render.water             0.10 /    0.3
+  world.probes_fx          0.09 /    0.2
+  render.submit            0.09 /    0.1
+  prepass.instances        0.08 /    0.2
+  tick.crowds              0.07 /    2.0
+  skinned.meshes           0.07 /    2.6
+  ground.build             0.07 /    1.4
+  tick.audio               0.06 /    0.1
+  changes: parts            625.7 /    890.0
+  changes: kB               293.2 /    363.3
+  changes: touched          299.9 /    558.0
+  changes: spawned            8.3 /     16.0
+  changes: lists kB          20.7 /     21.4
+  changes: lod lists         96.9 /    116.0
+  changes: lod lists kB      70.8 /     77.7
+  changes: poses             39.6 /     50.0
+  changes: full               0.0 /      0.0
+  rebuilds: full sync         0.0 /      0.0
+  rebuilds: draw sources      0.0 /      0.0
+  rebuilds: shadow sources      0.0 /      0.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      0.0
+  rebuilds: batch layout      0.7 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      0.0
+instance cull per frame: 6.3 views, 832 batches, 25 dispatches, 5374 instances; 2199 batches held
+gpu_profile frames=120 voxel=0.000ms shadow=1.949ms gi=0.000ms prepass=0.980ms ao=0.087ms scene=2.157ms water=0.185ms fx=0.258ms reflect=0.012ms motion=0.224ms taa=0.195ms lens=0.001ms post=0.299ms ui=0.016ms total=6.364ms
+gpu_profile scene: sky=0.101ms land=0.000ms grass=0.000ms voxel=0.090ms meshes=1.554ms batches=0.000ms terrain=0.000ms skinned=0.202ms custom=0.036ms sky_late=0.000ms portals=0.000ms transparent=0.118ms effects=0.000ms
+gpu_profile shadow: sun=1.550ms lamps=0.000ms lamp_faces=0.0/frame c0=0.297ms/draw(1.00/frame) c1=0.803ms/draw(0.51/frame) c2=1.184ms/draw(0.50/frame) far=1.010ms/draw(0.25/frame) cache=35%(hits=94,skips=0,fills=85,plain=92)
+built Street(Prophet, 0) in 0.24 s (12 meshes, 10 MB of maps)
+frame stats: 64 FPS, dt 15.53 ms avg, 12.51 min, 31.24 max, 2.77 spread, 3 long frames of 129
+gpu memory: meshes 1243 MiB (8432; geometry 1188 (shared 145/215 in 33 pages of 2 groups, by place 283/523 in 65 pages of 26 groups, close-ups 111/443 in 48 pages of 43 groups), instances 15, cull 15, mega 24), textures 0 MiB (163), characters 289 MiB + maps 84 MiB (255); all: buffers 1810 MiB (3289), textures 620 MiB (688), 174 memory blocks of 2567 MiB; driver: 2687 of 11175 MiB budget (24%)
+gpu memory by name: textures 577 MiB, buffers 1769 MiB; buf mesh-page 1165 MiB (146), tex mesh-material-map-bc7 180 MiB (561), tex crowd-anim 82 MiB (50), buf skinned-compute-sources 64 MiB (28), buf skinned-deformed-1 63 MiB (47), buf skinned-deformed-0 63 MiB (47), buf skinned-static-vertices 50 MiB (318), tex taa-history 49 MiB (2), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1); close-ups off the card: 568 (2451 k vertices)
+cpu trace: 129 frames, frame 15.53 ms avg, 31.2 max (ms per frame: avg / max)
+  game update              6.68 /   21.7
+  render.profile           6.36 /    8.3
+  wait for the draw        5.51 /   11.3
+  render.world             4.99 /    9.0
+  sync.touched             1.58 /    9.9
+  world.shadows            1.41 /    3.1
+  world.main_pass          1.22 /    1.8
+  world.prepass_ao         1.16 /    2.3
+  prepass.unseen           0.70 /    1.6
+  render.particles_fx      0.64 /    1.1
+  tick.animations          0.62 /    1.2
+  world.collect_draws      0.36 /    2.7
+  prepass.first            0.34 /    0.6
+  world.crowd              0.32 /    0.6
+  ground.scan              0.32 /    0.6
+  render.submit_scene      0.31 /    0.7
+  render.post_ui           0.30 /   13.9
+  draws.mega               0.26 /    0.6
+  render.post              0.25 /    0.7
+  sync.water               0.20 /    0.6
+  tick.lods                0.20 /    0.6
+  shadows.bundles          0.16 /    0.4
+  world.record_opaque      0.16 /    0.2
+  render.present           0.15 /    0.4
+  shadows.select           0.12 /    1.7
+  world.voxel              0.11 /    1.8
+  anim.poses               0.11 /    0.1
+  world.shadow_setup       0.10 /    0.3
+  render.submit            0.09 /    0.6
+  world.cull               0.09 /    0.2
+  prepass.hiz_cull         0.09 /    0.4
+  render.water             0.08 /    0.2
+  world.probes_fx          0.07 /    0.1
+  prepass.instances        0.07 /    0.1
+  draws.gpu_scene          0.07 /    2.2
+  tick.audio               0.05 /    0.1
+  sync.skinned             0.03 /    3.1
+  tick.crowds              0.03 /    1.3
+  skinned.map_uploads      0.02 /    3.1
+  sync.meshes              0.02 /    2.7
+  maps.mips                0.01 /    1.4
+  maps.pack                0.01 /    1.4
+  sync.batches             0.01 /    1.3
+  changes: parts            614.3 /    895.0
+  changes: kB               312.6 /    360.9
+  changes: touched          289.1 /    559.0
+  changes: spawned            2.5 /     15.0
+  changes: lists kB          20.3 /     20.5
+  changes: lod lists         96.9 /    114.0
+  changes: lod lists kB      76.5 /     89.4
+  changes: poses             44.7 /     51.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.7 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.2 views, 801 batches, 25 dispatches, 5755 instances; 2199 batches held
+gpu_profile frames=120 voxel=0.002ms shadow=1.870ms gi=0.000ms prepass=0.918ms ao=0.087ms scene=2.056ms water=0.185ms fx=0.256ms reflect=0.012ms motion=0.230ms taa=0.195ms lens=0.001ms post=0.231ms ui=0.016ms total=6.056ms
+gpu_profile scene: sky=0.107ms land=0.000ms grass=0.000ms voxel=0.093ms meshes=1.472ms batches=0.000ms terrain=0.000ms skinned=0.186ms custom=0.034ms sky_late=0.000ms portals=0.000ms transparent=0.110ms effects=0.000ms
+gpu_profile shadow: sun=1.452ms lamps=0.000ms lamp_faces=0.0/frame c0=0.305ms/draw(1.00/frame) c1=0.727ms/draw(0.50/frame) c2=1.099ms/draw(0.50/frame) far=0.937ms/draw(0.25/frame) cache=40%(hits=109,skips=0,fills=79,plain=82)
+frame stats: 69 FPS, dt 14.50 ms avg, 11.77 min, 22.50 max, 1.69 spread, 2 long frames of 139
+gpu memory: meshes 1243 MiB (8482; geometry 1188 (shared 145/215 in 33 pages of 2 groups, by place 285/523 in 65 pages of 26 groups, close-ups 113/443 in 48 pages of 43 groups), instances 15, cull 15, mega 24), textures 0 MiB (163), characters 271 MiB + maps 84 MiB (255); all: buffers 1790 MiB (3207), textures 620 MiB (688), 174 memory blocks of 2567 MiB; driver: 2687 of 11175 MiB budget (24%)
+gpu memory by name: textures 577 MiB, buffers 1750 MiB; buf mesh-page 1165 MiB (146), tex mesh-material-map-bc7 180 MiB (561), tex crowd-anim 82 MiB (50), buf skinned-deformed-0 61 MiB (45), buf skinned-deformed-1 61 MiB (45), buf skinned-compute-sources 58 MiB (26), tex taa-history 49 MiB (2), buf skinned-static-vertices 45 MiB (296), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf far-tile-staging 32 MiB (1), buf particles 32 MiB (1); close-ups off the card: 571 (2403 k vertices)
+cpu trace: 139 frames, frame 14.50 ms avg, 22.5 max (ms per frame: avg / max)
+  wait for the draw        6.80 /   12.0
+  render.profile           6.36 /    8.3
+  game update              4.99 /    7.7
+  render.world             4.78 /    9.1
+  world.shadows            1.31 /    3.1
+  world.main_pass          1.18 /    1.7
+  world.prepass_ao         1.13 /    2.1
+  sync.touched             1.11 /    4.7
+  prepass.unseen           0.67 /    1.5
+  render.particles_fx      0.66 /    1.0
+  tick.animations          0.63 /    1.5
+  ground.scan              0.34 /    0.7
+  world.collect_draws      0.31 /    2.2
+  prepass.first            0.31 /    0.6
+  world.crowd              0.31 /    0.8
+  render.submit_scene      0.27 /    0.5
+  draws.mega               0.25 /    0.6
+  render.post              0.23 /    0.4
+  sync.water               0.20 /    0.5
+  tick.lods                0.20 /    0.6
+  render.post_ui           0.19 /    0.5
+  shadows.bundles          0.18 /    0.5
+  render.present           0.15 /    0.3
+  world.record_opaque      0.13 /    0.3
+  world.probes_fx          0.12 /    1.8
+  render.water             0.10 /    0.3
+  shadows.select           0.09 /    1.6
+  anim.poses               0.09 /    0.2
+  world.shadow_setup       0.09 /    0.3
+  sync.skinned             0.09 /    2.5
+  world.cull               0.09 /    0.2
+  prepass.hiz_cull         0.09 /    0.2
+  render.submit            0.08 /    0.2
+  prepass.instances        0.07 /    0.2
+  skinned.meshes           0.07 /    2.1
+  draws.gpu_scene          0.04 /    1.7
+  world.voxel              0.04 /    1.5
+  tick.crowds              0.03 /    1.7
+  sync.meshes              0.01 /    1.6
+  sync.batches             0.01 /    1.5
+  changes: parts            623.9 /    712.0
+  changes: kB               325.1 /    363.6
+  changes: touched          295.3 /    374.0
+  changes: spawned            0.6 /     12.0
+  changes: lists kB          20.8 /     21.5
+  changes: lod lists        106.5 /    139.0
+  changes: lod lists kB     102.2 /    122.5
+  changes: poses             40.5 /     48.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.6 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.3 views, 889 batches, 25 dispatches, 7368 instances; 2199 batches held
+gpu_profile frames=120 voxel=0.000ms shadow=1.837ms gi=0.000ms prepass=0.923ms ao=0.086ms scene=2.110ms water=0.195ms fx=0.258ms reflect=0.013ms motion=0.238ms taa=0.194ms lens=0.001ms post=0.229ms ui=0.015ms total=6.100ms
+gpu_profile scene: sky=0.106ms land=0.000ms grass=0.000ms voxel=0.100ms meshes=1.441ms batches=0.000ms terrain=0.000ms skinned=0.217ms custom=0.053ms sky_late=0.000ms portals=0.000ms transparent=0.139ms effects=0.000ms
+gpu_profile shadow: sun=1.440ms lamps=0.000ms lamp_faces=0.0/frame c0=0.316ms/draw(1.00/frame) c1=0.696ms/draw(0.51/frame) c2=1.072ms/draw(0.50/frame) far=0.941ms/draw(0.25/frame) cache=41%(hits=110,skips=0,fills=80,plain=81)
+instance cull per frame: 6.3 views, 929 batches, 25 dispatches, 9231 instances; 2199 batches held
+gpu_profile frames=120 voxel=0.001ms shadow=1.804ms gi=0.000ms prepass=0.898ms ao=0.088ms scene=2.181ms water=0.219ms fx=0.258ms reflect=0.013ms motion=0.243ms taa=0.193ms lens=0.001ms post=0.230ms ui=0.015ms total=6.143ms
+gpu_profile scene: sky=0.100ms land=0.000ms grass=0.002ms voxel=0.106ms meshes=1.459ms batches=0.000ms terrain=0.000ms skinned=0.230ms custom=0.060ms sky_late=0.000ms portals=0.000ms transparent=0.165ms effects=0.000ms
+gpu_profile shadow: sun=1.400ms lamps=0.000ms lamp_faces=0.0/frame c0=0.289ms/draw(1.00/frame) c1=0.689ms/draw(0.51/frame) c2=1.077ms/draw(0.50/frame) far=0.890ms/draw(0.25/frame) cache=44%(hits=120,skips=0,fills=90,plain=61)
+frame stats: 66 FPS, dt 15.14 ms avg, 12.28 min, 26.91 max, 1.86 spread, 1 long frames of 133
+gpu memory: meshes 1243 MiB (8542; geometry 1188 (shared 145/215 in 33 pages of 2 groups, by place 288/523 in 65 pages of 26 groups, close-ups 117/443 in 48 pages of 43 groups), instances 15, cull 15, mega 24), textures 0 MiB (164), characters 285 MiB + maps 84 MiB (255); all: buffers 1806 MiB (3284), textures 621 MiB (691), 174 memory blocks of 2567 MiB; driver: 2689 of 11175 MiB budget (24%)
+gpu memory by name: textures 578 MiB, buffers 1764 MiB; buf mesh-page 1165 MiB (146), tex mesh-material-map-bc7 181 MiB (564), tex crowd-anim 82 MiB (50), buf skinned-compute-sources 65 MiB (28), buf skinned-deformed-0 60 MiB (44), buf skinned-deformed-1 60 MiB (44), buf skinned-static-vertices 50 MiB (319), tex taa-history 49 MiB (2), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1); close-ups off the card: 564 (2308 k vertices)
+cpu trace: 133 frames, frame 15.14 ms avg, 26.9 max (ms per frame: avg / max)
+  wait for the draw        7.17 /   11.4
+  render.profile           6.50 /    7.8
+  render.world             4.99 /    8.9
+  game update              4.95 /    6.6
+  world.shadows            1.40 /    3.0
+  world.main_pass          1.26 /    1.9
+  sync.touched             1.23 /    6.8
+  world.prepass_ao         1.20 /    1.8
+  prepass.unseen           0.73 /    1.3
+  render.particles_fx      0.70 /    1.2
+  tick.animations          0.64 /    1.6
+  world.collect_draws      0.35 /    2.7
+  ground.scan              0.34 /    0.8
+  world.crowd              0.31 /    0.5
+  prepass.first            0.31 /    0.5
+  render.submit_scene      0.28 /    0.8
+  draws.mega               0.26 /    0.6
+  tick.lods                0.24 /    0.7
+  render.post              0.23 /    0.6
+  sync.water               0.21 /    0.5
+  shadows.bundles          0.20 /    0.8
+  render.post_ui           0.18 /    0.4
+  render.present           0.16 /    0.2
+  world.record_opaque      0.12 /    0.2
+  shadows.select           0.11 /    1.5
+  anim.poses               0.10 /    0.2
+  world.shadow_setup       0.09 /    0.2
+  world.cull               0.09 /    0.2
+  prepass.hiz_cull         0.09 /    0.1
+  render.submit            0.08 /    0.1
+  prepass.instances        0.08 /    0.2
+  world.probes_fx          0.08 /    0.2
+  sync.skinned             0.07 /    2.1
+  world.voxel              0.07 /    1.5
+  render.water             0.07 /    0.3
+  draws.gpu_scene          0.06 /    2.2
+  skinned.meshes           0.06 /    1.8
+  sync.materials           0.02 /    2.6
+  materials.maps           0.02 /    2.4
+  sync.meshes              0.02 /    1.9
+  sync.batches             0.01 /    1.5
+  changes: parts            638.2 /    702.0
+  changes: kB               366.9 /    409.0
+  changes: touched          300.7 /    353.0
+  changes: spawned            0.8 /     10.0
+  changes: lists kB          21.2 /     21.3
+  changes: lod lists        112.1 /    143.0
+  changes: lod lists kB     131.6 /    152.7
+  changes: poses             43.6 /     50.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.7 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.3 views, 930 batches, 25 dispatches, 10027 instances; 2292 batches held
+gpu_profile frames=120 voxel=0.002ms shadow=1.572ms gi=0.000ms prepass=0.961ms ao=0.090ms scene=1.981ms water=0.219ms fx=0.259ms reflect=0.013ms motion=0.226ms taa=0.194ms lens=0.001ms post=0.230ms ui=0.015ms total=5.764ms
+gpu_profile scene: sky=0.105ms land=0.000ms grass=0.004ms voxel=0.106ms meshes=1.390ms batches=0.000ms terrain=0.000ms skinned=0.171ms custom=0.063ms sky_late=0.000ms portals=0.000ms transparent=0.082ms effects=0.000ms
+gpu_profile shadow: sun=1.248ms lamps=0.000ms lamp_faces=0.0/frame c0=0.215ms/draw(1.00/frame) c1=0.647ms/draw(0.51/frame) c2=1.016ms/draw(0.50/frame) far=0.788ms/draw(0.25/frame) cache=49%(hits=132,skips=0,fills=63,plain=76)
+frame stats: 68 FPS, dt 14.76 ms avg, 11.31 min, 32.45 max, 3.67 spread, 6 long frames of 136
+gpu memory: meshes 1243 MiB (8753; geometry 1188 (shared 139/166 in 30 pages of 2 groups, by place 291/523 in 65 pages of 26 groups, close-ups 126/492 in 51 pages of 45 groups), instances 15, cull 15, mega 24), textures 0 MiB (164), characters 199 MiB + maps 85 MiB (273); all: buffers 1715 MiB (3091), textures 624 MiB (709), 173 memory blocks of 2559 MiB; driver: 2689 of 11175 MiB budget (24%)
+gpu memory by name: textures 580 MiB, buffers 1678 MiB; buf mesh-page 1165 MiB (146), tex mesh-material-map-bc7 183 MiB (582), tex crowd-anim 82 MiB (50), buf skinned-compute-sources 50 MiB (25), tex taa-history 49 MiB (2), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf skinned-static-vertices 39 MiB (281), buf skinned-deformed-1 34 MiB (30), buf skinned-deformed-0 34 MiB (30), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1); close-ups off the card: 619 (2310 k vertices)
+cpu trace: 136 frames, frame 14.76 ms avg, 32.4 max (ms per frame: avg / max)
+  wait for the draw        7.12 /   18.4
+  render.profile           6.01 /    8.2
+  render.world             4.93 /   14.7
+  game update              4.46 /   22.1
+  world.prepass_ao         1.26 /    2.3
+  world.shadows            1.23 /    4.3
+  world.main_pass          1.22 /    2.1
+  sync.touched             1.11 /    6.2
+  prepass.unseen           0.76 /    1.5
+  render.particles_fx      0.67 /    1.7
+  tick.animations          0.59 /    4.2
+  ground.scan              0.36 /    3.9
+  prepass.first            0.34 /    0.6
+  world.collect_draws      0.32 /    3.3
+  world.crowd              0.30 /    0.5
+  render.submit_scene      0.30 /    1.5
+  sync.water               0.29 /   11.1
+  tick.lods                0.27 /    1.8
+  render.post              0.22 /    1.0
+  draws.mega               0.21 /    0.6
+  sync.skinned             0.18 /    3.5
+  render.post_ui           0.18 /    0.5
+  world.probes_fx          0.17 /    3.1
+  shadows.bundles          0.16 /    1.0
+  render.present           0.16 /    0.7
+  world.record_opaque      0.13 /    0.4
+  world.voxel              0.13 /    1.9
+  shadows.select           0.13 /    2.8
+  skinned.map_uploads      0.12 /    3.5
+  world.shadow_setup       0.09 /    0.4
+  prepass.hiz_cull         0.09 /    0.2
+  world.cull               0.09 /    0.2
+  render.submit            0.08 /    0.4
+  prepass.instances        0.08 /    0.2
+  draws.gpu_scene          0.08 /    2.7
+  anim.poses               0.07 /    0.1
+  render.water             0.06 /    0.2
+  tick.crowds              0.05 /    4.1
+  tick.stream              0.05 /    2.7
+  maps.mips                0.05 /    1.8
+  maps.pack                0.05 /    1.5
+  sync.meshes              0.04 /    2.0
+  skinned.meshes           0.04 /    2.4
+  sync.batches             0.04 /    2.1
+  maps.submits             0.03 /    1.2
+  maps.write               0.03 /    1.8
+  stream.water             0.02 /    2.5
+  changes: parts            595.4 /    715.0
+  changes: kB               304.0 /    399.6
+  changes: touched          286.8 /    342.0
+  changes: spawned            0.9 /     93.0
+  changes: lists kB          20.6 /     21.2
+  changes: lod lists         99.8 /    155.0
+  changes: lod lists kB     129.7 /    166.6
+  changes: poses             26.9 /     44.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.5 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.3 views, 971 batches, 25 dispatches, 11555 instances; 2300 batches held
+gpu_profile frames=120 voxel=0.001ms shadow=1.658ms gi=0.000ms prepass=0.879ms ao=0.088ms scene=1.974ms water=0.217ms fx=0.261ms reflect=0.013ms motion=0.191ms taa=0.194ms lens=0.001ms post=0.233ms ui=0.060ms total=5.770ms
+gpu_profile scene: sky=0.104ms land=0.000ms grass=0.001ms voxel=0.106ms meshes=1.401ms batches=0.000ms terrain=0.000ms skinned=0.154ms custom=0.062ms sky_late=0.000ms portals=0.000ms transparent=0.086ms effects=0.000ms
+gpu_profile shadow: sun=1.389ms lamps=0.000ms lamp_faces=0.0/frame c0=0.202ms/draw(1.00/frame) c1=0.718ms/draw(0.51/frame) c2=1.184ms/draw(0.50/frame) far=0.918ms/draw(0.25/frame) cache=41%(hits=110,skips=0,fills=82,plain=79)
+built Street(Theremin, 0) in 0.19 s (8 meshes, 9 MB of maps)
+frame stats: 66 FPS, dt 15.10 ms avg, 11.87 min, 40.09 max, 3.17 spread, 2 long frames of 133
+gpu memory: meshes 1259 MiB (8810; geometry 1204 (shared 142/166 in 30 pages of 2 groups, by place 304/523 in 65 pages of 26 groups, close-ups 131/508 in 52 pages of 45 groups), instances 15, cull 15, mega 24), textures 0 MiB (164), characters 175 MiB + maps 90 MiB (278); all: buffers 1707 MiB (3036), textures 629 MiB (714), 174 memory blocks of 2575 MiB; driver: 2706 of 11175 MiB budget (24%)
+gpu memory by name: textures 585 MiB, buffers 1670 MiB; buf mesh-page 1181 MiB (147), tex mesh-material-map-bc7 188 MiB (587), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), buf skinned-compute-sources 45 MiB (25), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf skinned-static-vertices 35 MiB (266), buf far-tile-staging 32 MiB (1), buf particles 32 MiB (1), buf skinned-deformed-0 28 MiB (27), buf skinned-deformed-1 28 MiB (27); close-ups off the card: 678 (2080 k vertices)
+cpu trace: 133 frames, frame 15.10 ms avg, 40.1 max (ms per frame: avg / max)
+  wait for the draw        7.38 /   13.3
+  render.profile           6.17 /    7.2
+  render.world             4.97 /    9.9
+  game update              4.47 /   18.8
+  sync.touched             1.49 /   25.6
+  world.prepass_ao         1.31 /    2.4
+  world.main_pass          1.29 /    2.0
+  world.shadows            1.18 /    3.4
+  prepass.unseen           0.81 /    1.9
+  render.particles_fx      0.71 /    2.1
+  tick.animations          0.60 /    1.3
+  world.collect_draws      0.34 /    2.6
+  prepass.first            0.34 /    0.6
+  ground.scan              0.33 /    0.6
+  world.crowd              0.31 /    0.6
+  render.submit_scene      0.29 /    0.8
+  tick.lods                0.28 /    1.5
+  draws.mega               0.27 /    0.6
+  shadows.bundles          0.22 /    0.7
+  render.post              0.22 /    0.7
+  sync.water               0.21 /    0.7
+  render.post_ui           0.19 /    0.3
+  render.present           0.16 /    0.3
+  world.record_opaque      0.15 /    0.4
+  sync.skinned             0.11 /    3.1
+  shadows.select           0.10 /    2.0
+  world.shadow_setup       0.10 /    0.3
+  world.cull               0.09 /    0.2
+  prepass.hiz_cull         0.09 /    0.2
+  render.submit            0.09 /    0.2
+  world.voxel              0.08 /    1.7
+  world.probes_fx          0.08 /    0.1
+  prepass.instances        0.08 /    0.2
+  anim.poses               0.06 /    0.1
+  skinned.meshes           0.06 /    2.4
+  render.water             0.06 /    0.2
+  draws.gpu_scene          0.05 /    2.1
+  skinned.map_uploads      0.03 /    2.8
+  sync.batches             0.01 /    1.7
+  sync.meshes              0.01 /    1.2
+  maps.write               0.01 /    1.1
+  changes: parts            624.5 /    746.0
+  changes: kB               325.2 /    388.9
+  changes: touched          305.2 /    365.0
+  changes: spawned            0.5 /     12.0
+  changes: lists kB          19.9 /     20.3
+  changes: lod lists        112.3 /    171.0
+  changes: lod lists kB     165.8 /    210.8
+  changes: poses             21.6 /     30.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.6 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      0.0
+instance cull per frame: 6.3 views, 1119 batches, 25 dispatches, 15469 instances; 2300 batches held
+gpu_profile frames=120 voxel=0.000ms shadow=1.742ms gi=0.000ms prepass=0.967ms ao=0.090ms scene=2.142ms water=0.216ms fx=0.258ms reflect=0.013ms motion=0.173ms taa=0.194ms lens=0.001ms post=0.235ms ui=0.100ms total=6.131ms
+gpu_profile scene: sky=0.095ms land=0.000ms grass=0.004ms voxel=0.107ms meshes=1.549ms batches=0.000ms terrain=0.000ms skinned=0.153ms custom=0.065ms sky_late=0.000ms portals=0.000ms transparent=0.110ms effects=0.000ms
+gpu_profile shadow: sun=1.485ms lamps=0.000ms lamp_faces=0.0/frame c0=0.233ms/draw(1.00/frame) c1=0.747ms/draw(0.51/frame) c2=1.239ms/draw(0.50/frame) far=1.008ms/draw(0.25/frame) cache=36%(hits=98,skips=0,fills=88,plain=85)
+frame stats: 66 FPS, dt 15.23 ms avg, 11.98 min, 23.10 max, 2.24 spread, 2 long frames of 132
+gpu memory: meshes 1260 MiB (8885; geometry 1205 (shared 142/166 in 30 pages of 2 groups, by place 309/523 in 65 pages of 26 groups, close-ups 135/509 in 53 pages of 45 groups), instances 15, cull 15, mega 24), textures 0 MiB (164), characters 161 MiB + maps 88 MiB (262); all: buffers 1693 MiB (2891), textures 627 MiB (698), 174 memory blocks of 2575 MiB; driver: 2706 of 11175 MiB budget (24%)
+gpu memory by name: textures 583 MiB, buffers 1657 MiB; buf mesh-page 1182 MiB (148), tex mesh-material-map-bc7 186 MiB (571), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf skinned-compute-sources 39 MiB (21), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1), buf skinned-static-vertices 30 MiB (223), buf skinned-deformed-0 27 MiB (26), buf skinned-deformed-1 27 MiB (26); close-ups off the card: 673 (1963 k vertices)
+cpu trace: 132 frames, frame 15.23 ms avg, 23.1 max (ms per frame: avg / max)
+  wait for the draw        7.15 /   13.7
+  render.profile           6.53 /    9.4
+  render.world             4.89 /   10.8
+  game update              4.89 /   10.5
+  sync.touched             1.48 /    7.4
+  world.main_pass          1.29 /    2.5
+  world.shadows            1.22 /    3.2
+  world.prepass_ao         1.17 /    1.8
+  prepass.unseen           0.71 /    1.3
+  render.particles_fx      0.69 /    1.1
+  tick.animations          0.57 /    1.6
+  world.collect_draws      0.37 /    2.8
+  prepass.first            0.32 /    0.5
+  tick.lods                0.31 /    1.2
+  ground.scan              0.31 /    0.7
+  world.crowd              0.29 /    0.6
+  render.submit_scene      0.28 /    1.2
+  draws.mega               0.26 /    0.9
+  shadows.bundles          0.24 /    0.7
+  render.post              0.24 /    0.5
+  render.post_ui           0.20 /    0.4
+  sync.water               0.20 /    0.6
+  render.present           0.15 /    0.3
+  shadows.select           0.15 /    2.0
+  world.record_opaque      0.12 /    0.2
+  world.probes_fx          0.12 /    1.8
+  world.shadow_setup       0.11 /    4.4
+  draws.gpu_scene          0.09 /    2.1
+  world.cull               0.08 /    0.2
+  prepass.hiz_cull         0.08 /    0.3
+  render.submit            0.08 /    0.1
+  prepass.instances        0.07 /    0.3
+  anim.poses               0.06 /    0.3
+  sync.meshes              0.06 /    2.2
+  render.water             0.06 /    0.1
+  world.voxel              0.06 /    1.6
+  sync.batches             0.05 /    2.2
+  sync.skinned             0.03 /    1.7
+  skinned.meshes           0.02 /    1.4
+  changes: parts            712.7 /    868.0
+  changes: kB               390.4 /    471.2
+  changes: touched          348.4 /    428.0
+  changes: spawned            1.0 /     15.0
+  changes: lists kB          19.8 /     21.1
+  changes: lod lists        152.8 /    234.0
+  changes: lod lists kB     218.6 /    298.9
+  changes: poses             23.6 /     30.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.6 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.2 views, 1202 batches, 25 dispatches, 18764 instances; 2304 batches held
+gpu_profile frames=120 voxel=0.001ms shadow=1.729ms gi=0.000ms prepass=0.950ms ao=0.104ms scene=1.905ms water=0.218ms fx=0.261ms reflect=0.013ms motion=0.160ms taa=0.193ms lens=0.001ms post=0.235ms ui=0.100ms total=5.869ms
+gpu_profile scene: sky=0.077ms land=0.000ms grass=0.004ms voxel=0.100ms meshes=1.381ms batches=0.000ms terrain=0.000ms skinned=0.127ms custom=0.063ms sky_late=0.000ms portals=0.000ms transparent=0.093ms effects=0.000ms
+gpu_profile shadow: sun=1.472ms lamps=0.000ms lamp_faces=0.0/frame c0=0.184ms/draw(1.00/frame) c1=0.760ms/draw(0.50/frame) c2=1.303ms/draw(0.50/frame) far=1.028ms/draw(0.25/frame) cache=41%(hits=111,skips=0,fills=76,plain=83)
+frame stats: 62 FPS, dt 16.15 ms avg, 11.38 min, 30.56 max, 3.11 spread, 4 long frames of 124
+gpu memory: meshes 1239 MiB (8852; geometry 1184 (shared 118/150 in 27 pages of 2 groups, by place 316/527 in 66 pages of 27 groups, close-ups 144/500 in 53 pages of 46 groups), instances 15, cull 15, mega 24), textures 0 MiB (166), characters 109 MiB + maps 90 MiB (270); all: buffers 1617 MiB (2729), textures 632 MiB (712), 172 memory blocks of 2554 MiB; driver: 2684 of 11175 MiB budget (24%)
+gpu memory by name: textures 587 MiB, buffers 1585 MiB; buf mesh-page 1161 MiB (146), tex mesh-material-map-bc7 190 MiB (585), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1), buf skinned-compute-sources 26 MiB (18), tex lens-spare-1 24 MiB (1), tex lens-spare-0 24 MiB (1), tex lamp-shadow-maps 24 MiB (1); close-ups off the card: 656 (1965 k vertices)
+cpu trace: 124 frames, frame 16.15 ms avg, 30.6 max (ms per frame: avg / max)
+  wait for the draw        7.17 /   14.1
+  render.profile           6.30 /    8.2
+  render.world             5.16 /   10.6
+  game update              4.86 /   13.0
+  sync.touched             2.14 /    8.8
+  world.main_pass          1.35 /    1.9
+  world.prepass_ao         1.29 /    2.4
+  world.shadows            1.26 /    3.3
+  prepass.unseen           0.79 /    1.6
+  render.particles_fx      0.69 /    1.2
+  tick.animations          0.62 /    1.7
+  world.collect_draws      0.46 /    3.0
+  prepass.first            0.36 /    1.1
+  ground.scan              0.34 /    0.6
+  tick.lods                0.31 /    1.2
+  world.crowd              0.29 /    0.6
+  render.submit_scene      0.28 /    0.8
+  draws.mega               0.27 /    0.8
+  render.post              0.23 /    0.6
+  shadows.bundles          0.22 /    0.8
+  sync.water               0.21 /    0.6
+  shadows.select           0.20 /    1.9
+  render.post_ui           0.20 /    0.6
+  draws.gpu_scene          0.16 /    2.5
+  render.present           0.15 /    0.3
+  world.record_opaque      0.15 /    0.5
+  world.cull               0.09 /    0.2
+  prepass.hiz_cull         0.09 /    0.4
+  render.submit            0.08 /    0.2
+  world.shadow_setup       0.08 /    0.3
+  world.probes_fx          0.08 /    0.3
+  prepass.instances        0.08 /    0.2
+  world.voxel              0.08 /    1.6
+  sync.meshes              0.07 /    5.7
+  render.water             0.06 /    0.1
+  anim.poses               0.06 /    0.2
+  prepass.ssao             0.05 /    0.1
+  sync.materials           0.04 /    2.5
+  sync.skinned             0.03 /    2.2
+  materials.maps           0.03 /    2.3
+  sync.release             0.03 /    3.3
+  sync.batches             0.03 /    1.7
+  skinned.map_uploads      0.03 /    2.2
+  maps.mips                0.02 /    1.1
+  changes: parts            731.8 /    896.0
+  changes: kB               403.4 /    465.9
+  changes: touched          361.4 /    464.0
+  changes: spawned            3.7 /     18.0
+  changes: lists kB          21.1 /     21.2
+  changes: lod lists        159.2 /    239.0
+  changes: lod lists kB     238.2 /    300.5
+  changes: poses             20.6 /     26.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.1 /      1.0
+  rebuilds: shadow rows       0.1 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.6 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.2 views, 1240 batches, 25 dispatches, 21010 instances; 2322 batches held
+gpu_profile frames=120 voxel=0.001ms shadow=1.780ms gi=0.000ms prepass=0.946ms ao=0.087ms scene=2.075ms water=0.217ms fx=0.262ms reflect=0.013ms motion=0.184ms taa=0.194ms lens=0.001ms post=0.234ms ui=0.100ms total=6.094ms
+gpu_profile scene: sky=0.096ms land=0.000ms grass=0.007ms voxel=0.105ms meshes=1.468ms batches=0.000ms terrain=0.000ms skinned=0.165ms custom=0.065ms sky_late=0.000ms portals=0.000ms transparent=0.109ms effects=0.000ms
+gpu_profile shadow: sun=1.560ms lamps=0.000ms lamp_faces=0.0/frame c0=0.198ms/draw(1.00/frame) c1=0.789ms/draw(0.50/frame) c2=1.376ms/draw(0.50/frame) far=1.121ms/draw(0.25/frame) cache=39%(hits=104,skips=0,fills=80,plain=86)
+frame stats: 65 FPS, dt 15.33 ms avg, 12.27 min, 26.02 max, 2.19 spread, 3 long frames of 131
+gpu memory: meshes 1239 MiB (8823; geometry 1184 (shared 118/150 in 27 pages of 2 groups, by place 316/527 in 66 pages of 27 groups, close-ups 145/500 in 53 pages of 46 groups), instances 15, cull 15, mega 24), textures 0 MiB (167), characters 82 MiB + maps 87 MiB (259); all: buffers 1588 MiB (2613), textures 629 MiB (704), 172 memory blocks of 2554 MiB; driver: 2684 of 11175 MiB budget (24%)
+gpu memory by name: textures 585 MiB, buffers 1557 MiB; buf mesh-page 1161 MiB (146), tex mesh-material-map-bc7 187 MiB (577), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf far-tile-staging 32 MiB (1), buf particles 32 MiB (1), tex lens-spare-1 24 MiB (1), tex lens-spare-0 24 MiB (1), buf voxel-index-arena 24 MiB (1), tex lamp-shadow-maps 24 MiB (1); close-ups off the card: 650 (1911 k vertices)
+cpu trace: 131 frames, frame 15.33 ms avg, 26.0 max (ms per frame: avg / max)
+  wait for the draw        7.04 /   12.2
+  render.profile           6.43 /    8.4
+  game update              4.94 /    7.7
+  render.world             4.91 /   10.7
+  sync.touched             1.55 /    7.1
+  world.main_pass          1.34 /    2.3
+  world.prepass_ao         1.22 /    2.2
+  world.shadows            1.20 /    6.2
+  prepass.unseen           0.74 /    1.2
+  render.particles_fx      0.72 /    1.9
+  tick.animations          0.59 /    1.5
+  world.collect_draws      0.36 /    3.0
+  prepass.first            0.35 /    0.8
+  ground.scan              0.34 /    0.6
+  tick.lods                0.33 /    0.7
+  world.crowd              0.30 /    1.4
+  shadows.bundles          0.28 /    1.2
+  render.submit_scene      0.27 /    0.7
+  draws.mega               0.25 /    0.9
+  render.post              0.24 /    0.6
+  sync.water               0.20 /    0.5
+  render.post_ui           0.20 /    0.6
+  shadows.select           0.17 /    4.3
+  render.present           0.15 /    0.3
+  world.record_opaque      0.13 /    0.2
+  world.cull               0.09 /    0.2
+  render.submit            0.09 /    0.3
+  world.shadow_setup       0.08 /    0.3
+  world.probes_fx          0.08 /    0.3
+  prepass.hiz_cull         0.08 /    0.2
+  draws.gpu_scene          0.08 /    2.1
+  prepass.instances        0.07 /    0.2
+  world.voxel              0.06 /    1.5
+  render.water             0.06 /    0.1
+  sync.skinned             0.06 /    3.2
+  tick.audio               0.05 /    0.1
+  tick.crowds              0.03 /    1.4
+  skinned.map_uploads      0.03 /    3.2
+  sync.meshes              0.03 /    1.7
+  sync.batches             0.03 /    1.9
+  skinned.meshes           0.02 /    1.4
+  sync.materials           0.02 /    2.3
+  maps.mips                0.02 /    1.5
+  maps.pack                0.02 /    1.4
+  materials.maps           0.02 /    2.1
+  changes: parts            716.2 /    899.0
+  changes: kB               427.6 /    530.4
+  changes: touched          353.9 /    448.0
+  changes: spawned            0.5 /     15.0
+  changes: lists kB          21.0 /     21.2
+  changes: lod lists        159.3 /    254.0
+  changes: lod lists kB     285.3 /    387.7
+  changes: poses             15.5 /     20.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.5 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.3 views, 1374 batches, 25 dispatches, 26075 instances; 2322 batches held
+gpu_profile frames=120 voxel=0.002ms shadow=1.619ms gi=0.000ms prepass=0.834ms ao=0.089ms scene=2.106ms water=0.217ms fx=0.260ms reflect=0.013ms motion=0.116ms taa=0.194ms lens=0.001ms post=0.234ms ui=0.099ms total=5.784ms
+gpu_profile scene: sky=0.092ms land=0.000ms grass=0.009ms voxel=0.106ms meshes=1.521ms batches=0.000ms terrain=0.000ms skinned=0.139ms custom=0.069ms sky_late=0.000ms portals=0.000ms transparent=0.110ms effects=0.000ms
+gpu_profile shadow: sun=1.419ms lamps=0.000ms lamp_faces=0.0/frame c0=0.177ms/draw(1.00/frame) c1=0.720ms/draw(0.50/frame) c2=1.265ms/draw(0.50/frame) far=0.966ms/draw(0.26/frame) cache=41%(hits=111,skips=0,fills=87,plain=73)
+frame stats: 65 FPS, dt 15.48 ms avg, 12.32 min, 24.50 max, 2.15 spread, 2 long frames of 130
+gpu memory: meshes 1239 MiB (8414; geometry 1184 (shared 117/156 in 26 pages of 2 groups, by place 231/511 in 65 pages of 27 groups, close-ups 108/510 in 55 pages of 48 groups), instances 15, cull 15, mega 24), textures 0 MiB (160), characters 120 MiB + maps 85 MiB (258); all: buffers 1628 MiB (2759), textures 620 MiB (682), 172 memory blocks of 2554 MiB; driver: 2684 of 11175 MiB budget (24%)
+gpu memory by name: textures 577 MiB, buffers 1595 MiB; buf mesh-page 1161 MiB (146), tex mesh-material-map-bc7 179 MiB (555), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1), buf skinned-compute-sources 29 MiB (18), tex lens-spare-1 24 MiB (1), tex lens-spare-0 24 MiB (1), buf voxel-index-arena 24 MiB (1); close-ups off the card: 548 (1745 k vertices)
+cpu trace: 130 frames, frame 15.48 ms avg, 24.5 max (ms per frame: avg / max)
+  wait for the draw        7.17 /   12.6
+  render.profile           6.11 /    7.4
+  render.world             5.03 /    9.5
+  game update              4.49 /   10.5
+  sync.touched             1.93 /    7.4
+  world.main_pass          1.29 /    2.5
+  world.prepass_ao         1.25 /    3.2
+  world.shadows            1.24 /    3.0
+  prepass.unseen           0.74 /    2.4
+  render.particles_fx      0.69 /    1.2
+  tick.animations          0.57 /    1.1
+  world.collect_draws      0.42 /    2.5
+  tick.lods                0.40 /    2.2
+  prepass.first            0.36 /    0.6
+  ground.scan              0.33 /    0.8
+  shadows.bundles          0.31 /    0.8
+  draws.mega               0.29 /    0.7
+  world.crowd              0.29 /    0.7
+  render.submit_scene      0.27 /    0.6
+  render.post              0.23 /    0.8
+  sync.water               0.22 /    0.6
+  render.post_ui           0.19 /    0.6
+  render.present           0.16 /    0.2
+  shadows.select           0.15 /    1.8
+  world.record_opaque      0.13 /    0.3
+  world.voxel              0.11 /    1.7
+  draws.gpu_scene          0.10 /    2.0
+  world.cull               0.10 /    0.2
+  world.shadow_setup       0.09 /    0.3
+  prepass.hiz_cull         0.09 /    0.2
+  render.submit            0.09 /    0.2
+  world.probes_fx          0.08 /    0.2
+  prepass.instances        0.08 /    0.2
+  render.water             0.06 /    0.1
+  tick.audio               0.05 /    0.1
+  sync.skinned             0.05 /    2.1
+  skinned.meshes           0.04 /    1.7
+  sync.meshes              0.04 /    1.9
+  sync.batches             0.04 /    1.7
+  tick.crowds              0.03 /    1.3
+  changes: parts            782.6 /   1025.0
+  changes: kB               493.9 /    698.4
+  changes: touched          388.0 /    506.0
+  changes: spawned            0.8 /     10.0
+  changes: lists kB          21.4 /     21.8
+  changes: lod lists        191.8 /    312.0
+  changes: lod lists kB     344.4 /    504.6
+  changes: poses             15.0 /     20.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.6 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.3 views, 1583 batches, 25 dispatches, 32463 instances; 2322 batches held
+gpu_profile frames=120 voxel=0.003ms shadow=1.551ms gi=0.000ms prepass=0.830ms ao=0.091ms scene=2.125ms water=0.218ms fx=0.261ms reflect=0.013ms motion=0.112ms taa=0.193ms lens=0.001ms post=0.231ms ui=0.100ms total=5.727ms
+gpu_profile scene: sky=0.090ms land=0.000ms grass=0.005ms voxel=0.104ms meshes=1.534ms batches=0.000ms terrain=0.000ms skinned=0.169ms custom=0.065ms sky_late=0.000ms portals=0.000ms transparent=0.097ms effects=0.000ms
+gpu_profile shadow: sun=1.332ms lamps=0.000ms lamp_faces=0.0/frame c0=0.167ms/draw(1.00/frame) c1=0.717ms/draw(0.51/frame) c2=1.169ms/draw(0.50/frame) far=0.864ms/draw(0.25/frame) cache=29%(hits=78,skips=0,fills=75,plain=118)
+frame stats: 62 FPS, dt 16.20 ms avg, 12.79 min, 25.40 max, 2.44 spread, 2 long frames of 124
+gpu memory: meshes 1223 MiB (8431; geometry 1168 (shared 117/156 in 26 pages of 2 groups, by place 232/511 in 65 pages of 27 groups, close-ups 107/494 in 54 pages of 47 groups), instances 15, cull 15, mega 24), textures 0 MiB (160), characters 144 MiB + maps 86 MiB (270); all: buffers 1637 MiB (2886), textures 622 MiB (694), 171 memory blocks of 2538 MiB; driver: 2668 of 11175 MiB budget (23%)
+gpu memory by name: textures 578 MiB, buffers 1603 MiB; buf mesh-page 1145 MiB (145), tex mesh-material-map-bc7 180 MiB (567), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf skinned-compute-sources 35 MiB (21), buf far-tile-staging 32 MiB (1), buf particles 32 MiB (1), buf skinned-static-vertices 27 MiB (225), tex lens-spare-1 24 MiB (1), tex lens-spare-0 24 MiB (1); close-ups off the card: 549 (1746 k vertices)
+cpu trace: 124 frames, frame 16.20 ms avg, 25.4 max (ms per frame: avg / max)
+  wait for the draw        6.94 /   13.3
+  render.profile           6.24 /    8.6
+  render.world             5.39 /   10.4
+  game update              5.10 /    8.1
+  sync.touched             1.84 /    5.9
+  world.shadows            1.38 /    3.4
+  world.prepass_ao         1.32 /    2.9
+  world.main_pass          1.29 /    2.3
+  prepass.unseen           0.78 /    2.1
+  render.particles_fx      0.73 /    1.6
+  tick.animations          0.63 /    1.1
+  world.collect_draws      0.49 /    3.2
+  tick.lods                0.42 /    0.8
+  draws.mega               0.37 /    0.9
+  ground.scan              0.36 /    0.6
+  prepass.first            0.36 /    0.7
+  shadows.bundles          0.33 /    0.8
+  world.crowd              0.30 /    0.6
+  world.voxel              0.30 /    2.0
+  render.submit_scene      0.30 /    0.6
+  render.post              0.26 /    1.0
+  sync.water               0.23 /    0.6
+  render.post_ui           0.20 /    0.4
+  world.probes_fx          0.19 /    2.3
+  render.present           0.16 /    0.3
+  shadows.select           0.15 /    1.7
+  world.record_opaque      0.12 /    0.3
+  tick.stream              0.10 /    3.0
+  prepass.hiz_cull         0.10 /    0.7
+  world.cull               0.10 /    0.3
+  draws.gpu_scene          0.09 /    2.4
+  render.submit            0.09 /    0.2
+  prepass.instances        0.08 /    0.2
+  world.shadow_setup       0.08 /    0.3
+  sync.skinned             0.08 /    3.1
+  tick.audio               0.06 /    0.1
+  render.water             0.06 /    0.2
+  audio.occlusion          0.06 /    0.1
+  anim.poses               0.06 /    0.1
+  anim.feet_soles          0.05 /    0.6
+  skinned.map_uploads      0.04 /    3.1
+  sync.batches             0.04 /    2.3
+  stream.blocks            0.03 /    1.5
+  sync.meshes              0.03 /    1.5
+  skinned.meshes           0.03 /    1.8
+  stream.unload            0.02 /    2.8
+  maps.mips                0.02 /    1.4
+  maps.pack                0.02 /    1.4
+  changes: parts            796.0 /   1098.0
+  changes: kB               523.7 /    708.9
+  changes: touched          392.4 /    541.0
+  changes: spawned            0.9 /     10.0
+  changes: lists kB          21.8 /     21.8
+  changes: lod lists        196.9 /    347.0
+  changes: lod lists kB     357.6 /    501.6
+  changes: poses             18.8 /     24.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.8 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.3 views, 1604 batches, 25 dispatches, 32594 instances; 2322 batches held
+gpu_profile frames=120 voxel=0.002ms shadow=1.601ms gi=0.000ms prepass=0.793ms ao=0.095ms scene=1.932ms water=0.217ms fx=0.262ms reflect=0.012ms motion=0.122ms taa=0.193ms lens=0.001ms post=0.231ms ui=0.099ms total=5.560ms
+gpu_profile scene: sky=0.089ms land=0.000ms grass=0.002ms voxel=0.095ms meshes=1.366ms batches=0.000ms terrain=0.000ms skinned=0.137ms custom=0.074ms sky_late=0.000ms portals=0.000ms transparent=0.107ms effects=0.000ms
+gpu_profile shadow: sun=1.363ms lamps=0.000ms lamp_faces=0.0/frame c0=0.167ms/draw(1.00/frame) c1=0.740ms/draw(0.51/frame) c2=1.214ms/draw(0.50/frame) far=0.855ms/draw(0.25/frame) cache=27%(hits=73,skips=0,fills=81,plain=117)
+frame stats: 64 FPS, dt 15.63 ms avg, 12.10 min, 27.93 max, 2.28 spread, 1 long frames of 128
+gpu memory: meshes 1223 MiB (8456; geometry 1168 (shared 119/156 in 26 pages of 2 groups, by place 231/511 in 65 pages of 27 groups, close-ups 106/494 in 54 pages of 47 groups), instances 15, cull 15, mega 24), textures 0 MiB (161), characters 144 MiB + maps 82 MiB (267); all: buffers 1637 MiB (2865), textures 619 MiB (694), 171 memory blocks of 2538 MiB; driver: 2668 of 11175 MiB budget (23%)
+gpu memory by name: textures 575 MiB, buffers 1603 MiB; buf mesh-page 1145 MiB (145), tex mesh-material-map-bc7 177 MiB (567), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf skinned-compute-sources 35 MiB (20), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1), buf skinned-static-vertices 27 MiB (222), tex lens-spare-0 24 MiB (1), tex lens-spare-1 24 MiB (1); close-ups off the card: 567 (1782 k vertices)
+cpu trace: 128 frames, frame 15.63 ms avg, 27.9 max (ms per frame: avg / max)
+  wait for the draw        6.96 /   10.8
+  render.profile           6.29 /    7.7
+  render.world             4.92 /    8.7
+  game update              4.76 /    6.8
+  sync.touched             1.99 /    7.5
+  world.shadows            1.28 /    2.8
+  world.prepass_ao         1.24 /    2.2
+  world.main_pass          1.23 /    1.9
+  prepass.unseen           0.76 /    1.5
+  render.particles_fx      0.68 /    1.1
+  tick.animations          0.60 /    1.3
+  world.collect_draws      0.39 /    1.9
+  tick.lods                0.35 /    0.9
+  ground.scan              0.34 /    0.7
+  prepass.first            0.33 /    0.7
+  shadows.bundles          0.32 /    0.6
+  draws.mega               0.31 /    0.6
+  world.crowd              0.29 /    0.5
+  render.submit_scene      0.27 /    0.5
+  render.post              0.23 /    0.5
+  sync.water               0.21 /    0.7
+  render.post_ui           0.19 /    0.3
+  render.present           0.16 /    0.4
+  world.voxel              0.14 /    1.8
+  shadows.select           0.12 /    1.6
+  world.record_opaque      0.12 /    0.5
+  world.cull               0.09 /    0.2
+  prepass.hiz_cull         0.09 /    0.2
+  world.shadow_setup       0.08 /    0.2
+  render.submit            0.08 /    0.1
+  prepass.instances        0.08 /    0.2
+  world.probes_fx          0.08 /    0.2
+  tick.audio               0.07 /    0.1
+  audio.occlusion          0.07 /    0.1
+  render.water             0.06 /    0.1
+  draws.gpu_scene          0.06 /    1.5
+  anim.poses               0.05 /    0.1
+  tick.crowds              0.04 /    3.2
+  sync.skinned             0.03 /    1.9
+  skinned.meshes           0.02 /    1.5
+  sync.materials           0.02 /    2.2
+  materials.maps           0.02 /    2.0
+  changes: parts            827.4 /   1072.0
+  changes: kB               530.5 /    735.5
+  changes: touched          407.9 /    535.0
+  changes: spawned            1.6 /     10.0
+  changes: lists kB          21.4 /     21.8
+  changes: lod lists        210.7 /    329.0
+  changes: lod lists kB     354.9 /    524.7
+  changes: poses             20.2 /     26.0
+  changes: full               0.0 /      0.0
+  rebuilds: full sync         0.0 /      0.0
+  rebuilds: draw sources      0.0 /      0.0
+  rebuilds: shadow sources      0.0 /      0.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      0.0
+  rebuilds: batch layout      0.7 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      0.0
+instance cull per frame: 6.3 views, 1764 batches, 25 dispatches, 35806 instances; 2322 batches held
+gpu_profile frames=120 voxel=0.001ms shadow=1.639ms gi=0.000ms prepass=0.751ms ao=0.097ms scene=2.117ms water=0.217ms fx=0.260ms reflect=0.012ms motion=0.138ms taa=0.194ms lens=0.001ms post=0.231ms ui=0.100ms total=5.757ms
+gpu_profile scene: sky=0.075ms land=0.000ms grass=0.000ms voxel=0.094ms meshes=1.454ms batches=0.000ms terrain=0.000ms skinned=0.157ms custom=0.071ms sky_late=0.000ms portals=0.000ms transparent=0.201ms effects=0.000ms
+gpu_profile shadow: sun=1.393ms lamps=0.000ms lamp_faces=0.0/frame c0=0.155ms/draw(1.00/frame) c1=0.734ms/draw(0.51/frame) c2=1.286ms/draw(0.50/frame) far=0.888ms/draw(0.25/frame) cache=29%(hits=79,skips=0,fills=73,plain=119)
+frame stats: 71 FPS, dt 14.12 ms avg, 11.42 min, 22.21 max, 1.91 spread, 4 long frames of 142
+gpu memory: meshes 1223 MiB (8497; geometry 1168 (shared 118/140 in 25 pages of 2 groups, by place 236/527 in 66 pages of 27 groups, close-ups 105/494 in 54 pages of 47 groups), instances 15, cull 15, mega 24), textures 0 MiB (161), characters 95 MiB + maps 88 MiB (271); all: buffers 1586 MiB (2688), textures 624 MiB (698), 171 memory blocks of 2538 MiB; driver: 2670 of 11175 MiB budget (23%)
+gpu memory by name: textures 580 MiB, buffers 1555 MiB; buf mesh-page 1145 MiB (145), tex mesh-material-map-bc7 182 MiB (571), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf far-tile-staging 32 MiB (1), buf particles 32 MiB (1), tex lens-spare-0 24 MiB (1), tex lens-spare-1 24 MiB (1), buf voxel-index-arena 24 MiB (1), tex lamp-shadow-maps 24 MiB (1); close-ups off the card: 563 (1743 k vertices)
+cpu trace: 142 frames, frame 14.12 ms avg, 22.2 max (ms per frame: avg / max)
+  wait for the draw        6.72 /   10.5
+  render.profile           5.86 /    7.4
+  render.world             4.64 /    8.2
+  game update              4.38 /    5.9
+  sync.touched             1.44 /    5.7
+  world.main_pass          1.31 /    2.0
+  world.prepass_ao         1.24 /    2.7
+  world.shadows            1.06 /    2.3
+  prepass.unseen           0.76 /    1.5
+  render.particles_fx      0.65 /    1.1
+  tick.animations          0.53 /    0.9
+  prepass.first            0.35 /    0.5
+  ground.scan              0.32 /    0.6
+  world.crowd              0.28 /    0.6
+  world.collect_draws      0.27 /    0.7
+  tick.lods                0.27 /    0.8
+  render.submit_scene      0.26 /    1.1
+  shadows.bundles          0.25 /    0.8
+  render.post              0.21 /    0.5
+  draws.mega               0.21 /    0.6
+  sync.water               0.18 /    0.3
+  render.post_ui           0.18 /    0.3
+  render.present           0.15 /    0.3
+  world.record_opaque      0.14 /    0.4
+  sync.skinned             0.12 /    3.5
+  shadows.select           0.10 /    0.2
+  skinned.map_uploads      0.09 /    3.5
+  world.cull               0.08 /    0.3
+  prepass.hiz_cull         0.08 /    0.5
+  tick.audio               0.08 /    0.1
+  world.probes_fx          0.07 /    0.3
+  world.shadow_setup       0.07 /    0.3
+  render.submit            0.07 /    0.1
+  prepass.instances        0.07 /    0.3
+  audio.occlusion          0.07 /    0.1
+  render.water             0.06 /    0.1
+  maps.mips                0.03 /    1.4
+  maps.write               0.03 /    1.5
+  maps.pack                0.03 /    1.1
+  skinned.meshes           0.02 /    1.9
+  changes: parts            725.5 /   1033.0
+  changes: kB               395.5 /    705.9
+  changes: touched          358.3 /    516.0
+  changes: spawned            0.7 /     10.0
+  changes: lists kB          21.6 /     21.7
+  changes: lod lists        163.1 /    322.0
+  changes: lod lists kB     247.0 /    527.2
+  changes: poses             16.5 /     22.0
+  changes: full               0.0 /      0.0
+  rebuilds: full sync         0.0 /      0.0
+  rebuilds: draw sources      0.0 /      0.0
+  rebuilds: shadow sources      0.0 /      0.0
+  rebuilds: mesh rows         0.0 /      0.0
+  rebuilds: shadow rows       0.0 /      0.0
+  rebuilds: batch slots       0.0 /      0.0
+  rebuilds: batch layout      0.5 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      0.0
+instance cull per frame: 6.3 views, 1712 batches, 25 dispatches, 36153 instances; 2322 batches held
+gpu_profile frames=120 voxel=0.000ms shadow=1.470ms gi=0.000ms prepass=0.754ms ao=0.100ms scene=1.889ms water=0.217ms fx=0.258ms reflect=0.012ms motion=0.172ms taa=0.193ms lens=0.001ms post=0.233ms ui=0.099ms total=5.399ms
+gpu_profile scene: sky=0.061ms land=0.000ms grass=0.001ms voxel=0.097ms meshes=1.346ms batches=0.000ms terrain=0.000ms skinned=0.186ms custom=0.063ms sky_late=0.000ms portals=0.000ms transparent=0.072ms effects=0.000ms
+gpu_profile shadow: sun=1.263ms lamps=0.000ms lamp_faces=0.0/frame c0=0.129ms/draw(1.00/frame) c1=0.697ms/draw(0.51/frame) c2=1.133ms/draw(0.50/frame) far=0.852ms/draw(0.25/frame) cache=52%(hits=142,skips=0,fills=69,plain=60)
+instance cull per frame: 6.3 views, 1777 batches, 25 dispatches, 36772 instances; 2379 batches held
+gpu_profile frames=120 voxel=0.000ms shadow=1.568ms gi=0.000ms prepass=0.740ms ao=0.101ms scene=1.971ms water=0.219ms fx=0.258ms reflect=0.012ms motion=0.195ms taa=0.194ms lens=0.001ms post=0.232ms ui=0.100ms total=5.590ms
+gpu_profile scene: sky=0.059ms land=0.000ms grass=0.000ms voxel=0.096ms meshes=1.295ms batches=0.000ms terrain=0.000ms skinned=0.225ms custom=0.064ms sky_late=0.000ms portals=0.000ms transparent=0.168ms effects=0.000ms
+gpu_profile shadow: sun=1.361ms lamps=0.000ms lamp_faces=0.0/frame c0=0.131ms/draw(1.00/frame) c1=0.744ms/draw(0.51/frame) c2=1.268ms/draw(0.50/frame) far=0.871ms/draw(0.25/frame) cache=35%(hits=94,skips=0,fills=68,plain=109)
+frame stats: 68 FPS, dt 14.71 ms avg, 11.70 min, 24.77 max, 1.91 spread, 3 long frames of 136
+gpu memory: meshes 1228 MiB (8616; geometry 1172 (shared 104/128 in 25 pages of 2 groups, by place 235/527 in 66 pages of 27 groups, close-ups 118/510 in 55 pages of 48 groups), instances 15, cull 16, mega 24), textures 0 MiB (161), characters 105 MiB + maps 88 MiB (271); all: buffers 1601 MiB (2733), textures 624 MiB (698), 172 memory blocks of 2542 MiB; driver: 2674 of 11175 MiB budget (23%)
+gpu memory by name: textures 581 MiB, buffers 1569 MiB; buf mesh-page 1149 MiB (146), tex mesh-material-map-bc7 182 MiB (571), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1), buf skinned-compute-sources 25 MiB (18), tex lens-spare-0 24 MiB (1), tex lens-spare-1 24 MiB (1), buf voxel-index-arena 24 MiB (1); close-ups off the card: 636 (1827 k vertices)
+cpu trace: 136 frames, frame 14.71 ms avg, 24.8 max (ms per frame: avg / max)
+  wait for the draw        6.90 /   12.7
+  render.profile           6.09 /    8.5
+  render.world             4.87 /   10.1
+  game update              4.64 /   11.2
+  sync.touched             1.59 /    5.7
+  world.main_pass          1.32 /    1.9
+  world.prepass_ao         1.24 /    3.3
+  world.shadows            1.20 /    2.6
+  prepass.unseen           0.76 /    2.1
+  render.particles_fx      0.68 /    1.4
+  tick.animations          0.53 /    0.8
+  prepass.first            0.35 /    0.5
+  shadows.bundles          0.34 /    0.8
+  tick.lods                0.34 /    2.4
+  ground.scan              0.31 /    0.6
+  world.crowd              0.30 /    0.6
+  world.collect_draws      0.30 /    1.2
+  render.submit_scene      0.26 /    0.5
+  draws.mega               0.23 /    1.0
+  render.post              0.22 /    0.5
+  sync.water               0.19 /    0.4
+  render.post_ui           0.18 /    0.4
+  world.record_opaque      0.15 /    0.3
+  render.present           0.15 /    0.2
+  shadows.select           0.12 /    1.4
+  world.cull               0.09 /    0.3
+  prepass.hiz_cull         0.08 /    0.4
+  world.shadow_setup       0.08 /    0.3
+  tick.audio               0.08 /    0.1
+  render.submit            0.08 /    0.2
+  world.probes_fx          0.07 /    0.2
+  prepass.instances        0.07 /    0.3
+  audio.occlusion          0.07 /    0.1
+  render.water             0.06 /    0.2
+  sync.skinned             0.03 /    1.9
+  skinned.meshes           0.02 /    1.5
+  changes: parts            756.5 /   1138.0
+  changes: kB               459.0 /    731.6
+  changes: touched          374.2 /    611.0
+  changes: spawned            1.0 /     57.0
+  changes: lists kB          21.1 /     21.3
+  changes: lod lists        178.4 /    327.0
+  changes: lod lists kB     311.9 /    544.3
+  changes: poses             15.8 /     21.0
+  changes: full               0.0 /      0.0
+  rebuilds: full sync         0.0 /      0.0
+  rebuilds: draw sources      0.0 /      0.0
+  rebuilds: shadow sources      0.0 /      0.0
+  rebuilds: mesh rows         0.0 /      0.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      0.0
+  rebuilds: batch layout      0.5 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      0.0
+instance cull per frame: 6.3 views, 1781 batches, 25 dispatches, 36826 instances; 2379 batches held
+gpu_profile frames=120 voxel=0.001ms shadow=1.550ms gi=0.000ms prepass=0.759ms ao=0.098ms scene=1.844ms water=0.186ms fx=0.255ms reflect=0.012ms motion=0.206ms taa=0.194ms lens=0.001ms post=0.232ms ui=0.099ms total=5.439ms
+gpu_profile scene: sky=0.058ms land=0.000ms grass=0.001ms voxel=0.091ms meshes=1.272ms batches=0.000ms terrain=0.000ms skinned=0.188ms custom=0.060ms sky_late=0.000ms portals=0.000ms transparent=0.110ms effects=0.000ms
+gpu_profile shadow: sun=1.336ms lamps=0.000ms lamp_faces=0.0/frame c0=0.141ms/draw(1.00/frame) c1=0.704ms/draw(0.51/frame) c2=1.237ms/draw(0.50/frame) far=0.875ms/draw(0.25/frame) cache=38%(hits=102,skips=0,fills=82,plain=87)
+frame stats: 68 FPS, dt 14.81 ms avg, 11.82 min, 24.84 max, 1.87 spread, 2 long frames of 136
+gpu memory: meshes 1232 MiB (8615; geometry 1176 (shared 106/132 in 26 pages of 2 groups, by place 232/527 in 66 pages of 27 groups, close-ups 118/510 in 55 pages of 48 groups), instances 15, cull 16, mega 24), textures 0 MiB (161), characters 105 MiB + maps 88 MiB (271); all: buffers 1605 MiB (2734), textures 578 MiB (697), 171 memory blocks of 2497 MiB; driver: 2629 of 11175 MiB budget (23%)
+gpu memory by name: textures 538 MiB, buffers 1573 MiB; buf mesh-page 1153 MiB (147), tex mesh-material-map-bc7 182 MiB (571), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf far-tile-staging 32 MiB (1), buf particles 32 MiB (1), buf skinned-compute-sources 25 MiB (18), tex lamp-shadow-maps 24 MiB (1), buf voxel-index-arena 24 MiB (1), buf skinned-static-vertices 20 MiB (182); close-ups off the card: 630 (1826 k vertices)
+cpu trace: 136 frames, frame 14.81 ms avg, 24.8 max (ms per frame: avg / max)
+  wait for the draw        6.60 /   16.3
+  render.profile           6.05 /    7.1
+  game update              4.83 /   11.4
+  render.world             4.74 /    8.1
+  sync.touched             1.73 /    9.2
+  world.main_pass          1.24 /    2.0
+  world.prepass_ao         1.19 /    2.0
+  world.shadows            1.19 /    4.3
+  prepass.unseen           0.73 /    1.3
+  render.particles_fx      0.68 /    1.6
+  tick.animations          0.55 /    1.3
+  tick.lods                0.35 /    0.6
+  shadows.bundles          0.33 /    0.9
+  world.collect_draws      0.33 /    1.9
+  prepass.first            0.32 /    0.5
+  ground.scan              0.31 /    0.5
+  world.crowd              0.31 /    0.6
+  render.submit_scene      0.26 /    0.4
+  draws.mega               0.25 /    0.6
+  render.post              0.22 /    0.4
+  sync.water               0.21 /    0.6
+  render.post_ui           0.18 /    0.3
+  render.present           0.15 /    0.2
+  world.record_opaque      0.12 /    0.3
+  world.voxel              0.11 /    1.7
+  render.water             0.11 /    1.4
+  shadows.select           0.11 /    0.3
+  world.shadow_setup       0.09 /    0.3
+  tick.audio               0.08 /    0.1
+  world.cull               0.08 /    0.1
+  prepass.hiz_cull         0.08 /    0.2
+  audio.occlusion          0.08 /    0.1
+  render.submit            0.08 /    0.1
+  prepass.instances        0.07 /    0.2
+  world.probes_fx          0.07 /    0.2
+  draws.gpu_scene          0.05 /    1.8
+  changes: parts            813.4 /    910.0
+  changes: kB               524.3 /    677.9
+  changes: touched          402.3 /    464.0
+  changes: spawned            0.4 /     10.0
+  changes: lists kB          21.2 /     22.0
+  changes: lod lists        206.8 /    245.0
+  changes: lod lists kB     368.0 /    499.8
+  changes: poses             16.8 /     21.0
+  changes: full               0.0 /      0.0
+  rebuilds: full sync         0.0 /      0.0
+  rebuilds: draw sources      0.0 /      0.0
+  rebuilds: shadow sources      0.0 /      0.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      0.0
+  rebuilds: batch slots       0.0 /      0.0
+  rebuilds: batch layout      0.6 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.3 views, 1832 batches, 25 dispatches, 36998 instances; 2379 batches held
+gpu_profile frames=120 voxel=0.002ms shadow=1.680ms gi=0.000ms prepass=1.037ms ao=0.107ms scene=2.083ms water=0.194ms fx=0.256ms reflect=0.013ms motion=0.204ms taa=0.194ms lens=0.001ms post=0.234ms ui=0.099ms total=6.105ms
+gpu_profile scene: sky=0.057ms land=0.000ms grass=0.000ms voxel=0.104ms meshes=1.316ms batches=0.000ms terrain=0.000ms skinned=0.199ms custom=0.063ms sky_late=0.000ms portals=0.000ms transparent=0.280ms effects=0.000ms
+gpu_profile shadow: sun=1.459ms lamps=0.000ms lamp_faces=0.0/frame c0=0.170ms/draw(1.00/frame) c1=0.798ms/draw(0.51/frame) c2=1.320ms/draw(0.50/frame) far=0.893ms/draw(0.25/frame) cache=12%(hits=33,skips=0,fills=59,plain=179)
+frame stats: 57 FPS, dt 17.52 ms avg, 13.22 min, 31.72 max, 3.49 spread, 3 long frames of 115
+gpu memory: meshes 1232 MiB (8775; geometry 1176 (shared 104/128 in 25 pages of 2 groups, by place 245/527 in 66 pages of 27 groups, close-ups 120/514 in 56 pages of 49 groups), instances 15, cull 16, mega 24), textures 0 MiB (161), characters 134 MiB + maps 88 MiB (271); all: buffers 1635 MiB (2820), textures 577 MiB (698), 171 memory blocks of 2494 MiB; driver: 2627 of 11175 MiB budget (23%)
+gpu memory by name: textures 535 MiB, buffers 1601 MiB; buf mesh-page 1153 MiB (147), tex mesh-material-map-bc7 182 MiB (571), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf skinned-compute-sources 32 MiB (20), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1), buf skinned-static-vertices 25 MiB (205), buf voxel-index-arena 24 MiB (1), tex lamp-shadow-maps 24 MiB (1); close-ups off the card: 612 (1809 k vertices)
+cpu trace: 115 frames, frame 17.52 ms avg, 31.7 max (ms per frame: avg / max)
+  wait for the draw        7.83 /   15.1
+  render.profile           6.72 /    9.1
+  render.world             5.61 /   12.4
+  game update              5.12 /    7.9
+  sync.touched             2.56 /   10.0
+  world.shadows            1.49 /    6.0
+  world.prepass_ao         1.34 /    2.8
+  world.main_pass          1.29 /    2.0
+  prepass.unseen           0.83 /    2.2
+  render.particles_fx      0.70 /    1.4
+  tick.animations          0.62 /    3.2
+  shadows.bundles          0.42 /    2.6
+  world.collect_draws      0.39 /    2.2
+  tick.lods                0.38 /    1.2
+  ground.scan              0.36 /    2.9
+  prepass.first            0.34 /    0.8
+  world.crowd              0.33 /    1.5
+  render.submit_scene      0.30 /    0.5
+  world.probes_fx          0.30 /    2.8
+  draws.mega               0.30 /    0.6
+  render.post              0.24 /    0.5
+  sync.water               0.22 /    0.6
+  render.post_ui           0.20 /    0.5
+  world.voxel              0.18 /    2.2
+  render.present           0.16 /    0.3
+  shadows.select           0.15 /    1.9
+  world.record_opaque      0.14 /    0.9
+  render.water             0.10 /    2.1
+  world.cull               0.10 /    0.7
+  prepass.hiz_cull         0.10 /    0.5
+  world.shadow_setup       0.09 /    0.3
+  render.submit            0.09 /    0.2
+  tick.audio               0.09 /    0.1
+  prepass.instances        0.08 /    0.2
+  audio.occlusion          0.08 /    0.1
+  draws.gpu_scene          0.07 /    2.1
+  sync.skinned             0.07 /    2.7
+  anim.poses               0.05 /    0.3
+  skinned.meshes           0.05 /    2.2
+  changes: parts            794.8 /   1012.0
+  changes: kB               530.1 /    745.9
+  changes: touched          393.8 /    564.0
+  changes: spawned            3.3 /     10.0
+  changes: lists kB          22.1 /     22.2
+  changes: lod lists        192.9 /    278.0
+  changes: lod lists kB     368.8 /    550.3
+  changes: poses             17.9 /     24.0
+  changes: full               0.0 /      0.0
+  rebuilds: full sync         0.0 /      0.0
+  rebuilds: draw sources      0.0 /      0.0
+  rebuilds: shadow sources      0.0 /      0.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      0.0
+  rebuilds: batch layout      0.7 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      0.0
+instance cull per frame: 6.3 views, 1897 batches, 25 dispatches, 37491 instances; 2385 batches held
+gpu_profile frames=120 voxel=0.002ms shadow=1.713ms gi=0.000ms prepass=0.779ms ao=0.102ms scene=1.847ms water=0.219ms fx=0.259ms reflect=0.013ms motion=0.218ms taa=0.192ms lens=0.001ms post=0.232ms ui=0.100ms total=5.677ms
+gpu_profile scene: sky=0.058ms land=0.000ms grass=0.001ms voxel=0.114ms meshes=1.157ms batches=0.000ms terrain=0.000ms skinned=0.225ms custom=0.075ms sky_late=0.000ms portals=0.000ms transparent=0.152ms effects=0.000ms
+gpu_profile shadow: sun=1.474ms lamps=0.000ms lamp_faces=0.0/frame c0=0.166ms/draw(1.00/frame) c1=0.820ms/draw(0.51/frame) c2=1.333ms/draw(0.50/frame) far=0.899ms/draw(0.25/frame) cache=23%(hits=61,skips=0,fills=60,plain=150)
+frame stats: 58 FPS, dt 17.14 ms avg, 13.06 min, 56.61 max, 5.60 spread, 2 long frames of 117
+gpu memory: meshes 1232 MiB (8862; geometry 1176 (shared 104/128 in 25 pages of 2 groups, by place 262/527 in 66 pages of 27 groups, close-ups 123/514 in 56 pages of 49 groups), instances 15, cull 16, mega 24), textures 0 MiB (165), characters 146 MiB + maps 81 MiB (255); all: buffers 1649 MiB (2859), textures 575 MiB (694), 171 memory blocks of 2494 MiB; driver: 2627 of 11175 MiB budget (23%)
+gpu memory by name: textures 533 MiB, buffers 1614 MiB; buf mesh-page 1153 MiB (147), tex mesh-material-map-bc7 180 MiB (567), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf skinned-compute-sources 38 MiB (20), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1), buf skinned-static-vertices 29 MiB (220), buf voxel-index-arena 24 MiB (1), tex lamp-shadow-maps 24 MiB (1); close-ups off the card: 559 (1746 k vertices)
+cpu trace: 117 frames, frame 17.14 ms avg, 56.6 max (ms per frame: avg / max)
+  wait for the draw        6.68 /   12.2
+  render.profile           6.22 /    7.9
+  render.world             5.67 /   10.4
+  game update              5.46 /    9.0
+  sync.touched             2.48 /   34.1
+  world.shadows            1.54 /    3.4
+  world.prepass_ao         1.39 /    3.9
+  world.main_pass          1.39 /    3.2
+  prepass.unseen           0.86 /    2.9
+  render.particles_fx      0.80 /    1.5
+  tick.animations          0.79 /    5.8
+  tick.lods                0.47 /    2.6
+  world.collect_draws      0.45 /    2.9
+  shadows.bundles          0.44 /    1.1
+  ground.scan              0.41 /    0.7
+  prepass.first            0.37 /    0.9
+  draws.mega               0.36 /    1.0
+  world.crowd              0.33 /    0.6
+  render.submit_scene      0.31 /    0.6
+  world.voxel              0.29 /    2.3
+  render.post              0.27 /    0.6
+  sync.water               0.24 /    0.8
+  render.post_ui           0.23 /    0.5
+  render.present           0.16 /    0.4
+  world.record_opaque      0.15 /    0.3
+  shadows.select           0.14 /    2.1
+  tick.stream              0.11 /    4.1
+  tick.crowds              0.10 /    7.0
+  world.cull               0.10 /    0.2
+  prepass.hiz_cull         0.10 /    0.3
+  ground.build             0.09 /    4.9
+  render.submit            0.09 /    0.3
+  anim.feet_probe          0.09 /    0.2
+  prepass.instances        0.09 /    0.2
+  world.shadow_setup       0.08 /    0.4
+  world.probes_fx          0.08 /    0.2
+  tick.audio               0.08 /    0.2
+  sync.materials           0.07 /    8.0
+  audio.occlusion          0.07 /    0.2
+  materials.maps           0.07 /    7.7
+  render.water             0.07 /    0.2
+  draws.gpu_scene          0.06 /    2.3
+  sync.skinned             0.06 /    2.1
+  stream.blocks            0.06 /    4.0
+  anim.poses               0.05 /    0.1
+  prepass.ssao             0.05 /    0.1
+  skinned.meshes           0.05 /    1.7
+  maps.mips                0.02 /    2.6
+  stream.unload            0.02 /    2.3
+  maps.pack                0.02 /    2.3
+  maps.submits             0.01 /    1.4
+  maps.write               0.01 /    1.2
+  changes: parts            813.7 /   1405.0
+  changes: kB               552.5 /    768.0
+  changes: touched          401.9 /    716.0
+  changes: spawned            1.5 /     22.0
+  changes: lists kB          21.9 /     22.3
+  changes: lod lists        205.8 /    472.0
+  changes: lod lists kB     385.1 /    567.1
+  changes: poses             17.5 /     23.0
+  changes: full               0.0 /      0.0
+  rebuilds: full sync         0.0 /      0.0
+  rebuilds: draw sources      0.0 /      0.0
+  rebuilds: shadow sources      0.0 /      0.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      0.0
+  rebuilds: batch layout      0.7 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.3 views, 1133 batches, 25 dispatches, 13378 instances; 2385 batches held
+gpu_profile frames=120 voxel=0.002ms shadow=1.657ms gi=0.000ms prepass=0.850ms ao=0.106ms scene=1.880ms water=0.217ms fx=0.258ms reflect=0.013ms motion=0.218ms taa=0.193ms lens=0.001ms post=0.232ms ui=0.099ms total=5.728ms
+gpu_profile scene: sky=0.063ms land=0.000ms grass=0.000ms voxel=0.115ms meshes=1.225ms batches=0.000ms terrain=0.000ms skinned=0.203ms custom=0.052ms sky_late=0.000ms portals=0.000ms transparent=0.161ms effects=0.000ms
+gpu_profile shadow: sun=1.410ms lamps=0.000ms lamp_faces=0.0/frame c0=0.188ms/draw(1.00/frame) c1=0.764ms/draw(0.51/frame) c2=1.213ms/draw(0.50/frame) far=0.913ms/draw(0.25/frame) cache=39%(hits=105,skips=0,fills=79,plain=87)
+frame stats: 58 FPS, dt 17.36 ms avg, 11.76 min, 77.05 max, 9.43 spread, 12 long frames of 116
+gpu memory: meshes 1251 MiB (9005; geometry 1195 (shared 128/165 in 29 pages of 2 groups, by place 313/543 in 67 pages of 27 groups, close-ups 92/480 in 52 pages of 47 groups), instances 15, cull 16, mega 24), textures 0 MiB (168), characters 138 MiB + maps 81 MiB (255); all: buffers 1659 MiB (2827), textures 577 MiB (703), 173 memory blocks of 2514 MiB; driver: 2647 of 11175 MiB budget (23%)
+gpu memory by name: textures 534 MiB, buffers 1625 MiB; buf mesh-page 1172 MiB (148), tex mesh-material-map-bc7 183 MiB (576), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf skinned-compute-sources 35 MiB (20), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1), buf skinned-static-vertices 27 MiB (208), tex lamp-shadow-maps 24 MiB (1), buf voxel-index-arena 24 MiB (1); close-ups off the card: 623 (2570 k vertices)
+cpu trace: 116 frames, frame 17.36 ms avg, 77.0 max (ms per frame: avg / max)
+  wait for the draw        6.64 /   15.7
+  render.profile           5.99 /    8.0
+  render.world             5.12 /   14.0
+  game update              4.95 /    8.3
+  sync.touched             3.45 /   51.7
+  world.shadows            1.30 /    6.7
+  world.prepass_ao         1.27 /    3.3
+  world.main_pass          1.16 /    2.0
+  tick.animations          0.88 /    9.1
+  prepass.unseen           0.79 /    2.5
+  render.particles_fx      0.74 /    1.3
+  world.collect_draws      0.49 /    3.5
+  ground.scan              0.43 /    2.1
+  world.crowd              0.37 /    0.8
+  prepass.first            0.31 /    0.6
+  draws.mega               0.31 /    0.8
+  render.submit_scene      0.28 /    0.5
+  tick.lods                0.27 /    0.7
+  render.post              0.25 /    0.6
+  shadows.bundles          0.24 /    2.9
+  sync.water               0.23 /    0.5
+  render.post_ui           0.22 /    0.4
+  shadows.select           0.21 /    2.5
+  render.present           0.16 /    0.4
+  draws.gpu_scene          0.15 /    2.8
+  anim.feet_probe          0.14 /    0.8
+  world.record_opaque      0.12 /    0.4
+  ground.build             0.12 /    8.3
+  world.cull               0.10 /    0.3
+  prepass.hiz_cull         0.09 /    0.4
+  world.voxel              0.09 /    1.5
+  render.submit            0.09 /    0.2
+  world.shadow_setup       0.09 /    0.3
+  world.probes_fx          0.08 /    0.3
+  prepass.instances        0.08 /    0.2
+  sync.meshes              0.07 /    2.0
+  sync.materials           0.06 /    4.7
+  render.water             0.06 /    0.2
+  sync.batches             0.06 /    2.2
+  materials.maps           0.06 /    4.5
+  anim.poses               0.05 /    0.2
+  tick.crowds              0.04 /    1.7
+  sync.skinned             0.04 /    2.1
+  skinned.meshes           0.03 /    1.7
+  maps.mips                0.02 /    1.5
+  maps.pack                0.02 /    1.3
+  changes: parts            635.3 /   1100.0
+  changes: kB               261.0 /    526.0
+  changes: touched          312.9 /    547.0
+  changes: spawned            2.1 /     18.0
+  changes: lists kB          21.2 /     21.2
+  changes: lod lists        116.8 /    353.0
+  changes: lod lists kB     116.4 /    351.2
+  changes: poses             16.6 /     21.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.1 /      1.0
+  rebuilds: shadow rows       0.1 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.7 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.2 views, 998 batches, 25 dispatches, 7831 instances; 2389 batches held
+gpu_profile frames=120 voxel=0.001ms shadow=1.777ms gi=0.000ms prepass=0.818ms ao=0.097ms scene=1.998ms water=0.221ms fx=0.259ms reflect=0.013ms motion=0.225ms taa=0.193ms lens=0.001ms post=0.235ms ui=0.100ms total=5.937ms
+gpu_profile scene: sky=0.070ms land=0.000ms grass=0.001ms voxel=0.114ms meshes=1.313ms batches=0.000ms terrain=0.000ms skinned=0.217ms custom=0.057ms sky_late=0.000ms portals=0.000ms transparent=0.168ms effects=0.000ms
+gpu_profile shadow: sun=1.522ms lamps=0.000ms lamp_faces=0.0/frame c0=0.216ms/draw(1.00/frame) c1=0.810ms/draw(0.50/frame) c2=1.305ms/draw(0.50/frame) far=0.995ms/draw(0.25/frame) cache=24%(hits=64,skips=0,fills=78,plain=128)
+frame stats: 59 FPS, dt 17.03 ms avg, 12.64 min, 32.70 max, 3.77 spread, 4 long frames of 118
+gpu memory: meshes 1267 MiB (9504; geometry 1211 (shared 106/128 in 25 pages of 2 groups, by place 373/596 in 72 pages of 27 groups, close-ups 90/480 in 52 pages of 47 groups), instances 15, cull 16, mega 24), textures 0 MiB (168), characters 173 MiB + maps 87 MiB (259); all: buffers 1712 MiB (2972), textures 582 MiB (707), 174 memory blocks of 2530 MiB; driver: 2663 of 11175 MiB budget (23%)
+gpu memory by name: textures 540 MiB, buffers 1676 MiB; buf mesh-page 1188 MiB (149), tex mesh-material-map-bc7 188 MiB (580), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), buf skinned-compute-sources 41 MiB (24), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf skinned-static-vertices 32 MiB (237), buf far-tile-staging 32 MiB (1), buf particles 32 MiB (1), buf skinned-deformed-1 30 MiB (29), buf skinned-deformed-0 30 MiB (29); close-ups off the card: 628 (2622 k vertices)
+cpu trace: 118 frames, frame 17.03 ms avg, 32.7 max (ms per frame: avg / max)
+  render.profile           6.27 /    7.7
+  wait for the draw        6.25 /   11.7
+  game update              5.94 /   12.2
+  render.world             5.35 /   12.9
+  sync.touched             2.88 /   16.8
+  world.shadows            1.39 /    6.3
+  world.prepass_ao         1.29 /    3.1
+  world.main_pass          1.24 /    2.0
+  tick.animations          0.81 /    1.5
+  prepass.unseen           0.78 /    1.8
+  render.particles_fx      0.73 /    1.5
+  world.collect_draws      0.48 /    3.3
+  ground.scan              0.41 /    0.7
+  world.crowd              0.37 /    0.7
+  draws.mega               0.36 /    1.0
+  prepass.first            0.36 /    1.0
+  render.submit_scene      0.32 /    1.2
+  tick.lods                0.30 /    0.8
+  render.post              0.26 /    0.6
+  shadows.bundles          0.25 /    2.8
+  sync.water               0.23 /    0.7
+  render.post_ui           0.22 /    0.6
+  shadows.select           0.18 /    2.3
+  render.present           0.17 /    0.4
+  world.record_opaque      0.15 /    0.4
+  anim.feet_probe          0.14 /    0.3
+  sync.skinned             0.11 /    3.6
+  world.cull               0.10 /    0.3
+  prepass.hiz_cull         0.10 /    0.5
+  world.shadow_setup       0.10 /    0.3
+  render.submit            0.09 /    0.2
+  draws.gpu_scene          0.09 /    2.9
+  world.voxel              0.09 /    1.7
+  world.probes_fx          0.09 /    0.3
+  prepass.instances        0.08 /    0.3
+  anim.poses               0.06 /    0.1
+  render.water             0.06 /    0.1
+  skinned.meshes           0.05 /    1.9
+  skinned.map_uploads      0.04 /    3.6
+  maps.write               0.02 /    1.2
+  maps.mips                0.01 /    1.4
+  changes: parts            681.2 /    964.0
+  changes: kB               283.4 /    359.5
+  changes: touched          335.1 /    602.0
+  changes: spawned            6.1 /     15.0
+  changes: lists kB          21.1 /     21.2
+  changes: lod lists        130.8 /    205.0
+  changes: lod lists kB     116.2 /    140.8
+  changes: poses             22.2 /     30.0
+  changes: full               0.0 /      0.0
+  rebuilds: full sync         0.0 /      0.0
+  rebuilds: draw sources      0.0 /      0.0
+  rebuilds: shadow sources      0.0 /      0.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      0.0
+  rebuilds: batch layout      0.8 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      0.0
+instance cull per frame: 6.2 views, 909 batches, 25 dispatches, 6577 instances; 2389 batches held
+gpu_profile frames=120 voxel=0.000ms shadow=1.826ms gi=0.000ms prepass=0.858ms ao=0.108ms scene=2.177ms water=0.218ms fx=0.259ms reflect=0.013ms motion=0.203ms taa=0.192ms lens=0.001ms post=0.233ms ui=0.099ms total=6.187ms
+gpu_profile scene: sky=0.079ms land=0.000ms grass=0.000ms voxel=0.101ms meshes=1.309ms batches=0.000ms terrain=0.000ms skinned=0.257ms custom=0.042ms sky_late=0.000ms portals=0.000ms transparent=0.337ms effects=0.000ms
+gpu_profile shadow: sun=1.529ms lamps=0.000ms lamp_faces=0.0/frame c0=0.226ms/draw(1.00/frame) c1=0.798ms/draw(0.50/frame) c2=1.307ms/draw(0.50/frame) far=1.002ms/draw(0.25/frame) cache=27%(hits=72,skips=0,fills=74,plain=124)
+frame stats: 62 FPS, dt 16.18 ms avg, 13.26 min, 34.21 max, 2.99 spread, 2 long frames of 124
+gpu memory: meshes 1264 MiB (9323; geometry 1208 (shared 101/125 in 21 pages of 2 groups, by place 363/596 in 72 pages of 27 groups, close-ups 90/480 in 52 pages of 47 groups), instances 15, cull 16, mega 24), textures 0 MiB (168), characters 238 MiB + maps 87 MiB (259); all: buffers 1777 MiB (3192), textures 582 MiB (707), 175 memory blocks of 2534 MiB; driver: 2667 of 11175 MiB budget (23%)
+gpu memory by name: textures 540 MiB, buffers 1738 MiB; buf mesh-page 1185 MiB (145), tex mesh-material-map-bc7 188 MiB (580), tex crowd-anim 82 MiB (50), buf skinned-compute-sources 53 MiB (28), buf skinned-deformed-1 50 MiB (42), buf skinned-deformed-0 50 MiB (42), tex taa-history 49 MiB (2), buf skinned-static-vertices 41 MiB (286), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1); close-ups off the card: 626 (2622 k vertices)
+cpu trace: 124 frames, frame 16.18 ms avg, 34.2 max (ms per frame: avg / max)
+  render.profile           6.50 /    9.1
+  game update              6.29 /    8.4
+  wait for the draw        5.75 /   11.3
+  render.world             5.08 /    9.6
+  sync.touched             2.17 /    9.0
+  world.shadows            1.34 /    3.6
+  world.main_pass          1.24 /    1.9
+  world.prepass_ao         1.14 /    3.9
+  tick.animations          0.83 /    2.0
+  prepass.unseen           0.67 /    2.9
+  render.particles_fx      0.65 /    1.1
+  world.collect_draws      0.43 /    3.1
+  ground.scan              0.39 /    0.8
+  world.crowd              0.35 /    0.6
+  prepass.first            0.34 /    0.8
+  draws.mega               0.32 /    0.8
+  render.submit_scene      0.29 /    0.6
+  render.post              0.26 /    0.5
+  tick.lods                0.24 /    0.8
+  render.post_ui           0.22 /    0.4
+  sync.water               0.21 /    0.6
+  shadows.bundles          0.20 /    0.6
+  render.present           0.16 /    0.6
+  world.record_opaque      0.16 /    0.3
+  shadows.select           0.15 /    2.2
+  anim.feet_probe          0.13 /    0.4
+  world.probes_fx          0.13 /    1.8
+  sync.skinned             0.10 /    2.8
+  world.cull               0.09 /    0.3
+  prepass.hiz_cull         0.09 /    0.2
+  render.submit            0.09 /    0.2
+  draws.gpu_scene          0.08 /    2.6
+  world.shadow_setup       0.08 /    0.3
+  ground.build             0.08 /    1.1
+  anim.poses               0.08 /    0.2
+  prepass.instances        0.08 /    0.3
+  skinned.meshes           0.06 /    1.6
+  render.water             0.06 /    0.2
+  skinned.map_uploads      0.02 /    2.8
+  maps.pack                0.01 /    1.3
+  maps.mips                0.01 /    1.3
+  changes: parts            671.7 /    941.0
+  changes: kB               289.0 /    334.7
+  changes: touched          327.0 /    590.0
+  changes: spawned            4.3 /     19.0
+  changes: lists kB          21.2 /     21.4
+  changes: lod lists        122.6 /    137.0
+  changes: lod lists kB      96.9 /    105.4
+  changes: poses             30.9 /     42.0
+  changes: full               0.0 /      0.0
+  rebuilds: full sync         0.0 /      0.0
+  rebuilds: draw sources      0.0 /      0.0
+  rebuilds: shadow sources      0.0 /      0.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      0.0
+  rebuilds: batch layout      0.8 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      0.0
+instance cull per frame: 6.3 views, 941 batches, 25 dispatches, 7925 instances; 2389 batches held
+gpu_profile frames=120 voxel=0.001ms shadow=1.905ms gi=0.000ms prepass=0.808ms ao=0.107ms scene=2.150ms water=0.220ms fx=0.261ms reflect=0.013ms motion=0.233ms taa=0.191ms lens=0.001ms post=0.235ms ui=0.100ms total=6.224ms
+gpu_profile scene: sky=0.099ms land=0.000ms grass=0.000ms voxel=0.099ms meshes=1.320ms batches=0.000ms terrain=0.000ms skinned=0.279ms custom=0.050ms sky_late=0.000ms portals=0.000ms transparent=0.247ms effects=0.000ms
+gpu_profile shadow: sun=1.554ms lamps=0.000ms lamp_faces=0.0/frame c0=0.264ms/draw(1.00/frame) c1=0.802ms/draw(0.51/frame) c2=1.249ms/draw(0.50/frame) far=1.031ms/draw(0.25/frame) cache=31%(hits=83,skips=0,fills=93,plain=95)
+frame stats: 66 FPS, dt 15.06 ms avg, 12.05 min, 39.10 max, 2.92 spread, 2 long frames of 133
+gpu memory: meshes 1280 MiB (9345; geometry 1224 (shared 101/125 in 21 pages of 2 groups, by place 371/612 in 73 pages of 27 groups, close-ups 88/480 in 52 pages of 47 groups), instances 15, cull 16, mega 24), textures 0 MiB (168), characters 246 MiB + maps 87 MiB (268); all: buffers 1803 MiB (3302), textures 583 MiB (716), 176 memory blocks of 2550 MiB; driver: 2683 of 11175 MiB budget (24%)
+gpu memory by name: textures 541 MiB, buffers 1762 MiB; buf mesh-page 1201 MiB (146), tex mesh-material-map-bc7 189 MiB (589), tex crowd-anim 82 MiB (50), buf skinned-compute-sources 59 MiB (30), tex taa-history 49 MiB (2), buf skinned-deformed-1 48 MiB (41), buf skinned-deformed-0 48 MiB (41), buf skinned-static-vertices 46 MiB (322), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1); close-ups off the card: 651 (2674 k vertices)
+cpu trace: 133 frames, frame 15.06 ms avg, 39.1 max (ms per frame: avg / max)
+  game update              6.67 /    8.6
+  render.profile           6.48 /    7.8
+  wait for the draw        5.22 /   10.6
+  render.world             4.92 /    8.4
+  sync.touched             1.33 /   23.7
+  world.shadows            1.32 /    3.1
+  world.main_pass          1.24 /    2.2
+  world.prepass_ao         1.14 /    2.8
+  tick.animations          0.75 /    1.3
+  prepass.unseen           0.68 /    1.4
+  render.particles_fx      0.64 /    1.2
+  world.crowd              0.35 /    0.8
+  ground.scan              0.35 /    0.8
+  prepass.first            0.34 /    0.9
+  world.collect_draws      0.33 /    0.8
+  render.submit_scene      0.31 /    0.5
+  draws.mega               0.28 /    0.7
+  tick.lods                0.24 /    0.6
+  render.post              0.23 /    0.5
+  render.post_ui           0.21 /    0.4
+  shadows.bundles          0.20 /    0.7
+  sync.water               0.20 /    0.6
+  world.record_opaque      0.17 /    0.4
+  render.present           0.15 /    0.3
+  anim.feet_probe          0.13 /    0.2
+  shadows.select           0.10 /    1.8
+  anim.poses               0.10 /    0.2
+  world.cull               0.09 /    0.4
+  render.submit            0.08 /    0.2
+  prepass.hiz_cull         0.08 /    0.4
+  world.shadow_setup       0.08 /    0.3
+  tick.audio               0.08 /    0.1
+  world.probes_fx          0.08 /    0.2
+  prepass.instances        0.07 /    0.3
+  audio.occlusion          0.07 /    0.1
+  world.voxel              0.06 /    1.4
+  sync.skinned             0.06 /    3.3
+  render.water             0.06 /    0.1
+  skinned.meshes           0.05 /    2.7
+  tick.crowds              0.03 /    1.5
+  changes: parts            657.3 /    782.0
+  changes: kB               329.5 /    381.4
+  changes: touched          313.1 /    396.0
+  changes: spawned            0.5 /     11.0
+  changes: lists kB          21.0 /     21.4
+  changes: lod lists        118.0 /    170.0
+  changes: lod lists kB     113.8 /    138.0
+  changes: poses             38.7 /     47.0
+  changes: full               0.0 /      0.0
+  rebuilds: full sync         0.0 /      0.0
+  rebuilds: draw sources      0.0 /      0.0
+  rebuilds: shadow sources      0.0 /      0.0
+  rebuilds: mesh rows         0.0 /      0.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      0.0
+  rebuilds: batch layout      0.7 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      0.0
+Actors packs loaded in 0.1 s
+built Street(Spotter, 0) in 0.33 s (10 meshes, 10 MB of maps)
+instance cull per frame: 6.3 views, 1086 batches, 25 dispatches, 9463 instances; 2389 batches held
+gpu_profile frames=120 voxel=0.003ms shadow=1.941ms gi=0.000ms prepass=0.932ms ao=0.107ms scene=2.096ms water=0.220ms fx=0.260ms reflect=0.013ms motion=0.271ms taa=0.192ms lens=0.001ms post=0.236ms ui=0.099ms total=6.371ms
+gpu_profile scene: sky=0.103ms land=0.000ms grass=0.000ms voxel=0.106ms meshes=1.352ms batches=0.000ms terrain=0.000ms skinned=0.271ms custom=0.050ms sky_late=0.000ms portals=0.000ms transparent=0.155ms effects=0.000ms
+gpu_profile shadow: sun=1.631ms lamps=0.000ms lamp_faces=0.0/frame c0=0.300ms/draw(1.00/frame) c1=0.820ms/draw(0.51/frame) c2=1.327ms/draw(0.50/frame) far=1.003ms/draw(0.25/frame) cache=24%(hits=64,skips=0,fills=73,plain=134)
+frame stats: 60 FPS, dt 16.61 ms avg, 11.68 min, 28.98 max, 3.11 spread, 2 long frames of 121
+gpu memory: meshes 1280 MiB (9399; geometry 1224 (shared 101/125 in 21 pages of 2 groups, by place 373/612 in 73 pages of 27 groups, close-ups 86/480 in 52 pages of 47 groups), instances 15, cull 16, mega 24), textures 0 MiB (168), characters 177 MiB + maps 84 MiB (269); all: buffers 1730 MiB (3034), textures 580 MiB (717), 176 memory blocks of 2550 MiB; driver: 2683 of 11175 MiB budget (24%)
+gpu memory by name: textures 537 MiB, buffers 1694 MiB; buf mesh-page 1201 MiB (146), tex mesh-material-map-bc7 185 MiB (590), tex crowd-anim 82 MiB (50), tex taa-history 49 MiB (2), buf skinned-compute-sources 45 MiB (24), tex shadow-static-array 40 MiB (1), tex shadow-depth-array 40 MiB (1), buf skinned-static-vertices 35 MiB (262), buf far-tile-staging 32 MiB (1), buf particles 32 MiB (1), buf skinned-deformed-0 28 MiB (27), buf skinned-deformed-1 28 MiB (27); close-ups off the card: 690 (2720 k vertices)
+cpu trace: 121 frames, frame 16.61 ms avg, 29.0 max (ms per frame: avg / max)
+  render.profile           6.74 /    8.9
+  wait for the draw        6.65 /   14.7
+  game update              5.85 /   11.1
+  render.world             5.27 /   12.0
+  sync.touched             1.44 /    7.3
+  world.shadows            1.43 /    4.2
+  world.main_pass          1.20 /    2.0
+  world.prepass_ao         1.19 /    2.4
+  tick.animations          0.83 /    3.5
+  render.particles_fx      0.74 /    1.3
+  prepass.unseen           0.72 /    1.5
+  world.collect_draws      0.50 /    3.9
+  ground.scan              0.39 /    1.7
+  world.crowd              0.37 /    1.0
+  draws.mega               0.36 /    0.9
+  render.submit_scene      0.36 /    1.4
+  world.voxel              0.32 /    2.3
+  prepass.first            0.30 /    0.7
+  tick.lods                0.30 /    0.9
+  render.post              0.26 /    0.5
+  shadows.bundles          0.25 /    0.6
+  sync.skinned             0.23 /    3.7
+  sync.water               0.23 /    0.6
+  render.post_ui           0.21 /    0.8
+  render.present           0.17 /    0.3
+  shadows.select           0.17 /    2.4
+  skinned.map_uploads      0.17 /    3.7
+  anim.feet_probe          0.14 /    0.2
+  world.probes_fx          0.14 /    2.0
+  draws.gpu_scene          0.11 /    3.0
+  world.record_opaque      0.11 /    0.3
+  world.cull               0.10 /    0.3
+  tick.stream              0.10 /    2.4
+  render.submit            0.10 /    0.3
+  tick.audio               0.09 /    0.2
+  world.shadow_setup       0.09 /    0.3
+  prepass.hiz_cull         0.09 /    0.2
+  anim.poses               0.09 /    0.2
+  audio.occlusion          0.08 /    0.2
+  prepass.instances        0.08 /    0.2
+  sync.meshes              0.07 /    4.5
+  maps.mips                0.06 /    1.4
+  render.water             0.06 /    0.1
+  maps.pack                0.06 /    1.3
+  ground.build             0.06 /    2.4
+  skinned.meshes           0.05 /    2.3
+  sync.batches             0.04 /    2.2
+  stream.blocks            0.04 /    2.1
+  maps.write               0.04 /    1.4
+  stream.unload            0.02 /    2.2
+  changes: parts            704.6 /    932.0
+  changes: kB               317.6 /    391.5
+  changes: touched          342.4 /    489.0
+  changes: spawned            1.3 /     27.0
+  changes: lists kB          21.2 /     22.2
+  changes: lod lists        145.1 /    226.0
+  changes: lod lists kB     126.1 /    166.0
+  changes: poses             28.8 /     41.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.8 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+instance cull per frame: 6.3 views, 1040 batches, 25 dispatches, 8303 instances; 2389 batches held
+gpu_profile frames=120 voxel=0.001ms shadow=1.716ms gi=0.000ms prepass=0.842ms ao=0.094ms scene=2.102ms water=0.223ms fx=0.259ms reflect=0.013ms motion=0.295ms taa=0.193ms lens=0.001ms post=0.234ms ui=0.100ms total=6.073ms
+gpu_profile scene: sky=0.101ms land=0.000ms grass=0.003ms voxel=0.117ms meshes=1.367ms batches=0.000ms terrain=0.000ms skinned=0.307ms custom=0.047ms sky_late=0.000ms portals=0.000ms transparent=0.102ms effects=0.000ms
+gpu_profile shadow: sun=1.445ms lamps=0.000ms lamp_faces=0.0/frame c0=0.257ms/draw(1.00/frame) c1=0.740ms/draw(0.50/frame) c2=1.166ms/draw(0.50/frame) far=0.910ms/draw(0.26/frame) cache=48%(hits=129,skips=0,fills=74,plain=68)
+frame stats: 70 FPS, dt 14.27 ms avg, 11.30 min, 26.84 max, 2.20 spread, 3 long frames of 141
+gpu memory: meshes 1280 MiB (9395; geometry 1224 (shared 101/141 in 22 pages of 2 groups, by place 373/612 in 73 pages of 27 groups, close-ups 85/464 in 51 pages of 46 groups), instances 15, cull 16, mega 24), textures 0 MiB (168), characters 207 MiB + maps 84 MiB (272); all: buffers 1761 MiB (3133), textures 580 MiB (720), 176 memory blocks of 2550 MiB; driver: 2683 of 11175 MiB budget (24%)
+gpu memory by name: textures 537 MiB, buffers 1723 MiB; buf mesh-page 1201 MiB (146), tex mesh-material-map-bc7 186 MiB (593), tex crowd-anim 82 MiB (50), buf skinned-compute-sources 51 MiB (26), tex taa-history 49 MiB (2), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf skinned-static-vertices 39 MiB (283), buf skinned-deformed-0 37 MiB (33), buf skinned-deformed-1 37 MiB (33), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1); close-ups off the card: 691 (2722 k vertices)
+cpu trace: 141 frames, frame 14.27 ms avg, 26.8 max (ms per frame: avg / max)
+  render.profile           6.51 /    7.7
+  wait for the draw        5.86 /   13.6
+  game update              5.44 /   10.0
+  render.world             4.33 /   11.8
+  sync.touched             1.18 /    1.8
+  world.shadows            1.13 /    4.7
+  world.main_pass          1.08 /    1.8
+  world.prepass_ao         1.01 /    1.7
+  tick.animations          0.70 /    2.4
+  render.particles_fx      0.63 /    1.1
+  prepass.unseen           0.61 /    1.0
+  world.collect_draws      0.37 /    3.1
+  world.crowd              0.32 /    0.6
+  ground.scan              0.31 /    0.6
+  render.submit_scene      0.28 /    0.7
+  draws.mega               0.28 /    0.6
+  prepass.first            0.25 /    0.4
+  tick.lods                0.24 /    0.8
+  render.post              0.24 /    0.5
+  shadows.bundles          0.19 /    0.5
+  render.post_ui           0.19 /    0.4
+  sync.water               0.18 /    0.3
+  render.present           0.15 /    0.7
+  anim.feet_probe          0.13 /    0.2
+  shadows.select           0.12 /    3.0
+  sync.skinned             0.11 /    3.1
+  world.record_opaque      0.09 /    0.3
+  world.cull               0.08 /    0.3
+  render.submit            0.08 /    0.2
+  world.shadow_setup       0.08 /    0.4
+  prepass.hiz_cull         0.08 /    0.1
+  tick.audio               0.08 /    0.1
+  anim.poses               0.07 /    0.2
+  prepass.instances        0.07 /    0.2
+  audio.occlusion          0.07 /    0.1
+  world.probes_fx          0.07 /    0.2
+  draws.gpu_scene          0.07 /    2.7
+  skinned.meshes           0.06 /    1.8
+  ground.build             0.06 /    1.5
+  render.water             0.06 /    0.2
+  tick.crowds              0.05 /    1.6
+  sync.meshes              0.04 /    2.7
+  sync.batches             0.03 /    2.0
+  skinned.map_uploads      0.03 /    3.1
+  maps.pack                0.01 /    1.4
+  maps.mips                0.01 /    1.4
+  changes: parts            665.6 /    753.0
+  changes: kB               288.1 /    357.5
+  changes: touched          324.0 /    366.0
+  changes: spawned            0.1 /      5.0
+  changes: lists kB          22.5 /     23.0
+  changes: lod lists        130.0 /    172.0
+  changes: lod lists kB     112.6 /    150.5
+  changes: poses             24.4 /     33.0
+  changes: full               0.0 /      1.0
+  rebuilds: full sync         0.0 /      1.0
+  rebuilds: draw sources      0.0 /      1.0
+  rebuilds: shadow sources      0.0 /      1.0
+  rebuilds: mesh rows         0.0 /      1.0
+  rebuilds: shadow rows       0.0 /      1.0
+  rebuilds: batch slots       0.0 /      1.0
+  rebuilds: batch layout      0.7 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      1.0
+built Street(Juggler, 0) in 0.28 s (11 meshes, 15 MB of maps)
+instance cull per frame: 6.2 views, 1168 batches, 25 dispatches, 10402 instances; 2389 batches held
+gpu_profile frames=120 voxel=0.002ms shadow=2.033ms gi=0.000ms prepass=0.852ms ao=0.094ms scene=2.092ms water=0.223ms fx=0.260ms reflect=0.013ms motion=0.275ms taa=0.194ms lens=0.001ms post=0.235ms ui=0.099ms total=6.373ms
+gpu_profile scene: sky=0.101ms land=0.000ms grass=0.008ms voxel=0.111ms meshes=1.381ms batches=0.000ms terrain=0.000ms skinned=0.263ms custom=0.047ms sky_late=0.000ms portals=0.000ms transparent=0.125ms effects=0.000ms
+gpu_profile shadow: sun=1.697ms lamps=0.000ms lamp_faces=0.0/frame c0=0.302ms/draw(1.00/frame) c1=0.858ms/draw(0.50/frame) c2=1.401ms/draw(0.50/frame) far=1.062ms/draw(0.25/frame) cache=20%(hits=54,skips=0,fills=82,plain=134)
+frame stats: 61 FPS, dt 16.30 ms avg, 12.84 min, 30.52 max, 2.16 spread, 1 long frames of 123
+gpu memory: meshes 1280 MiB (9390; geometry 1224 (shared 101/141 in 22 pages of 2 groups, by place 372/612 in 73 pages of 27 groups, close-ups 85/464 in 51 pages of 46 groups), instances 15, cull 16, mega 24), textures 0 MiB (168), characters 301 MiB + maps 85 MiB (273); all: buffers 1860 MiB (3406), textures 581 MiB (721), 176 memory blocks of 2550 MiB; driver: 2683 of 11175 MiB budget (24%)
+gpu memory by name: textures 539 MiB, buffers 1818 MiB; buf mesh-page 1201 MiB (146), tex mesh-material-map-bc7 187 MiB (594), tex crowd-anim 82 MiB (50), buf skinned-deformed-0 67 MiB (51), buf skinned-deformed-1 67 MiB (51), buf skinned-compute-sources 66 MiB (31), buf skinned-static-vertices 51 MiB (339), tex taa-history 49 MiB (2), tex shadow-depth-array 40 MiB (1), tex shadow-static-array 40 MiB (1), buf particles 32 MiB (1), buf far-tile-staging 32 MiB (1); close-ups off the card: 688 (2727 k vertices)
+cpu trace: 123 frames, frame 16.30 ms avg, 30.5 max (ms per frame: avg / max)
+  render.profile           6.85 /    8.2
+  game update              6.27 /   11.1
+  wait for the draw        6.11 /    9.2
+  render.world             5.12 /   10.6
+  world.shadows            1.54 /    6.0
+  sync.touched             1.48 /    3.1
+  world.main_pass          1.22 /    1.7
+  world.prepass_ao         1.12 /    1.7
+  tick.animations          0.87 /    1.4
+  render.particles_fx      0.71 /    1.7
+  prepass.unseen           0.65 /    1.0
+  world.collect_draws      0.45 /    0.8
+  ground.scan              0.38 /    0.6
+  draws.mega               0.38 /    0.7
+  render.submit_scene      0.35 /    1.5
+  world.crowd              0.34 /    0.6
+  prepass.first            0.29 /    0.4
+  sync.water               0.29 /    9.3
+  tick.lods                0.28 /    1.0
+  shadows.bundles          0.26 /    0.6
+  render.post              0.25 /    0.5
+  world.voxel              0.21 /    1.7
+  render.post_ui           0.19 /    0.4
+  render.present           0.16 /    0.2
+  anim.feet_probe          0.16 /    0.3
+  sync.skinned             0.15 /    2.6
+  anim.poses               0.10 /    0.2
+  shadows.select           0.10 /    0.2
+  world.cull               0.10 /    0.2
+  render.submit            0.10 /    0.2
+  world.record_opaque      0.09 /    0.1
+  prepass.hiz_cull         0.09 /    0.2
+  tick.crowds              0.08 /    1.6
+  skinned.meshes           0.08 /    1.7
+  prepass.instances        0.08 /    0.2
+  world.probes_fx          0.08 /    0.2
+  world.shadow_setup       0.08 /    0.3
+  tick.audio               0.08 /    0.1
+  audio.occlusion          0.07 /    0.1
+  render.water             0.06 /    0.1
+  ground.build             0.06 /    0.5
+  anim.feet_soles          0.05 /    0.4
+  tick.stream              0.05 /    1.7
+  skinned.map_uploads      0.04 /    2.5
+  maps.pack                0.02 /    1.2
+  maps.mips                0.02 /    1.1
+  stream.water             0.01 /    1.6
+  changes: parts            755.2 /    874.0
+  changes: kB               398.9 /    461.6
+  changes: touched          361.4 /    421.0
+  changes: spawned            0.1 /      5.0
+  changes: lists kB          22.5 /     23.0
+  changes: lod lists        167.4 /    227.0
+  changes: lod lists kB     164.0 /    195.8
+  changes: poses             39.4 /     51.0
+  changes: full               0.0 /      0.0
+  rebuilds: full sync         0.0 /      0.0
+  rebuilds: draw sources      0.0 /      0.0
+  rebuilds: shadow sources      0.0 /      0.0
+  rebuilds: mesh rows         0.0 /      0.0
+  rebuilds: shadow rows       0.0 /      0.0
+  rebuilds: batch slots       0.0 /      0.0
+  rebuilds: batch layout      0.9 /      1.0
+  rebuilds: batch jobs        0.0 /      0.0
+  rebuilds: static shadows      0.0 /      0.0
+instance cull per frame: 6.3 views, 1362 batches, 25 dispatches, 13084 instances; 2389 batches held
+gpu_profile frames=120 voxel=0.003ms shadow=2.299ms gi=0.000ms prepass=0.884ms ao=0.108ms scene=2.154ms water=0.203ms fx=0.260ms reflect=0.013ms motion=0.199ms taa=0.192ms lens=0.001ms post=0.238ms ui=0.100ms total=6.653ms
+gpu_profile scene: sky=0.099ms land=0.000ms grass=0.000ms voxel=0.102ms meshes=1.502ms batches=0.000ms terrain=0.000ms skinned=0.239ms custom=0.043ms sky_late=0.000ms portals=0.000ms transparent=0.116ms effects=0.000ms
+gpu_profile shadow: sun=1.830ms lamps=0.000ms lamp_faces=0.0/frame c0=0.363ms/draw(1.00/frame) c1=0.895ms/draw(0.51/frame) c2=1.483ms/draw(0.50/frame) far=1.086ms/draw(0.25/frame) cache=9%(hits=25,skips=0,fills=59,plain=187)

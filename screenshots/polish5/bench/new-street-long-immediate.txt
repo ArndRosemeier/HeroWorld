@@ -1,0 +1,47 @@
+HeroWorld 0.359 benchmark "street", 13:13:25.439 UTC
+  machine: windows x86_64, 12 threads
+  GPU: NVIDIA GeForce RTX 5070 (Vulkan, driver 610.88)
+  picture: 2400x1350, quality high at the end (setting high), smooth true, vsync true
+  world: seed 1, 40000 people
+  meshes in RAM: 2 MB, ground 79 MB (33506 released after upload, Release)
+  render scale: 100%
+  occlusion: Auto: 849 meshes tested a frame, 540 hidden (64%)
+  timings: plain
+  route: 60 s, 420 m along the main roads at 7 m/s, 0.3 m up
+  frames: 34578, 96.0 fps on average, 133 hitches
+  frame (ms):        average  10.4, median   9.7, 95%  15.2, 99%  20.9, worst  214.7
+  game update (ms):  average   5.2, median   4.9, 95%   7.1, 99%   8.5, worst  154.1
+  Engine after (ms): average   5.2, median   4.6, 95%   9.5, 99%  14.2, worst  129.5  (animation, uploads, drawing, waiting for the GPU)
+  frames over 16.7 ms: 1050, over 33 ms: 87, over 50 ms: 46
+  memory: 3878 MB at the start, 5354 MB at the end, 5531 MB at most
+  game update by section (ms per frame on average / worst frame):
+    town                 1.99 /   23.9
+    crowd and traffic    1.31 /   13.1
+    camera               0.99 /   12.1
+    heroes               0.15 /   16.1
+    radio                0.11 /    5.8
+    fight screen         0.10 /   14.0
+    traffic view         0.06 /    2.0
+    riders               0.05 /    9.6
+    mast                 0.04 /    3.3
+    cats                 0.04 /    4.7
+    doors                0.04 /   19.8
+    people built         0.03 /   58.2
+    menus                0.03 /    8.5
+    dystopia             0.03 /   16.8
+    minimap              0.03 /    0.2
+    sky and lights       0.03 /   41.4
+    sights               0.02 /    4.1
+    underground          0.01 /    5.2
+    sounds               0.01 /    0.1
+    props                0.01 /    1.7
+  laps (out and back over the same ground):
+    lap 1: 11535 frames, 10.4 ms a frame on average, 4989 MB in use
+      holds: entities=8779 animated=35 lod_sets=1583 textures=133 lamps=81 decals=4 custom_materials=16 crowd_agents=335 bodies=0 sound_voices=16 gpu_meshes=6415 gpu_batches=2389 gpu_textures=36 gpu_materials=133 gpu_table_slots=134 gpu_skinned=35 gpu_skinned_models=27 gpu_character_maps=279 gpu_custom_materials=16 gpu_geometry_pages=152 gpu_mesh_mib=1402 gpu_texture_mib=0 gpu_character_mib=295 gpu_compact_models=14 gpu_character_map_mib=86 gpu_ground_layer_mib=0 gpu_allocated_mib=0 gpu_geometry_mib=1346 gpu_pages_live_mib=0 gpu_instance_mib=55 vram_used_mib=3023 vram_budget_mib=11175 gpu_buffer_mib=1915 gpu_all_texture_mib=680 gpu_memory_blocks=193
+    lap 2: 11351 frames, 10.6 ms a frame on average, 5112 MB in use
+      holds: entities=8813 animated=36 lod_sets=1585 textures=133 lamps=81 decals=3 custom_materials=16 crowd_agents=343 bodies=0 sound_voices=15 gpu_meshes=6449 gpu_batches=2393 gpu_textures=36 gpu_materials=133 gpu_table_slots=134 gpu_skinned=35 gpu_skinned_models=25 gpu_character_maps=267 gpu_custom_materials=16 gpu_geometry_pages=154 gpu_mesh_mib=1443 gpu_texture_mib=0 gpu_character_mib=295 gpu_compact_models=13 gpu_character_map_mib=85 gpu_ground_layer_mib=0 gpu_allocated_mib=0 gpu_geometry_mib=1387 gpu_pages_live_mib=0 gpu_instance_mib=55 vram_used_mib=3064 vram_budget_mib=11175 gpu_buffer_mib=1958 gpu_all_texture_mib=679 gpu_memory_blocks=195
+    lap 3: 11692 frames, 10.3 ms a frame on average, 5354 MB in use
+      holds: entities=8824 animated=27 lod_sets=1586 textures=133 lamps=81 decals=2 custom_materials=16 crowd_agents=352 bodies=0 sound_voices=17 gpu_meshes=6460 gpu_batches=2396 gpu_textures=36 gpu_materials=133 gpu_table_slots=134 gpu_skinned=28 gpu_skinned_models=23 gpu_character_maps=279 gpu_custom_materials=16 gpu_geometry_pages=157 gpu_mesh_mib=1462 gpu_texture_mib=0 gpu_character_mib=274 gpu_compact_models=12 gpu_character_map_mib=86 gpu_ground_layer_mib=0 gpu_allocated_mib=0 gpu_geometry_mib=1406 gpu_pages_live_mib=0 gpu_instance_mib=55 vram_used_mib=3024 vram_budget_mib=11175 gpu_buffer_mib=1953 gpu_all_texture_mib=681 gpu_memory_blocks=195
+  growth: none (frame time and every count level off)
+  counted: server busy us 13357090 (222618.2/s), srv traffic us 4579964 (76332.7/s), prop places re-sent 402768 (6712.8/s), srv combat us 79835 (1330.6/s), srv physics us 75767 (1262.8/s), combat enemies 50684 (844.7/s), srv incidents+crimes us 29384 (489.7/s), town meshes spawned 24748 (412.5/s), srv movers us 20528 (342.1/s), server ticks 10807 (180.1/s), srv schedule us 4335 (72.2/s), prop kinds re-sent 2445 (40.8/s), srv snapshot us 1018 (17.0/s), town cells placed 658 (11.0/s), town blocks switched detail 348 (5.8/s), prop tiles loaded 287 (4.8/s), skyline tiles placed 200 (3.3/s), characters taken in 48 (0.8/s), vehicle models uploaded 8 (0.1/s), town cells drawn on the main thread 1 (0.0/s)
+

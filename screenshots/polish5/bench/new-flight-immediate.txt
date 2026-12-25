@@ -1,0 +1,45 @@
+HeroWorld 0.359 benchmark "flight", 12:51:40.376 UTC
+  machine: windows x86_64, 12 threads
+  GPU: NVIDIA GeForce RTX 5070 (Vulkan, driver 610.88)
+  picture: 2400x1350, quality high at the end (setting high), smooth true, vsync true
+  world: seed 1, 40000 people
+  meshes in RAM: 2 MB, ground 52 MB (38696 released after upload, Release)
+  render scale: 67%
+  occlusion: Auto: 39 meshes tested a frame, 1 hidden (3%)
+  timings: plain
+  route: 60 s, 2400 m along the main roads at 40 m/s, 70.0 m up
+  frames: 3763, 62.7 fps on average, 69 hitches
+  frame (ms):        average  15.9, median  14.7, 95%  24.6, 99%  33.2, worst  317.1
+  game update (ms):  average   7.6, median   6.8, 95%  11.7, 99%  19.2, worst  305.1
+  Engine after (ms): average   8.3, median   7.4, 95%  15.6, 99%  20.7, worst   80.1  (animation, uploads, drawing, waiting for the GPU)
+  frames over 16.7 ms: 1243, over 33 ms: 38, over 50 ms: 24
+  memory: 3919 MB at the start, 4548 MB at the end, 5255 MB at most
+  game update by section (ms per frame on average / worst frame):
+    town                 2.43 /   21.3
+    crowd and traffic    1.96 /   15.3
+    camera               1.48 /   14.7
+    people built         0.26 /   52.0
+    heroes               0.17 /    9.7
+    doors                0.16 /    4.2
+    radio                0.16 /    6.8
+    sky and lights       0.15 /   41.7
+    fight screen         0.13 /   20.4
+    dystopia             0.10 /   44.0
+    news                 0.08 /  294.9
+    traffic view         0.08 /    3.2
+    props                0.07 /    3.3
+    mast                 0.06 /    6.2
+    cats                 0.05 /    5.1
+    menus                0.05 /    8.7
+    riders               0.04 /    0.3
+    minimap              0.03 /    0.4
+    sights               0.03 /    3.7
+    frame start          0.02 /    3.8
+    sounds               0.01 /    0.8
+    soundscape           0.01 /    1.7
+    deep                 0.01 /    2.9
+    hero input           0.01 /    0.8
+    harbour              0.01 /    2.5
+    underground          0.01 /    1.1
+  counted: server busy us 2593931 (43232.2/s), srv traffic us 1668589 (27809.8/s), prop places re-sent 1010355 (16839.2/s), srv schedule us 43139 (719.0/s), town meshes spawned 29782 (496.4/s), srv physics us 26527 (442.1/s), prop kinds re-sent 4908 (81.8/s), srv story+missions us 2964 (49.4/s), srv every-second us 2881 (48.0/s), srv incidents+crimes us 2142 (35.7/s), server ticks 1807 (30.1/s), srv combat us 1325 (22.1/s), town cells placed 733 (12.2/s), town blocks switched detail 425 (7.1/s), prop tiles loaded 404 (6.7/s), skyline tiles placed 235 (3.9/s), characters taken in 42 (0.7/s), vehicle models uploaded 10 (0.2/s)
+

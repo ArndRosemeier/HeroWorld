@@ -1,0 +1,1 @@
+seed 1, town of 40000 people, streets: z-fighting: 1021589 triangles checked in 124 ms, 0 fighting pairs (0.00 m²), 0 doubled faces of one look (0.00 m²)

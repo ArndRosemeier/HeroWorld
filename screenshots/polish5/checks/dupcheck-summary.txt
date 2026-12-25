@@ -1,0 +1,25 @@
+# Repeated-code candidates
+
+> Repeated-code CANDIDATES (copies under any name, and inline copies; NOT verdicts)
+> These are CANDIDATES that require HUMAN REVIEW. Two snippets with the same shape
+> can do different jobs; a recurring idiom can be fine (or a missing helper).
+
+## Scan stats
+
+- Scan: 331 files, 6536 functions, 1677987 tokens, 0 skipped
+- Body clones: 4306 bodies signed (2230 under 40 tokens), 2839 LSH buckets (0 oversize, skipped), 4045 candidate pairs: 1 nested in each other, 1598 ruled out by size, 2446 verified, 453 accepted -> 126 clusters (92 with different names)
+- Idioms: 1673022 windows of 16 tokens hashed, 21863 recur in 3+ files, 19008 absorbed into a longer run, 1988 too generic (below 6 bits, listed in the report), 867 reported
+
+
+# Duplicate-function candidates
+
+> Duplicate-function CANDIDATES (name-based discovery, NOT verdicts)
+> These are CANDIDATES that require HUMAN REVIEW. A shared name is a question:
+> if one changes, must the other change too? `sim` compares body shapes and is only a hint.
+
+## Scan stats
+
+- Scan: 331 files, 6536 functions with a body, 0 skipped (test code left out; --tests includes it)
+- Tiers: 11632 exact, 5 normalised, 3114 near (each pair once, in its strongest tier)
+- Ignored as ubiquitous: 12375 pairs (add: 65, cmp: 1, default: 463, deref: 2, drop: 55, fmt: 98, from: 7, hash: 15, index: 28, main: 351, new: 11289, partial_cmp: 1)
+- Evidence: 27126 comparisons; fully compared 5205 (19.2%), confirmed early 3076 (11.3%), ruled out by size 18195 (67.1%), ruled out as disjoint 650 (2.4%); 2905 shape sets built, 124327 shape tokens examined
