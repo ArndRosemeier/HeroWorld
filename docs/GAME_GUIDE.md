@@ -2068,7 +2068,7 @@ town's own heroes count as local heroes, and Herobots as nobody.
   last 24 front pages, kept in the hero's file on this PC.
 - The **statue** in Hero Hall's plaza is the Doctor's story's reward, not a fame step.
 
-### Your nemesis (`hw-sim/src/nemesis.rs`, `hw-client/src/nemesisview.rs`, 0.343)
+### Your nemesis (`hw-sim/src/nemesis.rs`, `hw-client/src/nemesisview.rs`, 0.343, balance 0.346)
 
 Villains ignore a hero nobody knows. A hero the town knows gets one villain who takes it
 personally.
@@ -2090,17 +2090,32 @@ personally.
   radio, and they come round a corner about 30 m away, out of every hero's sight, with a
   crew of their gang. They only come to a hero who stands on the ground in the open, at
   street level, not indoors and not within 150 m of Hero Hall.
-- **The fight.** They shoot from range and walk in (450 health and 9 damage at their level,
-  boss rank). Each time they were beaten they come back stronger:
+- **The fight.** They shoot from range and walk in (1000 health and 11 damage at their
+  level, boss rank). Each time they were beaten they come back stronger:
 
   | Meeting | Health | Crew (one hero) | New trick | Bonus karma |
   | --- | --- | --- | --- | --- |
-  | 1 | x1.0 | 1 | none | 60 |
-  | 2 | x1.2 | 2 | a storm of rings on the ground, like the Doctor's | 90 |
-  | 3 | x1.4 | 2 | the storm, and a leap like the Alpha's | 120 |
-  | 4, the last stand | x1.7 | 3 | both | 400 and an augment |
+  | 1 | x1.0 | 2 | none | 60 |
+  | 2 | x1.05 | 2 | a storm of rings on the ground, like the Doctor's | 90 |
+  | 3 | x1.15 | 2 | the storm, and a leap like the Alpha's | 120 |
+  | 4, the last stand | x1.6 | 2 | both | 400 and an augment |
 
-  One more crew member comes for every further hero in the fight.
+  One more crew member comes for every further hero in the fight (Herobots count). The
+  Syndicate's nemesis brings one fewer: gunsels shoot from where they stand.
+- **How hard it is** (0.346, `hw-sim/tests/nemesis_balance.rs`, on demand: 40 fights per
+  meeting over the four gangs, heroes of level 6, 7, 8 and 9 with all their karma spent as
+  a Herobot spends it, played by the balance bot, which never steps out of a storm ring).
+  Share of fights won, and how long they took:
+
+  | Team | Meeting 1 | 2 | 3 | Last stand |
+  | --- | --- | --- | --- | --- |
+  | Alone | 92 % (32 s) | 80 % (34 s) | 75 % (37 s) | 57 % (50 s) |
+  | With 1 Herobot | 98 % | 95 % | 92 % | 82 % |
+  | With 2 Herobots | 100 % | 100 % | 92 % | 98 % |
+
+  As first shipped (0.343: 450 health, 9 damage, crews of 1, 2, 2, 3) a hero alone won
+  100, 100, 98 and 60 % in 15 to 25 s. The lab's nemesis is the hardest (brutes), the
+  Jackets' the easiest.
 - **Beaten**, the Sky Patrol takes them away. 55 s later the Patrol's bulletin says they
   are out again. Beaten at the **last stand** they are locked away for good, and after
   about a level of peace the hero can make a new enemy.

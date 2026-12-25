@@ -81,10 +81,24 @@ pub const FAME: Fame = Fame::Local;
 /// Beaten this often, the next meeting is their last stand.
 pub const LAST: u8 = 3;
 /// How much tougher they are for each time beaten (times their health).
-pub const TOUGHER: [f32; 4] = [1.0, 1.2, 1.4, 1.7];
+pub const TOUGHER: [f32; 4] = [1.0, 1.05, 1.15, 1.6];
 /// The crew they bring for each time beaten, alone against one hero (one
 /// more for every further hero).
-pub const CREW: [u32; 4] = [1, 2, 2, 3];
+pub const CREW: [u32; 4] = [2, 2, 2, 2];
+
+/// How many come with the nemesis of `gang` at meeting `grudge`, against
+/// `heroes` heroes. The syndicate's gunsels shoot from where they stand,
+/// so every one of them counts for more than a brawler who has to walk up:
+/// one fewer of them.
+pub fn crew_for(gang: Faction, grudge: u8, heroes: usize) -> u32 {
+    let own = CREW[grudge.min(LAST) as usize];
+    let own = if gang == Faction::Syndicate {
+        own - 1
+    } else {
+        own
+    };
+    own + heroes.saturating_sub(1) as u32
+}
 /// Karma for beating them, on top of their own, for each time beaten.
 pub const BONUS: [f32; 4] = [60.0, 90.0, 120.0, 400.0];
 
@@ -809,7 +823,7 @@ impl Nemeses {
         facing: DVec2,
     ) -> (usize, NetId) {
         let grudge = h.feud.beaten.min(LAST);
-        let crew = CREW[grudge as usize] + heroes.saturating_sub(1) as u32;
+        let crew = crew_for(GANGS[gang_index(h.feud.gang)], grudge, heroes);
         let (only, their_crew) = match GANGS[gang_index(h.feud.gang)] {
             Faction::Jackets => (Some(EnemyKind::Greaser), None),
             Faction::Syndicate => (Some(EnemyKind::Gunsel), None),

@@ -540,8 +540,8 @@ pub fn enemy_spec(k: EnemyKind) -> EnemySpec {
         EnemyKind::Nemesis => EnemySpec {
             name: "Nemesis",
             rank: "Nemesis",
-            health: 450.0,
-            damage: 9.0,
+            health: 1000.0,
+            damage: 11.0,
             attack_every: 2.4,
             windup: 0.65,
             reach: 22.0,

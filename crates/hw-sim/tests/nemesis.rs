@@ -197,7 +197,7 @@ fn they_strike_escape_arrest_and_come_back_stronger_until_their_last_stand() {
         }
     }
     assert!(
-        health.windows(2).all(|w| w[1] > w[0] * 1.1),
+        health.windows(2).all(|w| w[1] > w[0]),
         "tougher every time: {health:?}"
     );
     assert!(nemesis::CREW.windows(2).all(|w| w[1] >= w[0]));
