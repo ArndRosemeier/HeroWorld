@@ -315,6 +315,16 @@ impl TownMap {
         // that would cover one already written moves to another side of
         // its mark, or is left out until you zoom in.
         let mut names: Vec<(egui::Pos2, f32, String, egui::Color32)> = Vec::new();
+        if let Some((st, at)) = radio.event.as_ref().and_then(|s| s.at.map(|a| (s, a))) {
+            let p = to_screen(DVec2::new(at.x as f64, at.z as f64));
+            crate::dispatchview::burst(&painter, p, 14.0);
+            names.push((
+                p,
+                15.0,
+                st.goal.clone(),
+                egui::Color32::from_rgb(150, 20, 10),
+            ));
+        }
         if let Some((st, at)) = radio.story.as_ref().and_then(|s| s.at.map(|a| (s, a))) {
             let p = to_screen(DVec2::new(at.x as f64, at.z as f64));
             star(&painter, p, 10.0);

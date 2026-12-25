@@ -376,6 +376,9 @@ pub struct Radio {
     pub story: Option<StoryMark>,
     /// The indoor case, shown under it (see [`crate::missionview`]).
     pub case: Option<StoryMark>,
+    /// The city event that is on, shown above everything (see
+    /// [`crate::eventview`]).
+    pub event: Option<StoryMark>,
     /// Who rescues draw their people from.
     pub cast: Cast,
     leaving: Vec<Leaving>,
@@ -1777,6 +1780,7 @@ impl Radio {
             && self.flash.is_none()
             && self.story.is_none()
             && self.case.is_none()
+            && self.event.is_none()
         {
             return;
         }
@@ -1804,6 +1808,32 @@ impl Radio {
                             .color(crate::uikit::GOLD)
                             .font(crate::uikit::ui_font(ui.ctx(), 14.0)),
                     );
+                    if let Some(st) = &self.event {
+                        ui.label(
+                            egui::RichText::new(&st.heading)
+                                .color(crate::eventview::ALERT_RED)
+                                .size(12.0)
+                                .strong(),
+                        );
+                        let mut goal = st.goal.clone();
+                        if let Some(at) = st.at {
+                            let d = at - eye;
+                            let flat = glam::Vec2::new(d.x, d.z);
+                            let ahead = glam::Vec2::new(look.x, look.z).normalize_or_zero();
+                            goal += &format!(
+                                "  {:.0} m at {} o'clock",
+                                flat.length(),
+                                clock(ahead, flat)
+                            );
+                        }
+                        ui.label(
+                            egui::RichText::new(goal)
+                                .color(crate::eventview::ALERT_RED)
+                                .size(15.0)
+                                .strong(),
+                        );
+                        ui.separator();
+                    }
                     if let Some(st) = &self.story {
                         ui.label(
                             egui::RichText::new(&st.heading)

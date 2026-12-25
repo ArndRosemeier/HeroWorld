@@ -3,6 +3,14 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.342 (2026-12-25)
+
+- City events: now and then the whole town is in trouble at once. The siren wails, bright star shells climb over the place so you can see it from anywhere, and the wrist radio, compass and map show it in red. Fly there.
+- Four of them: a Zorrak mothership hangs over the city while its saucers beam people up; a sky pirate fleet raids several shops at once; the colossus marches in with an escort; the Doctor's borer drills up through the street.
+- Win every part of an event and everyone who helped gets a big karma bonus from the grateful city. Events are rare (the first after 8 minutes, then 15 to 20 minutes apart) and wait until your team is level 2 or 3.
+- The colossus no longer turns up as an ordinary call: it comes as its own city event.
+- When the borer cuts the mole folk's tunnels they climb up, upset. Talk them down and they walk back to their hole and climb home.
+
 ## 0.341 (2026-12-25)
 
 - You can see the loot in a heist's getaway car: every sack the bagmen bring drops onto the pile on its rear bench, and the pile flies off with the car.

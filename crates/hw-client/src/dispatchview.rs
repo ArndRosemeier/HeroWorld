@@ -212,6 +212,17 @@ pub fn compass(ctx: &egui::Context, eye: Vec3, look: Vec3, radio: &Radio, mine: 
             );
         }
     }
+    // The city event: a red burst, bigger than any call's mark.
+    if let Some(at) = radio.event.as_ref().and_then(|s| s.at) {
+        let b = bearing(glam::Vec2::new(at.x - eye.x, at.z - eye.z));
+        let rel = (b - heading + PI).rem_euclid(TAU) - PI;
+        let x = x_of(b).unwrap_or(if rel < 0.0 {
+            rect.left() + 10.0
+        } else {
+            rect.right() - 10.0
+        });
+        burst(&painter, egui::pos2(x, rect.top() + 11.0), 11.0);
+    }
     // The story's objective: a gold star.
     if let Some(at) = radio.story.as_ref().and_then(|s| s.at) {
         let b = bearing(glam::Vec2::new(at.x - eye.x, at.z - eye.z));
@@ -288,6 +299,32 @@ pub fn star(painter: &egui::Painter, c: egui::Pos2, r: f32) {
         rim,
         egui::Stroke::new(1.2_f32, egui::Color32::from_rgb(90, 50, 0)),
     ));
+}
+
+/// The city event's mark: a red many-pointed burst.
+pub fn burst(painter: &egui::Painter, c: egui::Pos2, r: f32) {
+    let pts: Vec<egui::Pos2> = (0..16)
+        .map(|k| {
+            let a = k as f32 * PI / 8.0 - PI * 0.5;
+            let rr = if k % 2 == 0 { r } else { r * 0.55 };
+            c + egui::vec2(a.cos(), a.sin()) * rr
+        })
+        .collect();
+    // Not convex: a fan of triangles from the middle.
+    for k in 0..16 {
+        painter.add(egui::Shape::convex_polygon(
+            vec![c, pts[k], pts[(k + 1) % 16]],
+            crate::eventview::ALERT_RED,
+            egui::Stroke::NONE,
+        ));
+    }
+    let mut rim = pts.clone();
+    rim.push(pts[0]);
+    painter.add(egui::Shape::line(
+        rim,
+        egui::Stroke::new(1.4_f32, egui::Color32::from_rgb(70, 8, 0)),
+    ));
+    painter.circle_filled(c, r * 0.22, egui::Color32::from_rgb(255, 236, 170));
 }
 
 /// The case's mark: a teal diamond with a dark rim.

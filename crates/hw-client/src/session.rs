@@ -109,6 +109,7 @@ fn is_world_news(m: &ToClient) -> bool {
             | ToClient::AreaMoved { .. }
             | ToClient::Traffic { .. }
             | ToClient::Incident { .. }
+            | ToClient::CityEvent { .. }
             | ToClient::Casualty { .. }
     )
 }
@@ -151,6 +152,18 @@ impl Session {
                 "pirates" => Some(IncidentKind::PirateRaid),
                 "iron" => Some(IncidentKind::IronLanding),
                 "saucer" => Some(IncidentKind::SaucerRaid),
+                _ => None,
+            };
+        }
+        // `HW_EVENT=invasion|skyraid|march|breach` starts that city event
+        // at once.
+        if let Ok(v) = std::env::var("HW_EVENT") {
+            use hw_sim::events::EventKind;
+            host.sim.events.forced = match v.as_str() {
+                "invasion" => Some(EventKind::Invasion),
+                "skyraid" => Some(EventKind::SkyRaid),
+                "march" => Some(EventKind::March),
+                "breach" => Some(EventKind::Breach),
                 _ => None,
             };
         }
@@ -1004,6 +1017,14 @@ impl Session {
     pub fn debug_incident(&mut self, kind: hw_sim::incidents::IncidentKind) {
         if let Session::Local { host, .. } = self {
             host.post(move |h, _| h.sim.incidents.forced = Some(kind));
+        }
+    }
+
+    /// Debug menu: a city event of `kind` starts as soon as none is on
+    /// (within a second).
+    pub fn debug_city_event(&mut self, kind: hw_sim::events::EventKind) {
+        if let Session::Local { host, .. } = self {
+            host.post(move |h, _| h.sim.events.forced = Some(kind));
         }
     }
 

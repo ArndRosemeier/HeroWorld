@@ -658,6 +658,8 @@ fn main() -> EngineResult<()> {
     // `HW_HOLD=1` (screenshots): the help key is held down all along.
     let hold_help = std::env::var_os("HW_HOLD").is_some();
     let mut signal = hw_client::dispatchview::Signal::default();
+    // City events: the mothership, the borer, the sirens and the star shells.
+    let mut city_events = hw_client::eventview::EventView::default();
     let mut story = hw_client::storyview::StoryView::default();
     let mut cases = hw_client::missionview::MissionView::default();
     // The cabinet of closed cases lives in the profile on this PC.
@@ -2751,6 +2753,7 @@ fn main() -> EngineResult<()> {
                     area_held.clear();
                     traffic_view.clear(world);
                     radio.clear(world);
+                    city_events.clear(world);
                     signal.clear(world);
                     story.clear(world);
                     cases.clear(world);
@@ -3324,6 +3327,13 @@ fn main() -> EngineResult<()> {
                             if session.debug_collapse(at).is_none() {
                                 fight.say("No small building to bring down near here");
                             }
+                        }
+                        A::CityEvent(k) => {
+                            session.debug_city_event(k);
+                            fight.say(&format!(
+                                "Starting: {} (the sirens tell you where)",
+                                k.name()
+                            ));
                         }
                         A::Incident(k) => {
                             session.debug_incident(k);
@@ -4191,6 +4201,7 @@ fn main() -> EngineResult<()> {
             radio.solids = Some(solids.clone());
             fight.solids = Some(solids.clone());
             radio.town = Some(generated.world.clone());
+            city_events.town = Some(generated.world.clone());
             // What players say: the chat window's Local channel.
             for m in &news {
                 if let hw_net::ToClient::Chat { from, text } = m {
@@ -4237,6 +4248,13 @@ fn main() -> EngineResult<()> {
                 | hw_net::ToClient::AugmentOffer { .. } => false,
                 hw_net::ToClient::Story { .. } => {
                     story.hear(m);
+                    false
+                }
+                hw_net::ToClient::CityEvent {
+                    id, kind, phase, ..
+                } => {
+                    hw_client::hitch::event(format!("city event {id} kind {kind} phase {phase}"));
+                    city_events.hear(world, m, &mut radio);
                     false
                 }
                 hw_net::ToClient::Case { .. } | hw_net::ToClient::CaseBoard { .. } => {
@@ -5365,6 +5383,44 @@ fn main() -> EngineResult<()> {
                     fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
                 }
             }
+            // `HW_VIEW=mothership|borer|event` (with `HW_EVENT=<kind>`): the
+            // city event's set piece from `HW_VIEW_D` metres (the event from
+            // far off over the roofs, as a hero on patrol first sees it).
+            if matches!(view.as_str(), "mothership" | "borer" | "event") {
+                let now = session.time(tick_clock.frac());
+                let far = env_num("HW_VIEW_D").map(|d| d as f32);
+                let aim = match view.as_str() {
+                    "mothership" => city_events.ship_at(now).map(|at| {
+                        let d = far.unwrap_or(75.0);
+                        (
+                            at + Vec3::new(0.62, 0.0, 0.78) * d - Vec3::Y * (d * 0.22),
+                            at,
+                        )
+                    }),
+                    "borer" => city_events.current().map(|t| {
+                        let f = Vec3::new(t.facing.x as f32, 0.0, t.facing.y as f32);
+                        let side = Vec3::new(f.z, 0.0, -f.x);
+                        let d = far.unwrap_or(17.0);
+                        let mid = t.at + f * 4.0 + Vec3::Y * 3.2;
+                        (
+                            mid + side * (d * 0.55) + f * (d * 0.75) + Vec3::Y * (d * 0.6),
+                            mid,
+                        )
+                    }),
+                    _ => city_events.current().map(|t| {
+                        let d = far.unwrap_or(420.0);
+                        let to = t.at + Vec3::Y * 70.0;
+                        (t.at + Vec3::new(0.55, 0.0, -0.83) * d + Vec3::Y * 85.0, to)
+                    }),
+                };
+                if let Some((p, to)) = aim {
+                    let d = to - p;
+                    let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
+                        .atan()
+                        .to_degrees();
+                    fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                }
+            }
             // `HW_VIEW=saucer` (with HW_INCIDENT=saucer): the Zorrak saucer and
             // its beam from above the roofs, looking down at the street.
             if view == "saucer" {
@@ -6265,6 +6321,7 @@ fn main() -> EngineResult<()> {
                         yaw,
                     ))
                 });
+                city_events.update(world, frame.dt, session.time(tick_clock.frac()), &mut radio);
                 signal.update(world, &generated.world, &radio);
                 story.update(world, &mut radio, frame.dt);
                 cases.update(world, &generated.world, &mut radio, frame.dt);
@@ -6438,6 +6495,7 @@ fn main() -> EngineResult<()> {
                 );
                 let cam = world.camera();
                 let look = cam.target() - cam.eye();
+                city_events.hud(frame.ui.ctx(), cam.eye(), look);
                 hw_client::hitch::mark("compass and map");
                 hw_client::dispatchview::compass(frame.ui.ctx(), cam.eye(), look, &radio, fighting);
                 // The minimap (N hides it) and the town's sounds.

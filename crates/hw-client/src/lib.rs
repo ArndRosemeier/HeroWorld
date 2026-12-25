@@ -34,6 +34,8 @@ pub mod doorview;
 pub mod drillview;
 pub mod dystopiaview;
 pub mod edgeview;
+pub mod eventmesh;
+pub mod eventview;
 pub mod exploremesh;
 pub mod exploreview;
 pub mod extras;

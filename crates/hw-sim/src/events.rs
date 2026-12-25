@@ -597,6 +597,7 @@ fn plan(
     ring: (f64, f64),
 ) -> Option<Plan> {
     let in_ring = |p: DVec2| (ring.0..ring.1).contains(&p.distance(me));
+    let solids = world.resource::<Solids>().0.clone();
     let quarter = town.town.dystopia.as_ref();
     let held = |p: DVec2| quarter.is_some_and(|d| d.contains(p));
     // Clear of the trouble already open.
@@ -713,7 +714,12 @@ fn plan(
                 .filter(|(p, _)| in_ring(*p))
                 .take(12)
                 .find_map(|&(c, face)| {
-                    let along = -face.perp().normalize_or(DVec2::Y);
+                    // Along the street, whichever way keeps its whole hull
+                    // clear of the houses.
+                    let street = -face.perp().normalize_or(DVec2::Y);
+                    let along = [street, -street]
+                        .into_iter()
+                        .find(|a| borer_clear(&solids, c, *a))?;
                     let crew = c - along * BORER_CREW_BACK;
                     let moles = near(&open_streets, c, 26.0, 60.0)
                         .into_iter()
@@ -881,6 +887,25 @@ pub fn borer_axis(at: DVec3, facing: DVec2, out: f64, s: f64) -> DVec3 {
     let slide = (1.0 - out) * (BORER_LEN - BORER_SUNK + 2.0);
     let d = s - BORER_SUNK - slide;
     at + DVec3::new(facing.x * cp * d, sp * d, facing.y * cp * d)
+}
+
+/// Whether a borer coming up at `c` heading `facing` keeps its whole
+/// hull, and a walker's width beside it, clear of every building.
+fn borer_clear(solids: &crate::collision::Obstacles, c: DVec2, facing: DVec2) -> bool {
+    let (_, cp) = det::sin_cos(BORER_PITCH);
+    let room = BORER_R + 2.0;
+    let near = solids.buildings_near(c, BORER_LEN + 30.0);
+    let steps = (BORER_LEN / 1.5).ceil() as usize;
+    (0..=steps).all(|k| {
+        let s = BORER_LEN * k as f64 / steps as f64;
+        let q = c + facing * ((s - BORER_SUNK) * cp);
+        near.iter().all(|&b| {
+            solids.building_bounds(b).is_none_or(|(lo, hi)| {
+                let d = (lo - q).max(q - hi).max(DVec2::ZERO);
+                d.length() >= room
+            })
+        })
+    })
 }
 
 /// The borer as upright boxes: its hull sliced along its length, each

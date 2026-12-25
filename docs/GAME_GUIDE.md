@@ -807,7 +807,7 @@ shows where you stand.
 | The Doctor's Lab | the mad scientist's mutants, technicians and robots | Unfriendly (−40) | Hates the Patrol and the Syndicate. |
 | Chrome Jackets | greaser street gang | Unfriendly (−30) | At war with the Syndicate. |
 | Velvet Syndicate | pinstriped gunsels, organised crime | Neutral (−10) | Keeps the peace when it suits business. |
-| Moles | Molehaven's mole folk | Neutral (0) | Hate the Lab and the Empire. Delvers guard Molehaven's stair. Their surfacing event (talk them down with E for +6 Molehaven) is parked until it is redesigned: it no longer comes up on its own (HW_INCIDENT=moles still forces it). |
+| Moles | Molehaven's mole folk | Neutral (0) | Hate the Lab and the Empire. Delvers guard Molehaven's stair. Their surfacing event (talk them down with E for +6 Molehaven) is parked on its own (HW_INCIDENT=moles still forces it); it comes up only as part of the city event "The Doctor's borer has broken through" (section 7), where the borer has cut their tunnels. Calmed moles, and moles nobody came to, walk back to their hole and climb down it (2.5 m from it they are gone) instead of vanishing. |
 | Sky Pirates | an airship crew | Unfriendly (−30) | Moor over the harbour with lookouts on the quay (warn, then fight); raid shops from an airship moored over the street (12 m reach). |
 | Iron-Masked Empire | the Iron Legion, from beyond the sea | Unfriendly (−55) | Hates everyone. Lands in iron capsules and holds two townsfolk captive (20 m reach); only once the team is level 2 and has two heroes, or rarely alone. Never attacks an unknown hero on sight. |
 | Zorrak Invaders | bug-eyed troopers from Zorrak, the small quick moon | Unfriendly (−55) | Hate everyone, the Empire most. A flying saucer hangs over a street (solid, its lens 13 m up and 4 m over any roof) and beams two townsfolk up through a green tractor beam while its troopers guard them (20 m reach); only once the team is level 2. Never attack an unknown hero on sight. |
@@ -1220,7 +1220,7 @@ clear place within 12 m instead.
 | Lab breakout | 12% | a Robo-Sentry leading 5 technicians at one of the Doctor's labs | +2 | 18 m | ×2.5 |
 | Car crash, someone trapped | 14% | two smashed, smoking cars, 1 driver pinned by the legs (4 s) | – | – | 6 |
 | Fire, people inside | parked (0%; HW_INCIDENT=fire forces it) | a house in flames, 3 people (3 s each) | – | – | 2.5 per person |
-| The colossus is loose! | 8% | the walking tank (level 3+, every 25 min at most) | +3 | everyone | ×1.5 |
+| The colossus is loose! | city event only (0%; `HW_INCIDENT=colossus` forces it) | the walking tank: it comes as the city event "The colossus marches on the city" (below) | +3 | everyone | ×1.5 |
 | Building collapse | follows a collapse | 3 people in the rubble (5 s each digging) | – | – | 3 per person |
 | Flying saucer beaming people up | 7% (team level 2+) | a Zorrak Overlord with grabbers and zappers under their saucer, two townsfolk in its tractor beam; the beam goes off and the saucer zips away when it ends (`HW_VIEW=saucer` looks at it) | +2 | 20 m | ×3.0 |
 
@@ -1261,6 +1261,43 @@ on the street. At a crash or in rubble the trapped sit pinned by the legs, tuggi
 wincing; at a fire they wave from the door and windows. A building that heroes or the colossus bring down
 starts a collapse rescue at its front (one per pile; it does not count against the radio's
 limit).
+
+### City events: the whole town is in trouble (`hw-sim/src/events.rs`, `hw-client/src/{eventview,eventmesh}.rs`)
+
+Rare, loud and seen from anywhere in town. One at a time; the first comes 8 minutes into a
+session at the earliest, the next 15 to 20 minutes after the last one ended, and only once the
+team's level allows it. While one is on, no ordinary incident starts (open ones go on).
+Which kind and where come from the world seed and a running count; the same kind never comes
+twice in a row. It starts 320 to 950 m from a flying or fast hero, 160 to 480 m from one on
+foot.
+
+| Event | Weight | Team level | What comes | Sites to win |
+| --- | --- | --- | --- | --- |
+| Zorrak mothership over the city | 30% | 2 | a mothership four times a raid saucer's size (62 m across) sinks out of the sky from 700 m up and hangs 95 m over the street (at least 40 m over the roofs); 2 or 3 raid saucers drop to the streets round it (45 to 210 m off) and beam people up | every saucer raid |
+| Sky pirate fleet raiding the shops | 30% | 2 | 2 or 3 raider airships at once, each over its own shop (at least a ship's length apart) | every pirate raid |
+| The colossus marches on the city | 15% | 3 | the colossus walks in from the works' gate, with up to 2 lab breakouts as its escort | the colossus and each breakout |
+| The Doctor's borer has broken through | 25% | 2 | a 19.5 m drilling machine bursts up through a plaza or street at a slant (nose up, spinning), its crew of technicians and a sentry behind it; 26 to 60 m off, mole folk climb out of a hole, driven up because the borer cut their tunnels: talk them down (E) and they walk back down their hole | the crew and the moles |
+
+**How it runs.** *Alarm* (25 s): the town's siren wails, a red banner names the event, the
+wrist radio shows it in red above everything else with distance and clock direction, the
+compass and the map carry a red burst, and star shells in the event's colour (green for the mothership, teal for the pirates, red
+for the colossus, amber for the borer) climb 210 m over the place every
+7 s and hang there for 26 s, so it shows from across town by day and night. The mothership
+is sinking, the borer breaks through in the alarm's last 9 s. *Underway*: each site is an
+ordinary incident (same villains, same rules, same karma) that waits 5 minutes for a hero;
+the town's own heroes leave them to the players. The radio counts sites won. *Won* (at least
+one site won and none left) or *Lost* (none won): the banner says which, the mothership
+shoots off up into the sky or the borer sinks back, 16 s. Every hero who won a site gets
+**10 villains' worth of karma times the share of sites won** on top ("The city thanks you").
+
+**What is solid.** The mothership is a solid disc in the sky (a flying hero cannot pass
+through it). The borer is solid along its whole hull. A borer whose crew was beaten
+stays as a wreck in its broken ground, and a driven-off one leaves the hole; both are cleared
+off camera (no hero within 260 m, 40 s at the least), like anything else broken.
+
+Debug: `HW_EVENT=invasion|skyraid|march|breach` starts one at once; the debug menu's Events
+tab has a button for each; `HW_VIEW=mothership|borer|event` looks at it (`HW_VIEW_D=<m>` sets
+the camera's distance). Tests: `hw-sim/tests/events.rs` (daily).
 
 ---
 
@@ -2309,6 +2346,7 @@ run, or put them in a `.bat`.
 | --- | --- |
 | `HW_INCIDENT=1` | The first incident starts at once. |
 | `HW_INCIDENT=mugging\|robbery\|rampage\|breakout\|crash\|fire\|colossus\|moles\|pirates\|iron\|saucer` | ...and of that kind. |
+| `HW_EVENT=invasion\|skyraid\|march\|breach` | That city event starts at once (section 7); `HW_VIEW=mothership\|borer\|event` looks at it, `HW_VIEW_D=<m>` from how far. |
 | `HW_TIMEOUT=s` | Calls end unanswered after s seconds (and their crooks make off). |
 | `HW_CRIME=snatch\|hassle\|shakedown\|protection\|tagging\|vandals` | Every place of that kind has that street crime, every hour. |
 | `HW_VIEW=crime` | With `HW_CRIME`: the nearest such crime, the street clock jumped into it (`HW_CRIME_AT`: 0 crooks arrive, 1 deed done, 2 leaving; default 0.6). |

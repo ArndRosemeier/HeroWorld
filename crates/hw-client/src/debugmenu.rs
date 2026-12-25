@@ -62,6 +62,8 @@ pub enum DebugAction {
     /// Start an incident of this kind near the hero (Collapse: bring the
     /// nearest small building down).
     Incident(IncidentKind),
+    /// Start a city event (the whole town hears of it).
+    CityEvent(hw_sim::events::EventKind),
     /// Blow a hole in the nearest building.
     BlastBuilding,
     /// Wreck the cars around the hero.
@@ -398,6 +400,13 @@ fn events_tab(ui: &mut egui::Ui, info: &DebugInfo, out: &mut Vec<DebugAction>) {
         };
         if ui.add(egui::Button::new(text).min_size(wide)).clicked() {
             out.push(DebugAction::Incident(k));
+        }
+    }
+    ui.add_space(6.0);
+    ui.label(egui::RichText::new("City events (rare, town-wide)").strong());
+    for k in hw_sim::events::EventKind::ALL {
+        if ui.add(egui::Button::new(k.name()).min_size(wide)).clicked() {
+            out.push(DebugAction::CityEvent(k));
         }
     }
     ui.add_space(6.0);

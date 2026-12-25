@@ -188,6 +188,28 @@ fn the_borer_breaks_through_with_its_crew_and_drives_mole_folk_up() {
 
 #[test]
 #[ignore = "daily (gameplay): scripts/check.sh --daily, and CI's first run of the day"]
+fn the_borer_comes_up_clear_of_every_house() {
+    let (sim, _, _) = start(EventKind::Breach);
+    let ev = sim.events.current.clone().unwrap();
+    let solids = sim.world.resource::<hw_sim::Solids>().0.clone();
+    // Before it is out (nothing of its own is solid yet): along its whole
+    // hull, and a hull's width to either side, no wall stands.
+    let side = DVec3::new(ev.facing.y, 0.0, -ev.facing.x);
+    let mut s = 0.0;
+    while s <= events::BORER_LEN {
+        let on = events::borer_axis(ev.at, ev.facing, 1.0, s);
+        for off in [-1.0, 0.0, 1.0] {
+            let p = on + side * (off * (events::BORER_R + 1.0));
+            if p.y > ev.at.y + 0.5 {
+                assert!(!solids.solid_at(p), "the borer's hull meets a wall at {p}");
+            }
+        }
+        s += 0.75;
+    }
+}
+
+#[test]
+#[ignore = "daily (gameplay): scripts/check.sh --daily, and CI's first run of the day"]
 fn the_mothership_is_solid_and_an_event_nobody_answers_is_lost() {
     let (mut sim, hero, mut news) = start(EventKind::Invasion);
     sim.events.site_wait = 20.0;

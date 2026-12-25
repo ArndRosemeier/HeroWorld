@@ -1644,6 +1644,20 @@ impl FightView {
                         self.loot.insert(e.from, e.amount);
                     }
                 }
+                FxKind::CitySaved => {
+                    // A city event is won: everyone who fought is thanked.
+                    if on_me {
+                        self.float(
+                            at + Vec3::Y * 1.3,
+                            "The city is saved!".into(),
+                            egui::Color32::from_rgb(255, 220, 110),
+                            true,
+                        );
+                        self.note =
+                            Some((format!("The city thanks you. +{} karma", e.amount), 6.0));
+                        self.play(world, |s| &s.chime, at, 0.9, 0.9);
+                    }
+                }
                 FxKind::Careful => {
                     // The fight is won and the street still stands.
                     if on_me {
