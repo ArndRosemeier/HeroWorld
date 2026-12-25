@@ -810,6 +810,9 @@ pub struct Fighter {
     /// hard landing). Set by the hero's movement, cleared by [`step`].
     pub leapt: bool,
     pub landed: f32,
+    /// Power combos: on a villain the element clinging to it, on a hero
+    /// their chain of powers (see [`crate::combos`]).
+    pub combo: crate::combos::Primed,
 }
 
 impl Fighter {
@@ -876,6 +879,7 @@ impl Fighter {
             down_at: 0,
             leapt: false,
             landed: 0.0,
+            combo: crate::combos::Primed::NONE,
         }
     }
 
@@ -969,6 +973,17 @@ impl Fighter {
     /// Its own power on itself at `tick`.
     pub fn buffed(&self, tick: u64) -> bool {
         tick < self.buff_until
+    }
+
+    /// Slowed by `share` for at least `secs` from `tick` (a stronger slow
+    /// already on it stays).
+    pub(crate) fn slow_for(&mut self, share: f32, secs: f64, tick: u64) {
+        self.slow = if tick < self.chilled_until {
+            self.slow.max(share)
+        } else {
+            share
+        };
+        self.chilled_until = self.chilled_until.max(tick + ticks(secs));
     }
 
     /// Out of the fight for now: bound, frozen, confused or afraid (a
@@ -1085,6 +1100,7 @@ impl Fighter {
                 | ((tick < self.weak_until) as u32 * EFFECT_WEAKENED)
                 | ((tick < self.hidden_until) as u32 * EFFECT_HIDDEN)
                 | (self.buffed(tick) as u32 * EFFECT_EMPOWERED)
+                | self.combo.bits(tick)
                 | self.marks,
             toggles: self.kit.toggles_on(),
             // A villain's: what it carries.
@@ -2936,7 +2952,7 @@ pub(crate) fn hit_aimed(
 /// Deals `damage` from actor `from` to actor `to`; `knock` is how hard it
 /// staggers (1: floors at once; see [`STAGGER_FLOORS`]), `blockable`
 /// whether a shield bearer's shield can stop it.
-fn strike(
+pub(crate) fn strike(
     actors: &mut [Actor],
     from: usize,
     to: usize,
@@ -3177,6 +3193,29 @@ pub(crate) fn sticks(a: &Actor, c: Hinder) -> f64 {
     RANK_RESIST[rank_of(en.kind)]
 }
 
+/// Confusion, fear or disarming for `secs` (already cut to what sticks on
+/// its rank; nothing happens at 0) on villain `a`: it lasts at least that
+/// long from now, and what the villain was winding up stops. Fear runs
+/// away `from` there.
+pub(crate) fn hinder(a: &mut Actor, c: Hinder, secs: f64, from: DVec3, tick: u64) {
+    if secs <= 0.0 {
+        return;
+    }
+    let until = match c {
+        Hinder::Confuse => &mut a.f.confused_until,
+        Hinder::Fear => {
+            a.f.fear_from = from;
+            &mut a.f.feared_until
+        }
+        Hinder::Disarm => &mut a.f.disarmed_until,
+        Hinder::Hold | Hinder::Slow | Hinder::Charm => return,
+    };
+    *until = (*until).max(tick + ticks(secs));
+    if let Some(en) = a.enemy.as_mut() {
+        en.windup = None;
+    }
+}
+
 /// The town's own heroes bolt their targets from the air.
 fn npc_heroes_act(actors: &mut [Actor], solids: &Obstacles, tick: u64, out: &mut Out) {
     use crate::npcheroes::{BOLT_DAMAGE, BOLT_EVERY, BOLT_RANGE};
@@ -3282,7 +3321,7 @@ pub(crate) fn index_of(actors: &[Actor], id: NetId) -> Option<usize> {
     actors.binary_search_by_key(&id, |a| a.id).ok()
 }
 
-fn hittable(a: &Actor) -> bool {
+pub(crate) fn hittable(a: &Actor) -> bool {
     a.enemy.is_some() && a.f.fighting() && a.f.charmed_by.is_none()
 }
 
@@ -3399,6 +3438,7 @@ fn blow(
     if dealt > 0.0 {
         element(actors, i, t, dealt, defeat, tick, out);
     }
+    crate::combos::land(actors, i, t, dealt, power, defeat, tick, &mut out.fx);
     let kind = look(d);
     let mut e = event(tick, kind, actors[i].id, actors[t].id, actors[t].chest());
     e.amount = if kind == FxKind::Hypno {
@@ -3496,32 +3536,11 @@ fn riders(
         }
     }
     if f.slow > 0.0 && f.slow_secs > 0.0 && slow > 0.0 {
-        a.f.slow = if tick < a.f.chilled_until {
-            a.f.slow.max(f.slow)
-        } else {
-            f.slow
-        };
-        a.f.chilled_until = a.f.chilled_until.max(tick + ticks(f.slow_secs * slow));
+        a.f.slow_for(f.slow, f.slow_secs * slow, tick);
     }
-    if f.confuse > 0.0 && confuse > 0.0 {
-        a.f.confused_until = a.f.confused_until.max(tick + ticks(f.confuse * confuse));
-        if let Some(en) = a.enemy.as_mut() {
-            en.windup = None;
-        }
-    }
-    if f.fear > 0.0 && fear > 0.0 {
-        a.f.feared_until = a.f.feared_until.max(tick + ticks(f.fear * fear));
-        a.f.fear_from = me_pos;
-        if let Some(en) = a.enemy.as_mut() {
-            en.windup = None;
-        }
-    }
-    if f.disarm > 0.0 && disarm > 0.0 {
-        a.f.disarmed_until = a.f.disarmed_until.max(tick + ticks(f.disarm * disarm));
-        if let Some(en) = a.enemy.as_mut() {
-            en.windup = None;
-        }
-    }
+    hinder(a, Hinder::Confuse, f.confuse * confuse, me_pos, tick);
+    hinder(a, Hinder::Fear, f.fear * fear, me_pos, tick);
+    hinder(a, Hinder::Disarm, f.disarm * disarm, me_pos, tick);
     if f.weaken > 0.0 {
         a.f.weak = if tick < a.f.weak_until {
             a.f.weak.max(f.weaken)
@@ -3575,7 +3594,7 @@ fn riders(
 }
 
 /// Sets `f` burning for `total` more damage over [`powers::DOT_SECONDS`].
-fn burn(f: &mut Fighter, total: f32, by: NetId, tick: u64) {
+pub(crate) fn burn(f: &mut Fighter, total: f32, by: NetId, tick: u64) {
     let left = if f.burning(tick) {
         f.burn * (f.burn_until - tick) as f32 / TICK_HZ as f32
     } else {
@@ -3623,13 +3642,7 @@ fn element(
             if defeat || secs <= 0.0 {
                 return;
             }
-            let a = &mut actors[t].f;
-            a.slow = if tick < a.chilled_until {
-                a.slow.max(powers::FROST_SLOW)
-            } else {
-                powers::FROST_SLOW
-            };
-            a.chilled_until = a.chilled_until.max(tick + ticks(secs));
+            actors[t].f.slow_for(powers::FROST_SLOW, secs, tick);
         }
         Element::Energy => {
             let heavy = actors[t].enemy.is_some_and(|e| e.kind.heavy());

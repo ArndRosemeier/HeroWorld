@@ -175,6 +175,15 @@ fn a_herobot_takes_one_of_the_ten_places() {
 
 /// Plays a Herobot tick for tick with the host (no thread).
 fn lockstep(host: &mut Host, lifetime: u32) -> (Connection, Brain) {
+    lockstep_apart(host, lifetime, Vec::new())
+}
+
+/// [`lockstep`], the Herobot told which elements the team already has.
+fn lockstep_apart(
+    host: &mut Host,
+    lifetime: u32,
+    taken: Vec<hw_sim::powers::Element>,
+) -> (Connection, Brain) {
     let addr = host.listen("127.0.0.1:0").unwrap();
     let (home, _) = host.sim.herobot_home(0).unwrap();
     let ctl = Arc::new(Ctl::default());
@@ -184,6 +193,7 @@ fn lockstep(host: &mut Host, lifetime: u32) -> (Connection, Brain) {
         slot: 0,
         lifetime,
         seed: 77,
+        taken,
         home,
         solids: host.sim.solids(),
         ctl,
@@ -320,6 +330,98 @@ fn a_herobot_fights_earns_karma_and_the_drone_flies_it_to_the_hospital() {
     }
     assert_eq!(host.sim.fighter(hero).unwrap().status, Status::Standing);
     let _ = herobot::CALL_DRONE_AFTER;
+}
+
+/// A Herobot takes an element its team has not, so its blows and the
+/// players' set combos off both ways: it finishes what the player set up,
+/// and the player finishes what it set up.
+#[test]
+#[ignore = "daily (gameplay): scripts/check.sh --daily, and CI's first run of the day"]
+fn a_herobot_and_its_hero_set_combos_off_on_each_other() {
+    use hw_sim::combos::{self, Combo};
+    let (mut host, me) = world();
+    let taken = host.sim.elements();
+    assert_eq!(taken, vec![hw_sim::powers::Element::Fire]);
+    let (mut conn, mut brain) = lockstep_apart(&mut host, progress::karma_for_level(8), taken);
+    for _ in 0..90 {
+        step(&mut host, &mut conn, &mut brain);
+    }
+    let ConnState::Connected {
+        player: bot, hero, ..
+    } = conn.state
+    else {
+        panic!("not connected: {:?}", conn.state);
+    };
+    let theirs = host.sim.sheet(bot).expect("a hero file").element;
+    assert!(theirs != 0 && theirs != hw_sim::powers::Element::Fire.code());
+    // Trouble beside us, on the plaza the Herobot stands on.
+    let (home, _) = host.sim.herobot_home(0).unwrap();
+    let mine = host.sim.hero_of(me).unwrap();
+    let stand = home + DVec3::new(6.0, 0.2, 0.0);
+    host.sim.set_body(
+        mine,
+        Body {
+            pos: stand,
+            vel: DVec3::ZERO,
+            grounded: true,
+        },
+    );
+    host.sim.add_fight_spot(
+        stand + DVec3::new(5.0, 0.0, 0.0),
+        glam::DVec2::new(-1.0, 0.0),
+    );
+    let (mut by_bot, mut by_me) = (0, 0);
+    for _ in 0..TICK_HZ as u64 * 120 {
+        // We punch whoever is nearest and never go down; the villains
+        // have health for a long fight.
+        let at = host.sim.position(mine).unwrap();
+        let foes = host.sim.enemies();
+        for (id, _, _, f) in &foes {
+            if f.fighting() && f.health < f.max_health * 0.5 {
+                let mut f = *f;
+                f.health = f.max_health;
+                host.sim.set_fighter(*id, f);
+            }
+        }
+        let near = foes
+            .iter()
+            .filter(|e| e.3.fighting())
+            .min_by(|a, b| a.2.distance(at).total_cmp(&b.2.distance(at)));
+        let mut f = host.sim.fighter(mine).unwrap();
+        f.health = f.max_health;
+        host.sim.set_fighter(mine, f);
+        if let Some((id, _, pos, _)) = near {
+            let way = (*pos - at).normalize_or_zero();
+            let close = pos.distance(at) < 2.0;
+            host.sim.set_input(
+                me,
+                InputState {
+                    target: Some(*id),
+                    aim: way.as_vec3().to_array(),
+                    smash: true,
+                    move_x: if close { 0.0 } else { way.x as f32 },
+                    move_z: if close { 0.0 } else { way.z as f32 },
+                    ..Default::default()
+                },
+            );
+        }
+        step(&mut host, &mut conn, &mut brain);
+        for e in host.sim.fx() {
+            let reaction = e.kind == FxKind::Combo
+                && e.theme != combos::SPLASH
+                && Combo::from_code(e.element).is_some_and(|c| !c.is_surge());
+            by_bot += (reaction && e.from == hero) as u32;
+            by_me += (reaction && e.from == mine) as u32;
+        }
+        if by_bot > 0 && by_me > 0 {
+            break;
+        }
+    }
+    assert!(
+        by_bot > 0 && by_me > 0,
+        "reactions set off by the Herobot: {by_bot}, by its hero: {by_me} ({} fights)",
+        brain.fights
+    );
 }
 
 #[test]

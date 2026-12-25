@@ -52,6 +52,9 @@ const INCIDENT_RADIUS: f64 = 45.0;
 const HOME_REACH: f64 = 3.0;
 /// Ticks between two power presses.
 const PRESS_EVERY: u64 = 6;
+/// How much nearer a villain seems that a teammate's element clings to
+/// (m): the Herobot goes for it first, to set the combo off.
+const COMBO_PULL: f64 = 15.0;
 /// Reach of a punch (m).
 const PUNCH_REACH: f64 = 3.0;
 /// Reach of a hold-to-revive (m).
@@ -74,6 +77,10 @@ pub struct Params {
     /// The karma it plays with: all the waking hero ever earned.
     pub lifetime: u32,
     pub seed: u64,
+    /// The elements the heroes already in the world have: it picks
+    /// another, so that its blows and theirs set combos off
+    /// ([`crate::combos`]).
+    pub taken: Vec<Element>,
     /// The plaza spot it goes back to.
     pub home: DVec3,
     /// The solid town, for finding a way round walls (the same data every
@@ -216,9 +223,19 @@ pub fn spend(sheet: &mut Sheet, rng: &mut Rng) -> Vec<PowerId> {
 /// hero's, as if nothing had been spent), a random origin and element, and
 /// all of it spent on powers it can unlock.
 pub fn make_sheet(lifetime: u32, seed: u64) -> Sheet {
+    make_sheet_apart(lifetime, seed, &[])
+}
+
+/// [`make_sheet`], with an element none of `taken` is (while one is
+/// left): a Herobot's blows then react with its team's.
+pub fn make_sheet_apart(lifetime: u32, seed: u64, taken: &[Element]) -> Sheet {
     let mut rng = Rng::new(seed);
     let origin = rng.below(progress::ORIGINS.len() as u64) as u8;
-    let element = Element::from_code(1 + rng.below(6) as u8);
+    let first = rng.below(6) as usize;
+    let element = (0..6)
+        .map(|k| Element::ALL[(first + k) % 6])
+        .find(|e| !taken.contains(e))
+        .unwrap_or(Element::ALL[first]);
     let mut sheet = progress::new_hero(origin, element);
     sheet.lifetime = lifetime;
     // At least what a new hero starts with, so level 1 has a first power.
@@ -242,6 +259,7 @@ pub struct Brain {
     ctl: Arc<Ctl>,
     lifetime: u32,
     seed: u64,
+    taken: Vec<Element>,
     rng: Rng,
     ticks: u64,
     sheet: Sheet,
@@ -271,13 +289,14 @@ pub struct Brain {
 
 impl Brain {
     pub fn new(p: &Params) -> Self {
-        let sheet = make_sheet(p.lifetime, p.seed);
+        let sheet = make_sheet_apart(p.lifetime, p.seed, &p.taken);
         Brain {
             home: p.home,
             solids: p.solids.clone(),
             ctl: p.ctl.clone(),
             lifetime: p.lifetime,
             seed: p.seed,
+            taken: p.taken.clone(),
             rng: Rng::new(p.seed ^ 0xA5A5),
             ticks: 0,
             kit: Kit::of(&sheet),
@@ -310,7 +329,7 @@ impl Brain {
 
     /// The hero file this Herobot first sent.
     pub fn first_sheet(&self) -> Sheet {
-        make_sheet(self.lifetime, self.seed)
+        make_sheet_apart(self.lifetime, self.seed, &self.taken)
     }
 
     /// One tick: reads the news and the world, sends the input.
@@ -525,9 +544,8 @@ impl Brain {
                         .any(|i| flat_distance(*i, at(e)) < INCIDENT_RADIUS)
             })
             .min_by(|a, b| {
-                at(a)
-                    .distance(pos)
-                    .total_cmp(&at(b).distance(pos))
+                self.wants(a, pos)
+                    .total_cmp(&self.wants(b, pos))
                     .then(a.id.cmp(&b.id))
             });
         let hurt_friend = heroes.iter().any(|e| {
@@ -687,6 +705,17 @@ impl Brain {
             self.last_press = self.ticks;
         }
         let _ = me;
+    }
+
+    /// How little it wants to fight villain `e` from `pos`: the distance,
+    /// less [`COMBO_PULL`] for one a teammate's element clings to (its own
+    /// blow there sets a combo off).
+    fn wants(&self, e: &EntityState, pos: DVec3) -> f64 {
+        let clings = e.combat.map_or(Element::None, |c| {
+            Element::from_code(hw_net::combo_bits(c.effects))
+        });
+        let finish = clings != Element::None && clings != self.kit.element;
+        DVec3::from_array(e.pos).distance(pos) - if finish { COMBO_PULL } else { 0.0 }
     }
 
     /// The attack powers owned, with how far each reaches.
@@ -887,6 +916,22 @@ fn run(p: Params) {
 mod bag_tests {
     use super::*;
     use crate::augments::{self, Effect, Grade};
+
+    /// A Herobot takes an element its team does not have yet, the same
+    /// one every time for the same seed, and any once all are taken.
+    #[test]
+    fn a_herobot_picks_an_element_its_team_has_not() {
+        for seed in 0..40 {
+            let alone = Element::from_code(make_sheet(960, seed).element);
+            assert_ne!(alone, Element::None);
+            let other = Element::from_code(make_sheet_apart(960, seed, &[alone]).element);
+            assert!(other != alone && other != Element::None, "seed {seed}");
+            let third = make_sheet_apart(960, seed, &[alone, other]).element;
+            assert!(![alone.code(), other.code(), 0].contains(&third));
+            let any = make_sheet_apart(960, seed, &Element::ALL).element;
+            assert_eq!(any, alone.code(), "all taken: its own first choice");
+        }
+    }
 
     /// A Herobot sets what fits and keeps the rest for the players; only
     /// a full bag gives one up for karma.

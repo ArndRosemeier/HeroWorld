@@ -450,6 +450,12 @@ fn main() -> EngineResult<()> {
     let mut autorun = false;
     let auto_fight = std::env::var_os("HW_AUTOFIGHT").is_some();
     let carry_all = std::env::var_os("HW_CARRY").is_some();
+    // `HW_CLING=<element 1-6>`: that element clings to every villain, so
+    // our hero's blows set combos off (screenshots).
+    let cling_all: Option<u8> = std::env::var("HW_CLING").ok().and_then(|v| v.parse().ok());
+    let show_combo: Option<u8> = std::env::var("HW_COMBO_SHOW")
+        .ok()
+        .and_then(|v| v.parse().ok());
     let swap_demo = std::env::var_os("HW_SWAP").is_some();
     // `HW_AUTOFIGHT=17,20` uses those powers in turn (codes, see `Power`;
     // `1` alone keeps the usual round of every power).
@@ -753,6 +759,8 @@ fn main() -> EngineResult<()> {
     let mut powers = PowersView::new();
     // `HW_POWERS_WINDOW=1` opens the powers window at start (screenshots).
     powers.open = std::env::var_os("HW_POWERS_WINDOW").is_some();
+    // `HW_POWERS_WINDOW=combos`: with its list of combos unfolded.
+    powers.combos_open = std::env::var("HW_POWERS_WINDOW").is_ok_and(|v| v == "combos");
     // Until when our hero strikes the level-up power pose.
     let mut power_pose_until = f32::NEG_INFINITY;
     // The hand goes to the temple to switch the police visor until then.
@@ -4008,6 +4016,9 @@ fn main() -> EngineResult<()> {
                 if carry_all {
                     session.debug_carry();
                 }
+                if let Some(element) = cling_all {
+                    session.debug_cling(element);
+                }
                 // HW_AUTOFIGHT=1 fights on its own (for screenshots): bolts
                 // while there is energy, punches up close.
                 if auto_fight
@@ -5363,6 +5374,14 @@ fn main() -> EngineResult<()> {
             // Knocks, defeats, cuffs and drones follow the fighters' status;
             // then what happened in fights this frame.
             fight.statuses(world, &heroes, &mut hero_entities);
+            // HW_COMBO_SHOW=<combo code>: that combo goes off on the screen
+            // once a second at the nearest villain (screenshots).
+            if let Some(code) = show_combo {
+                if frame.time.floor() != (frame.time - frame.dt).floor() {
+                    let eye = world.camera().eye();
+                    fight.show_combo(world, code, eye, &heroes);
+                }
+            }
             let (events, now) = session.take_fx();
             for line in session.take_server_log() {
                 hw_client::devlog::add(line);

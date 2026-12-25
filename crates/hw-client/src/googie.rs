@@ -586,7 +586,11 @@ pub fn heart_icon(painter: &egui::Painter, c: Pos2, r: f32) {
 /// A lightning bolt (energy) in a disc.
 pub fn bolt_icon(painter: &egui::Painter, c: Pos2, r: f32) {
     badge(painter, c, r, Color32::from_rgb(40, 110, 220));
-    let s = r * 0.62;
+    bolt_sign(painter, c, r * 0.62, GOLD_LIGHT);
+}
+
+/// A lightning bolt of half-height `s` in `col`, with nothing behind it.
+pub fn bolt_sign(painter: &egui::Painter, c: Pos2, s: f32, col: Color32) {
     let pts = [
         vec2(0.15, -1.0),
         vec2(-0.55, 0.15),
@@ -599,12 +603,12 @@ pub fn bolt_icon(painter: &egui::Painter, c: Pos2, r: f32) {
     // Two convex halves.
     painter.add(Shape::convex_polygon(
         vec![p[0], p[1], p[2], p[5]],
-        GOLD_LIGHT,
+        col,
         Stroke::NONE,
     ));
     painter.add(Shape::convex_polygon(
         vec![p[5], p[2], p[3], p[4]],
-        GOLD_LIGHT,
+        col,
         Stroke::NONE,
     ));
 }

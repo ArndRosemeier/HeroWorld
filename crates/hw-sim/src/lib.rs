@@ -14,6 +14,7 @@ pub mod citizens;
 pub mod clock;
 pub mod collision;
 pub mod combat;
+pub mod combos;
 pub mod crimes;
 pub mod deepspots;
 pub mod destruction;
@@ -2277,6 +2278,16 @@ impl Sim {
             .collect();
         v.sort_by_key(|x| x.0);
         v
+    }
+
+    /// The elements of every hero in the world (Herobots' too), in no
+    /// order that matters.
+    pub fn elements(&mut self) -> Vec<powers::Element> {
+        self.world
+            .query::<(&Hero, &Progress)>()
+            .iter(&self.world)
+            .map(|(_, p)| powers::Element::from_code(p.sheet.element))
+            .collect()
     }
 
     /// The progress of `owner`'s hero.

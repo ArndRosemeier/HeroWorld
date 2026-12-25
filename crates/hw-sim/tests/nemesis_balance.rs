@@ -36,7 +36,11 @@ fn meeting(gang: Faction, beaten: u8, build: u64, bots: u8) -> (bool, f64) {
     let mut team = Vec::new();
     for k in 0..=bots {
         let owner = PlayerId(1 + k as u16);
-        let sheet = herobot::make_sheet(karma, build * 31 + k as u64 * 7 + gang.index() as u64);
+        // As woken Herobots are: each of an element the team has not yet
+        // (so their blows set combos off on each other's).
+        let taken = sim.elements();
+        let seed = build * 31 + k as u64 * 7 + gang.index() as u64;
+        let sheet = herobot::make_sheet_apart(karma, seed, &taken);
         let at = DVec3::new(0.0, GROUND_Y, k as f64 * 3.0);
         let id = sim.spawn_hero_with(owner, at, sheet);
         if k > 0 {

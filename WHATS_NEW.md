@@ -3,6 +3,15 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.359 (2026-12-25)
+
+- Power combos. In a team, your element clings to every villain you hit, and a hero of another element sets it off: fire on frost is a Steam Burst, frost on energy a Flash Freeze, lightning on necrotic heals you both. Fifteen pairs, fifteen reactions. The sign over a villain's head shows what clings, ringed in gold when your blow will set it off.
+- Alone you surge: land three different powers in a row and the third carries your element at full strength (fire blazes, frost freezes solid, lightning arcs to three more). Two diamonds by the power tray show how far your chain is.
+- Herobots now wake with an element nobody in the team has, finish what you set up and set up what you can finish.
+- The powers window (B) lists your combos under "Combos".
+- The capstone blasts that clear a street in one go (Atomic Nova, Earthshaker, Eclipse, Singularity, Void Rift, Reign of Fear) now take 57 to 80 seconds to recharge instead of 45: an event, not every fight's opening move.
+- A little stronger: the health toggles (Aether Vitality, Iron Constitution, Steady Heart) give 2.5% health a second, Stasis Cage holds 5 seconds, and the robot sidekicks hit a bit harder.
+
 ## 0.358 (2026-12-25)
 
 - Clothes on the lifelike heroes sit in the right order and stay there: sleeves no longer poke through long gloves, tights through boots or trunks through trousers, and loose skirts, shorts and coats swing.

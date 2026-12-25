@@ -910,6 +910,7 @@ impl Host {
             slot,
             lifetime,
             seed: self.sim.seed.0 ^ (self.sim.tick << 8) ^ slot as u64,
+            taken: self.sim.elements(),
             home,
             solids: self.sim.solids(),
             ctl: ctl.clone(),

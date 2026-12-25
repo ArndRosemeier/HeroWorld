@@ -74,6 +74,9 @@ const ROWS: usize = 6;
 pub struct PowersView {
     /// The powers window is open.
     pub open: bool,
+    /// The list of combos starts unfolded (`HW_POWERS_OPEN=combos`, for
+    /// screenshots).
+    pub combos_open: bool,
     /// The tree shown: the hero's origin's (false) or travel (true).
     travel: bool,
     /// The power picked in the tree (its details below it).
@@ -102,6 +105,7 @@ impl PowersView {
     pub fn new() -> Self {
         Self {
             open: false,
+            combos_open: false,
             travel: false,
             selected: None,
             confirm: None,
@@ -291,6 +295,14 @@ impl PowersView {
                     );
                 });
                 standing(ui, sheet);
+                egui::CollapsingHeader::new(
+                    egui::RichText::new("Combos: what your element sets off")
+                        .size(14.0)
+                        .color(crate::uikit::GOLD_LIGHT),
+                )
+                .id_salt("combos")
+                .default_open(self.combos_open)
+                .show(ui, |ui| crate::comboview::list(ui, element));
                 ui.separator();
                 // Two big tabs: the origin's own powers, and the travel powers
                 // every hero can buy (they were easy to miss as small text).

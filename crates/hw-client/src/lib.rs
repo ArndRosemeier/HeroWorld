@@ -20,6 +20,7 @@ pub mod cavernlife;
 pub mod chat;
 pub mod citybuild;
 pub mod citymesh;
+pub mod comboview;
 pub mod cometmesh;
 pub mod crash;
 pub mod creator;

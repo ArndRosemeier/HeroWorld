@@ -363,6 +363,8 @@ pub struct FightView {
     last_tab: f32,
     sounds: Option<Sounds>,
     floaters: Vec<Floater>,
+    /// Combos that just went off: where, which, and how long ago.
+    combo_calls: Vec<(Vec3, hw_sim::combos::Combo, f32)>,
     /// Comic speech bubbles over people talking (see `crate::speech`).
     pub speech: SpeechBubbles,
     /// Words said out loud since the game last took them, for the chat
@@ -471,6 +473,7 @@ impl FightView {
             sounds: None,
             said: Vec::new(),
             floaters: Vec::new(),
+            combo_calls: Vec::new(),
             pickups: Vec::new(),
             kit: Kit::of(&hw_sim::progress::starter()),
             speech: SpeechBubbles::default(),
@@ -1346,6 +1349,7 @@ impl FightView {
                         }
                     }
                 }
+                FxKind::Combo => self.combo(world, e, at, origin, mine, to_anim),
                 FxKind::Shatter => {
                     crate::powerfx::shatter(world, at);
                     self.play(world, |s| &s.shatter, at, 1.0, 1.0);
@@ -2015,6 +2019,155 @@ impl FightView {
         }
     }
 
+    /// `HW_COMBO_SHOW=<combo code>` (screenshots): the combo goes off, on
+    /// the screen only, at the nearest villain to `eye` in `all`.
+    pub fn show_combo(&mut self, world: &mut World, code: u8, eye: Vec3, all: &[EntityState]) {
+        let near = all
+            .iter()
+            .filter(|e| e.kind.is_enemy())
+            .min_by(|a, b| pos(a).distance(eye).total_cmp(&pos(b).distance(eye)));
+        let Some(v) = near else { return };
+        let at = pos(v) + Vec3::Y * 1.1;
+        let e = Fx {
+            tick: 0,
+            kind: FxKind::Combo,
+            from: v.id,
+            to: v.id,
+            at: at.to_array(),
+            amount: 64,
+            knock: false,
+            defeat: false,
+            theme: 0,
+            element: code,
+        };
+        self.combo(world, &e, at, eye, true, None);
+        // Its name stays up (a screenshot's frames can be seconds apart).
+        self.combo_calls.retain(|c| c.2.is_finite());
+        if let Some(c) = self.combo_calls.last_mut() {
+            c.2 = f32::NEG_INFINITY;
+        }
+    }
+
+    /// A power combo went off (see `hw_sim::combos`): both its elements
+    /// burst at the villain, its name pops up as a comic burst, and the
+    /// hero who set it off reads what it did.
+    fn combo(
+        &mut self,
+        world: &mut World,
+        e: &Fx,
+        at: Vec3,
+        origin: Vec3,
+        mine: bool,
+        to_anim: Option<EntityId>,
+    ) {
+        use hw_sim::combos::{Combo, SPLASH};
+        let Some(combo) = Combo::from_code(e.element) else {
+            return;
+        };
+        let (a, b) = combo.elements();
+        let ui = uikit::mix(element_ui_colour(a), element_ui_colour(b), 0.5);
+        // Health or energy back is the heroes', not a wound.
+        let gives = matches!(combo, Combo::SoulArc | Combo::Leech | Combo::Brainstorm);
+        if e.theme == SPLASH {
+            // A villain it reached besides: a small burst and the number.
+            impact(world, at, element_colours(b).0, 0.8);
+            if e.amount > 0 {
+                self.float(at + Vec3::Y * 0.4, format!("{}", e.amount), ui, e.defeat);
+            }
+            return;
+        }
+        self.element_burst(world, a, at, origin, to_anim, e.tick as u32 ^ e.to.0);
+        if b != a {
+            self.element_burst(world, b, at, origin, to_anim, e.tick as u32 ^ e.to.0 ^ 77);
+        }
+        rings(world, at, element_colours(a).0, 1.6);
+        match combo {
+            Combo::FlashFreeze | Combo::DeepFreeze | Combo::BrainFreeze | Combo::Frostbite => {
+                self.play(world, |s| &s.freeze, at, 1.0, 0.9)
+            }
+            Combo::Overload | Combo::Superconduct | Combo::ArcStorm => {
+                self.play(world, |s| &s.bolt, at, 1.0, 0.7)
+            }
+            Combo::SoulArc | Combo::Leech | Combo::Brainstorm => {
+                self.play(world, |s| &s.chime, at, 0.9, 1.25)
+            }
+            Combo::Panic | Combo::Dread | Combo::MindQuake | Combo::Daze => {
+                self.play(world, |s| &s.whoosh, at, 1.0, 0.7)
+            }
+            _ => self.play(world, |s| &s.boom, at, 0.8, 1.35),
+        }
+        self.combo_calls.push((at + Vec3::Y * 1.5, combo, 0.0));
+        if e.amount > 0 {
+            if gives {
+                if mine {
+                    self.float(origin + Vec3::Y * 0.6, format!("+{}", e.amount), ui, false);
+                }
+            } else {
+                self.float(at + Vec3::Y * 0.4, format!("{}", e.amount), ui, e.defeat);
+            }
+        }
+        if mine {
+            self.shake = self.shake.max(0.6);
+            self.note = Some((format!("{}: {}.", combo.name(), combo.blurb()), 4.0));
+        }
+    }
+
+    /// An element going off at `at` in a combo: its own burst, much
+    /// bigger than the touch it leaves on every blow.
+    fn element_burst(
+        &mut self,
+        world: &mut World,
+        el: Element,
+        at: Vec3,
+        origin: Vec3,
+        body: Option<EntityId>,
+        seed: u32,
+    ) {
+        let (core, edge) = element_colours(el);
+        match el {
+            Element::None => {}
+            Element::Fire => {
+                sparks(world, at, Vec3::Y, 40, core);
+                self.vfx.fire_burst(world, at, 1.5, 0.9);
+                if let Some(ent) = body {
+                    self.vfx
+                        .pulse_body(world, BodyFx::char(ent).amount(0.9), 2.0);
+                }
+            }
+            Element::Frost => {
+                sparks(world, at, Vec3::Y, 24, core);
+                self.vfx.frost_burst(world, at, 1.5, 1.0);
+            }
+            Element::Energy => {
+                impact(world, at, core, 1.8);
+                self.vfx.glow_flash(world, at, 1.4, core, 0.45);
+            }
+            Element::Necrotic => {
+                sparks(world, at, (origin - at).normalize_or_zero(), 30, core);
+                self.vfx.necrotic_mist(world, at, 1.6, core, 1.1);
+                if let Some(ent) = body {
+                    self.vfx
+                        .pulse_body(world, BodyFx::veins(ent, core).amount(0.9), 2.0);
+                }
+            }
+            Element::Lightning => {
+                // Arcs out of the villain to every side.
+                for k in 0..5u32 {
+                    let a = k as f32 * std::f32::consts::TAU / 5.0 + (seed % 7) as f32;
+                    let to =
+                        at + Vec3::new(a.cos() * 2.4, 0.9 - 0.5 * (k % 3) as f32, a.sin() * 2.4);
+                    self.vfx
+                        .lightning_beam(world, at, to, core, edge, seed.wrapping_add(k));
+                }
+                impact(world, at, core, 1.2);
+            }
+            Element::Psychic => {
+                crate::powerfx::spiral(world, at + Vec3::Y * 0.5, core, edge, 1.6);
+                glow_at(world, at, edge, 0.9);
+            }
+        }
+    }
+
     fn recharging(&mut self, p: PowerId) {
         let haste = if self.rallied {
             hw_sim::combat::RALLY_HASTE
@@ -2362,6 +2515,11 @@ impl FightView {
             f.at.y += dt * f.rise;
         }
         self.floaters.retain(|f| f.age < f.life);
+        for c in &mut self.combo_calls {
+            c.2 += dt;
+        }
+        self.combo_calls
+            .retain(|c| c.2 < crate::comboview::CALL_SECONDS);
         for p in &mut self.pickups {
             p.age += dt;
         }
@@ -2625,6 +2783,14 @@ impl FightView {
                     );
                 }
             }
+            // The element that clings to it, waiting for another's blow.
+            crate::comboview::mark(
+                &painter,
+                p - egui::vec2(0.0, if targeted { 20.0 } else { 3.0 }),
+                Element::from_code(hw_net::combo_bits(c.effects)),
+                kit.element,
+                now,
+            );
             if c.health == 255 && !targeted {
                 continue;
             }
@@ -2668,6 +2834,15 @@ impl FightView {
                 egui::Color32::from_black_alpha((a * 200.0) as u8),
             );
             painter.text(p, egui::Align2::CENTER_CENTER, &f.text, font(size), col);
+        }
+
+        // Combos that just went off, by name.
+        for (at, combo, age) in &self.combo_calls {
+            if let Some(p) = project(*at) {
+                // (A name held up for a screenshot shows as half a second old.)
+                let age = if age.is_finite() { *age } else { 0.5 };
+                crate::comboview::call(&painter, ctx, p, *combo, age);
+            }
         }
 
         // Speech bubbles over whoever is talking.
@@ -2735,6 +2910,15 @@ impl FightView {
                     now,
                     0.0,
                 );
+                if t.kind.is_enemy() {
+                    crate::comboview::target_line(
+                        &painter,
+                        ctx,
+                        r,
+                        Element::from_code(hw_net::combo_bits(c.effects)),
+                        kit.element,
+                    );
+                }
             }
         }
 
@@ -2789,6 +2973,14 @@ impl FightView {
                 egui::Color32::from_rgb(70, 150, 255),
                 now,
                 0.0,
+            );
+            // The chain of different powers, over the tray's left end.
+            crate::comboview::chain(
+                &tray_painter,
+                base + egui::vec2(90.0, -12.0),
+                hw_net::combo_bits(c.effects),
+                kit.element,
+                now,
             );
             let energy = c.energy as f32 / 255.0 * 100.0;
             let carrying = c.effects & hw_net::EFFECT_CARRYING != 0;

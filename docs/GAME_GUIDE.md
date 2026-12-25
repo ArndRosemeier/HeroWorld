@@ -273,6 +273,66 @@ charmed (`combat::RANK_RESIST`).
 Heroes saved before 0.164 got all the karma they had spent back once, and pick an element
 when they next play (the element card); then B to pick powers from their tree.
 
+### Power combos (`hw-sim/src/combos.rs`, `hw-client/src/comboview.rs`, 0.359)
+
+What one blow sets up, another sets off. There are two kinds, and every combo is sized by
+the blow that set it off (never less than 15 damage times the level scale), so they grow
+with the heroes.
+
+**A surge is your own.** Land three *different* powers on villains with no more than 5 s
+between two of them and the third carries your element at full strength. Strike counts
+as a power. A hero surges at most every 6 s; the same power over and over builds nothing.
+By the tray, two diamonds fill as the chain grows, and your element's sign beats when the
+next different power will surge.
+
+| Element | Surge | What it does |
+| --- | --- | --- |
+| Fire | Blaze | The villain burns for 80% of the blow more, over 3 s. |
+| Frost | Deep Freeze | Frozen solid for 2 s (the next blow shatters the ice for double). One too big to freeze is slowed 50% for 5 s. |
+| Energy | Shockburst | Floored and thrown back, and 30% of the blow more. |
+| Necrotic | Leech | 50% of the blow comes back as health. |
+| Lightning | Arc Storm | 30% of the blow leaps to up to three villains within 8 m. |
+| Psychic | Daze | Wanders confused for 3 s. |
+
+**A reaction takes two heroes.** Every blow leaves the hero's element clinging to the
+villain for 6 s (its sign hangs over the villain's head). A blow from a hero of *another*
+element sets the pair's reaction off and uses the element up; the same villain reacts
+again after 4 s at the earliest. A hero has one element for good, so reactions are what a
+team is for. When your blow would set one off, the sign over the villain is ringed in
+beating gold and the target frame names the combo ("Frost clings: hit for Steam Burst!").
+When a combo goes off, its name bursts over the villain for everyone to see.
+
+| Elements | Reaction | What it does |
+| --- | --- | --- |
+| Fire + Frost | Steam Burst | 60% of the blow to every villain within 5 m, slowed 30% for 4 s. |
+| Fire + Energy | Fireball | 80% of the blow to every villain within 5 m, and off their feet. |
+| Fire + Necrotic | Hellfire | The villain burns for 150% of the blow more, over 3 s. |
+| Fire + Lightning | Plasma | The blow lands twice. |
+| Fire + Psychic | Panic | Villains within 5 m catch fire (30% of the blow) and flee for 4 s. |
+| Frost + Energy | Flash Freeze | Frozen solid for 3 s (too big: slowed 50% for 5 s). |
+| Frost + Necrotic | Frostbite | Takes 30% more from everyone for 6 s. |
+| Frost + Lightning | Superconduct | 50% of the blow leaps to up to four villains within 8 m. |
+| Frost + Psychic | Brain Freeze | Held for 4 s. |
+| Energy + Necrotic | Implosion | Villains within 8 m are dragged into a heap, 40% of the blow each. |
+| Energy + Lightning | Overload | 50% of the blow more, and cannot attack for 5 s. |
+| Energy + Psychic | Mind Quake | Villains within 5 m wander confused for 3 s. |
+| Necrotic + Lightning | Soul Arc | Both heroes get 60% of the blow as health. |
+| Necrotic + Psychic | Dread | Villains within 5 m flee for 3 s and take 20% more. |
+| Lightning + Psychic | Brainstorm | Both heroes get 30 energy back. |
+
+Seconds of control shrink on lieutenants and bosses like every power's (see above).
+Two heroes of the same element set nothing off on each other. Sidekicks, hypnotised
+villains and what an element does on its own (a burn, a leaping spark) neither leave an
+element nor set one off: only a hero's own blows do.
+
+**Herobots** take an element nobody in the team has when they are woken, so there is
+always a reaction to be had with them. They go for a villain a teammate's element clings
+to first (it counts as 15 m nearer), and use their powers in turn, so they surge as well.
+
+The powers window (B) lists your surge and your five reactions under "Combos". Balance:
+alone, the nemesis runs come out as before (surges are a flourish: about one a fight for a
+hero with few attack powers); with Herobots see the nemesis section.
+
 ### Grapple Swing (`lib.rs`: `swing_step`, `grapple_anchor`)
 
 Replaced Glide in 0.279 (Glide was a slow fall that Flight did strictly better at the same
@@ -301,7 +361,9 @@ does, what it needs, and Buy or Give up.
   reflect, resist, regen, might, haste, hide, auras, rescues, sidekicks, ...) and movement
   (travel, where a moving power lands, a trail). A special is just a number that is
   usually zero. **Energy and recharge come from the numbers** (`powers::energy`,
-  `powers::recharge`), not from a table.
+  `powers::recharge`), not from a table. An area power waits at most 45 s, a capstone
+  that clears a street (Atomic Nova, Earthshaker, Eclipse, Singularity, Void Rift, Reign of
+  Fear) up to 80 s (0.359): 57 to 80 s by what it does.
 - **Trees, not levels, gate powers:** a power needs the ones its arrows come from (all of
   them; "A or B" where two arrows join). Powers in an exclusive **fork** ("or" between
   them) are picked once for good; the two capstones at the bottom of each tree are a fork.
@@ -374,7 +436,7 @@ does, what it needs, and Buy or Give up.
   40% of health back once dropping below 25%, once in 90 s; Opening Move doubles the first
   blow on a villain not yet fighting the hero; Guardian Orb a 40% shield on the hero for
   8 s; Ring of Judgement 20 damage round the hero and 15% more taken for 8 s; Stasis Cage
-  holds a 5 m area 4 s; Ghost Lantern sends villains within 8 m fleeing 4 s; Lifeline
+  holds a 5 m area 5 s; Ghost Lantern sends villains within 8 m fleeing 4 s; Lifeline
   also gets the hero up on their own 10 s after going down, once in 120 s; Cuff 'Em also
   makes a minion left below 20% of its health give up; Mobile Aegis and Martyr cover
   sidekicks too, and the hero at half (`combat::OWN_WARD`).
@@ -510,7 +572,7 @@ each one's numbers; the names and links:
 | 3 | **Cryo Ray** | freezes a cone, douses | Ray Burst |
 | 3 | **Sonic Boom** | blast, knocks down | Ray Burst, Gravity Cuffs |
 | 3 | **Tin Pal** | robot sidekick | Gravity Cuffs, Transmitter |
-| 3 | **Stasis Cage** | holds an area 4 s | Transmitter, Force Field |
+| 3 | **Stasis Cage** | holds an area 5 s | Transmitter, Force Field |
 | 3 | **Vital Ray** | heals friends near | Force Field |
 | 4 | **Disintegrator** | beam through a line | Cryo Ray, Sonic Boom |
 | 4 | **Gravity Well** | pulls a crowd in | Sonic Boom |
@@ -548,7 +610,7 @@ each one's numbers; the names and links:
 | 5 | **Starfall** | strike from the sky | Spirit Lance |
 | 5 | **Familiar** | a spirit hound fights | Curse of Weakness or Circle of Sigils |
 | 5 | **Void Tendrils** | holds a crowd 5 s | Soul Siphon |
-| 5 | **Aether Vitality** (toggle, 25% of energy recovery) | 2% health a second | Aether Mend |
+| 5 | **Aether Vitality** (toggle, 25% of energy recovery) | 2.5% health a second | Aether Mend |
 | 6 | **Eclipse** (fork 2, capstone) | stars rain for 8 s | Starfall, Familiar |
 | 6 | **Void Rift** (fork 2, capstone) | swallows a street | Void Tendrils, Aether Vitality |
 
@@ -567,7 +629,7 @@ each one's numbers; the names and links:
 | 3 | **Stomp** | slows everyone round | Thunderclap |
 | 3 | **Lamp-post Swing** | sweeps all round you | Mighty Heave |
 | 3 | **Boulder Toss** | rips up the street | Mighty Heave, Tough |
-| 3 | **Iron Constitution** (toggle, 25% of energy recovery) | 2% health a second | Tough, Second Wind |
+| 3 | **Iron Constitution** (toggle, 25% of energy recovery) | 2.5% health a second | Tough, Second Wind |
 | 4 | **Combo Flurry** | three quick blows | Shoulder Charge |
 | 4 | **Fissure** | cracks a line | Stomp |
 | 4 | **Giant Swing** | flings a villain far | Lamp-post Swing, Boulder Toss |
@@ -597,7 +659,7 @@ each one's numbers; the names and links:
 | 3 | **Intercept** | leaps in, shields there | Protector's Bond |
 | 4 | **Radiant Beam** | beam through a line | Shield Throw |
 | 4 | **Light Pillar** | a burning column | Halo Burst |
-| 4 | **Steady Heart** (toggle, 25% of energy recovery) | 2% health a second | Ring of Judgement, Sanctuary |
+| 4 | **Steady Heart** (toggle, 25% of energy recovery) | 2.5% health a second | Ring of Judgement, Sanctuary |
 | 4 | **Reflective Aegis** (fork 1, toggle, 15% of energy recovery) | sends 20% of blows back | Sanctuary |
 | 4 | **Mobile Aegis** (fork 1, toggle, 15% of energy recovery) | friends near take 15% less | Intercept |
 | 5 | **Heroic Aura** (toggle, 25% of energy recovery) | friends near hit harder | Light Pillar |
@@ -2110,8 +2172,12 @@ personally.
   | Team | Meeting 1 | 2 | 3 | Last stand |
   | --- | --- | --- | --- | --- |
   | Alone | 92 % (32 s) | 80 % (34 s) | 75 % (37 s) | 57 % (50 s) |
-  | With 1 Herobot | 98 % | 95 % | 92 % | 82 % |
-  | With 2 Herobots | 100 % | 100 % | 92 % | 98 % |
+  | With 1 Herobot | 100 % | 98 % | 95 % | 92 % |
+  | With 2 Herobots | 100 % | 100 % | 98 % | 98 % |
+
+  (The Herobot rows are from 0.359, with power combos: a Herobot's element always differs from
+  its team's, so they set reactions off on each other. With one Herobot the fights take 17 to 27 s,
+  with two 12 to 18 s.)
 
   As first shipped (0.343: 450 health, 9 damage, crews of 1, 2, 2, 3) a hero alone won
   100, 100, 98 and 60 % in 15 to 25 s. The lab's nemesis is the hardest (brutes), the
@@ -2453,6 +2519,9 @@ run, or put them in a `.bat`.
 | `HW_ELEMENT=n` | With `HW_LEVEL`: element n (1 Fire, 2 Frost, 3 Energy, 4 Necrotic, 5 Lightning, 6 Psychic). |
 | `HW_AUGMENTS=1` | With `HW_LEVEL`: a bag of augments and a few set (the debug menu has "A bag of augments" too). |
 | `HW_CARRY=1` | Every villain carries an augment (to look at the gems and the drops). |
+| `HW_CLING=n` | Element n clings to every villain, as if a teammate of that element had hit them: your blows set reactions off. |
+| `HW_COMBO_SHOW=n` | Combo n goes off on the screen once a second at the nearest villain (1-15 the reactions in the table's order, 17-22 the surges; screenshots). |
+| `HW_POWERS_WINDOW=1` | Start with the powers window open; `=combos` with its list of combos unfolded (screenshots). |
 | `HW_SWAP=1` | A second hero stands beside yours at a swap's table (with `HW_AUGMENTS=1`); `HW_SWAP=near`: only stands there, to be asked. |
 | `HW_SWAP=1` | A second hero stands beside yours at a swap's table (with `HW_AUGMENTS=1`); `HW_SWAP=near`: only stands there, to be asked. |
 | `HW_FLY=1` | Start flying. |

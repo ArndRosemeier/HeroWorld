@@ -993,6 +993,24 @@ impl Session {
         }
     }
 
+    /// `HW_CLING=<element 1-6>` (screenshots): that element clings to
+    /// every villain, as if a teammate of that element had just hit them,
+    /// so our hero's blows set combos off.
+    pub fn debug_cling(&mut self, element: u8) {
+        if let Session::Local { host, .. } = self {
+            host.post(move |h, _| {
+                let tick = h.sim.tick;
+                for (id, _, _, mut f) in h.sim.enemies() {
+                    if f.combo.clings(tick) == hw_sim::powers::Element::None {
+                        f.combo.element = element;
+                        f.combo.until = tick + 10 * hw_sim::TICK_HZ as u64;
+                        h.sim.set_fighter(id, f);
+                    }
+                }
+            });
+        }
+    }
+
     /// `HW_SWAP=1` (screenshots): a second hero stands beside ours at a
     /// swap's table, with augments laid down and their yes said. Does
     /// nothing until our hero has augments in the bag.

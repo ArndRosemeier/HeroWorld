@@ -102,11 +102,17 @@ pub fn bot_input(sim: &mut Sim, hero: NetId, tick: u64, goal: Option<DVec3>) -> 
         of(Delivery::Burst).any(|d| d.fields.damage > 0.0 && ready_now(d)) && foes.len() >= 2;
     // Holds and shields do no damage of their own: without a ranged
     // attack the hero fights up close.
+    // Nor does a hero stand back while a slow ranged attack recharges:
+    // only a blast (ready again in a moment), or one ready within the
+    // second, is worth keeping away for.
+    let soon = tick + TICK_HZ as u64;
     let ranged = owned.iter().any(|d| {
         matches!(
             d.delivery(),
             Delivery::Ranged | Delivery::Grab | Delivery::Line
         ) && d.fields.damage >= 20.0
+            && (Some(d.id) == f.kit.blast
+                || (soon >= f.ready[d.id.0 as usize] && f.energy >= powers::energy(d)))
     });
     // Close in to fighting range; melee-only heroes go right up.
     // One out of sight (round a corner, behind a wall) cannot be shot:
@@ -284,7 +290,10 @@ pub fn standard_fight(seed: u64, level: u8, powers: &[PowerId]) -> FightResult {
             hurt -= given as f64 / max as f64;
         }
         last = f.health;
-        if sim.enemies().is_empty() {
+        // Won when the last villain is down: the seconds they lie cuffed
+        // until the drones fetch them are no part of the fight.
+        let up = |s: Status| matches!(s, Status::Standing | Status::Knocked);
+        if !sim.enemies().iter().any(|e| up(e.3.status)) {
             return FightResult {
                 won: true,
                 seconds: t as f64 / TICK_HZ as f64,
@@ -357,6 +366,8 @@ pub const CLASSIC: [(PowerId, u8); 20] = [
 pub fn balance_level(p: PowerId) -> u8 {
     ROW_LEVELS[def_of(p).row.min(5) as usize].max(BALANCE_LEVEL)
 }
+/// Seconds from one street fight to the next (the way there, a breath).
+pub const BETWEEN_FIGHTS: f64 = 20.0;
 /// Seeds per power (each a different group).
 pub const BALANCE_SEEDS: u64 = 6;
 
@@ -425,9 +436,14 @@ pub fn travel_speed(powers: &[PowerId]) -> f64 {
             move_x: 1.0,
             ..Default::default()
         };
+        // Shift: a flier's and a speedster's top speed.
+        input.boost = true;
         if flies {
             input.fly = true;
             input.jump = at.y < 9.0;
+        } else if kit.travels(travel::SPEED) {
+            // Run, and leap the house (a leap keeps the run).
+            input.jump = at.x > 20.0 && at.x < 62.0;
         } else if kit.travels(travel::JUMP) {
             // Bound along, over the house.
             input.jump = true;
@@ -488,7 +504,13 @@ pub fn run_over(list: &[(PowerId, u8)]) -> Vec<PowerResult> {
                 .map(|s| standard_fight(100 + s, level, &[p]))
                 .collect();
             let (seconds, hurt, lost) = average(&r);
-            let worth = (base_s / seconds) * ((base_h + 0.1) / (hurt + 0.1));
+            // A power that is not ready again by the next fight helps only
+            // every so many fights: weigh it over the fights that pass
+            // until it is, the others fought with Strike alone.
+            let fights = (powers::recharge(def_of(p)) / (base_s + BETWEEN_FIGHTS)).max(1.0);
+            let rest = fights - 1.0;
+            let worth = (fights * base_s / (seconds + rest * base_s))
+                * ((fights * base_h + 0.1) / (hurt + rest * base_h + 0.1));
             PowerResult {
                 power: p,
                 tier,
@@ -527,11 +549,16 @@ pub fn outliers(results: &[PowerResult]) -> Vec<String> {
         if is_utility(r.power) {
             continue;
         }
+        // What every hero has from the start has no price to be worth.
+        if powers::is_free(r.power) {
+            continue;
+        }
         if is_movement(r.power) {
-            // Each movement power must beat running.
+            // Each bought movement power must beat what every hero has
+            // (Sprint and Super Jump).
             if r.worth < 1.3 {
                 out.push(format!(
-                    "{name} is barely faster than running ({:.2}x)",
+                    "{name} is barely faster than a free sprint and leap ({:.2}x)",
                     r.worth
                 ));
             }

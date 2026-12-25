@@ -101,11 +101,13 @@ fn a_new_hero_reaches_level_five_in_about_an_hour() {
         if t.is_multiple_of(TICK_HZ as u64 * 10) {
             if !sheet.has(PowerId(13)) {
                 let _ = sim.buy(me, PowerId(13));
-            } else if sim.buy(me, PowerId(5)).is_ok() {
+            } else if flight_at.is_none() && sim.buy(me, PowerId(5)).is_ok() {
                 flight_at = Some(minutes);
             }
         }
-        if flight_at.is_some() {
+        // Flight opens from the free Super Jump, so a saver has it before
+        // level 5: play on until both are there.
+        if flight_at.is_some() && level >= 5 {
             break;
         }
     }
@@ -388,11 +390,11 @@ fn powers_are_bought_and_given_up_over_the_network() {
     assert!(s.has(PowerId(10)));
     let paid = 5000 - s.karma;
     c.send(ToServer::GiveUp { power: PowerId(10) });
-    // Flight needs Super Jump first.
-    c.send(ToServer::Buy { power: PowerId(5) });
+    // Hero's Return needs two bought travel powers first: refused.
+    c.send(ToServer::Buy { power: PowerId(8) });
     run(&mut host, &mut c, 20);
     let s = host.sim.sheet(me).unwrap();
-    assert!(!s.has(PowerId(10)) && !s.has(PowerId(5)));
+    assert!(!s.has(PowerId(10)) && !s.has(PowerId(8)));
     assert_eq!(s.karma, 5000 - paid + (paid as f64 * 0.9) as u32);
     // The client heard every change, the last one last.
     let sheets: Vec<_> = c

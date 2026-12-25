@@ -581,7 +581,7 @@ const TELEPORT: Fields = Fields { range: 40.0, ..F };
 const SIDEKICK: Fields = Fields {
     range: 40.0,
     summons: 1,
-    summon_power: 1.0,
+    summon_power: 1.15,
     ..F
 };
 const HYPNO: Fields = Fields {
@@ -589,7 +589,7 @@ const HYPNO: Fields = Fields {
     charm: 8.0,
     ..F
 };
-const REGEN: Fields = Fields { regen: 0.02, ..F };
+const REGEN: Fields = Fields { regen: 0.025, ..F };
 const RALLY: Fields = Fields { aura: 0.4, ..F };
 
 /// Strike's number.
@@ -839,7 +839,7 @@ pub static POWERS: &[PowerDef] = &[
     def(
         19,
         "Stasis Cage",
-        "holds an area 4 s",
+        "holds an area 5 s",
         Science,
         (2, 3),
         &[&[14], &[15]],
@@ -851,7 +851,7 @@ pub static POWERS: &[PowerDef] = &[
             range: 30.0,
             radius: 5.0,
             delay: 0.2,
-            hold: 4.0,
+            hold: 5.0,
             ..F
         },
     ),
@@ -1246,7 +1246,7 @@ pub static POWERS: &[PowerDef] = &[
     def(
         46,
         "Circle of Sigils",
-        "holds an area 4 s",
+        "holds an area 5 s",
         Mystic,
         (3, 2),
         &[&[40], &[41]],
@@ -1342,7 +1342,7 @@ pub static POWERS: &[PowerDef] = &[
         def(
             52,
             "Aether Vitality",
-            "2% health a second",
+            "2.5% health a second",
             Mystic,
             (4, 4),
             &[&[48]],
@@ -1577,7 +1577,7 @@ pub static POWERS: &[PowerDef] = &[
         def(
             66,
             "Iron Constitution",
-            "2% health a second",
+            "2.5% health a second",
             Might,
             (2, 4),
             &[&[60], &[61]],
@@ -1989,7 +1989,7 @@ pub static POWERS: &[PowerDef] = &[
         def(
             91,
             "Steady Heart",
-            "2% health a second",
+            "2.5% health a second",
             Guardian,
             (3, 2),
             &[&[86], &[87]],
@@ -2658,7 +2658,10 @@ pub fn recharge(d: &PowerDef) -> f64 {
         _ => 1.0,
     };
     let base = 0.025 * (value(d) as f64).powf(1.15);
-    let by_value = (base * area).min(base.max(45.0));
+    // A capstone that clears a street in one go is worth twice that wait:
+    // an event, not every fight's opening move.
+    let most = if d.capstone { 80.0 } else { 45.0 };
+    let by_value = (base * area).min(base.max(most));
     // Never sooner than what it does wears off (a shield up for good, a
     // villain held for good).
     let floor = (f.lasts * 1.3)

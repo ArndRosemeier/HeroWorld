@@ -1315,6 +1315,18 @@ pub const EFFECT_HIDDEN: u32 = 1 << 21;
 pub const EFFECT_DISARMED: u32 = 1 << 22;
 /// A self power is on (a titan's might, a dodge, a verdict).
 pub const EFFECT_EMPOWERED: u32 = 1 << 23;
+/// Three bits for power combos (`hw_sim::combos`), read with
+/// [`combo_bits`]: on a villain the element that clings to it (an element
+/// code, 0 for none), ready for a hero of another element to set off; on
+/// a hero how many different powers their chain holds (0 to 2: the next
+/// different one surges).
+pub const EFFECT_COMBO_SHIFT: u32 = 24;
+pub const EFFECT_COMBO_MASK: u32 = 7 << EFFECT_COMBO_SHIFT;
+
+/// The combo bits of a fighter's effects (see [`EFFECT_COMBO_SHIFT`]).
+pub fn combo_bits(effects: u32) -> u8 {
+    ((effects & EFFECT_COMBO_MASK) >> EFFECT_COMBO_SHIFT) as u8
+}
 
 /// A fighter's state without its toggles (one byte each after these) and
 /// its travel boosts (four bytes when [`EFFECT_BOOSTED`] is set).
@@ -1726,6 +1738,12 @@ pub enum FxKind {
     /// taken, `theme` the damage in thousands of credits (255: that or
     /// more). `knock`: they could not pay it all, the rest is owed.
     Bill,
+    /// A power combo went off on villain `to`, set off by hero `from`
+    /// (see `hw_sim::combos`): `element` is which (a combo's code),
+    /// `amount` the damage it added there (for a healing combo the health
+    /// given back), `knock` that it floored or froze the villain. `theme`
+    /// 1 marks a villain the combo only splashed on to (no name shown).
+    Combo,
 }
 
 /// What a hero found ([`FxKind::Sight`]).
@@ -1862,6 +1880,7 @@ impl FxKind {
             FxKind::Course => 81,
             FxKind::CitySaved => 90,
             FxKind::Bill => 95,
+            FxKind::Combo => 91,
         }
     }
 
@@ -1942,6 +1961,7 @@ impl FxKind {
             81 => FxKind::Course,
             90 => FxKind::CitySaved,
             95 => FxKind::Bill,
+            91 => FxKind::Combo,
             _ => return Err(WireError),
         })
     }
