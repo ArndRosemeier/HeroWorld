@@ -21,6 +21,7 @@ use hw_gen::urban::area::Area;
 use hw_gen::urban::deep::Folk;
 use hw_gen::urban::underground::{molehaven_layout, Underground};
 use hw_gen::urban::world::{WorldRoad, WALKER_HALF};
+use hw_gen::water::segment_distance;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -963,14 +964,6 @@ fn streets_met(walks: &[Walk], grid: &BTreeMap<(i64, i64), Vec<u32>>, world: &Ar
         met.push(ends);
     }
     met
-}
-
-/// Whether a street carries cars (as [`crate::traffic`] plans them).
-/// Distance from `p` to the segment `a`-`b`.
-fn segment_distance(p: DVec2, a: DVec2, b: DVec2) -> f64 {
-    let ab = b - a;
-    let t = ((p - a).dot(ab) / ab.length_squared().max(1e-12)).clamp(0.0, 1.0);
-    p.distance(a + ab * t)
 }
 
 /// A piece of a street's centre line: (street, from, to).

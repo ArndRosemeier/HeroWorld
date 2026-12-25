@@ -657,7 +657,7 @@ impl PowersView {
                         }
                         Err(e) => {
                             ui.label(
-                                egui::RichText::new(capitalise(&e.to_string()))
+                                egui::RichText::new(crate::casefile::capitalised(&e.to_string()))
                                     .color(egui::Color32::from_gray(180)),
                             );
                         }
@@ -933,14 +933,6 @@ impl PowersView {
                 crate::uikit::CREAM.gamma_multiply(a),
             );
         }
-    }
-}
-
-fn capitalise(s: &str) -> String {
-    let mut c = s.chars();
-    match c.next() {
-        Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
-        None => String::new(),
     }
 }
 

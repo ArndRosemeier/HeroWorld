@@ -1836,19 +1836,7 @@ fn strong(a: Mood, b: Mood) -> bool {
 /// Where the music is: `HW_MUSIC_DIR`, else `assets/music` here, in the
 /// repository, or next to the game.
 pub fn music_dir() -> Option<PathBuf> {
-    let has = |p: &Path| p.join("town_day_1.ogg").is_file();
-    if let Ok(p) = std::env::var("HW_MUSIC_DIR") {
-        let p = PathBuf::from(p);
-        return has(&p).then_some(p);
-    }
-    let mut tries = vec![PathBuf::from("assets/music")];
-    tries.push(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/music"));
-    if let Ok(exe) = std::env::current_exe() {
-        for up in exe.ancestors().skip(1).take(4) {
-            tries.push(up.join("assets/music"));
-        }
-    }
-    tries.into_iter().find(|p| has(p))
+    crate::assetdir::find("music", "town_day_1.ogg", Some("HW_MUSIC_DIR"))
 }
 
 /// Keeps a looped sound playing at `want` (where, volume, pitch), or

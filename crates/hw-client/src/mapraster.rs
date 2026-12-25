@@ -10,6 +10,7 @@
 use glam::DVec2;
 use hw_gen::urban::streets::StreetStyle;
 use hw_gen::urban::world::{TownWorld, WorldRoad, WATER_LEVEL};
+use hw_gen::water::segment_distance;
 
 /// What a map pixel shows. The top bit marks the villains' quarter.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -171,13 +172,6 @@ fn overlaps(pts: &[DVec2], lo: DVec2, hi: DVec2) -> bool {
     a.x <= hi.x && b.x >= lo.x && a.y <= hi.y && b.y >= lo.y
 }
 
-/// Distance from `p` to the segment `a..b`.
-fn seg_dist(p: DVec2, a: DVec2, b: DVec2) -> f64 {
-    let ab = b - a;
-    let t = ((p - a).dot(ab) / ab.length_squared().max(1e-12)).clamp(0.0, 1.0);
-    p.distance(a + ab * t)
-}
-
 /// Is `p` inside the four corners (a convex quad)?
 fn in_quad(c: &[DVec2; 4], p: DVec2) -> bool {
     let mut sign = 0.0;
@@ -246,7 +240,7 @@ pub fn raster(w: &TownWorld, key: TileKey) -> MapTile {
             let p = lo + DVec2::new((i as f64 + 0.5) * m, (j as f64 + 0.5) * m);
             let mut road: Option<Px> = None;
             for &(a, b, half, pave, main) in &segs {
-                let d = seg_dist(p, a, b);
+                let d = segment_distance(p, a, b);
                 if d < half {
                     road = Some(if main { Px::MainRoad } else { Px::SideRoad });
                     if main {
@@ -386,7 +380,7 @@ mod tests {
         ];
         assert!(in_quad(&c, DVec2::new(1.0, 1.0)));
         assert!(!in_quad(&c, DVec2::new(5.0, 1.0)));
-        let d = seg_dist(DVec2::new(1.0, 3.0), DVec2::ZERO, DVec2::new(4.0, 0.0));
+        let d = segment_distance(DVec2::new(1.0, 3.0), DVec2::ZERO, DVec2::new(4.0, 0.0));
         assert!((d - 3.0).abs() < 1e-9);
     }
 

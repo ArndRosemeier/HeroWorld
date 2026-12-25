@@ -1011,79 +1011,29 @@ pub fn saucer_levels() -> Vec<LodLevel> {
 /// lens, with a glowing ring where it meets the ground. See-through (its
 /// points' alpha), origin at the lens.
 pub fn tractor_beam(len: f32) -> Mesh {
-    const SIDES: usize = 40;
-    let colour = rgb(120, 255, 170);
-    let mut m = Mesh::new();
-    let point = |m: &mut Mesh, p: Vec3, n: Vec3, alpha: f32| {
-        let id = m.add_point(p).expect("finite point");
-        let c = Color {
-            a: alpha.clamp(0.0, 1.0),
-            ..colour
-        };
-        m.set_point_color(id, c).expect("point exists");
-        m.set_point_normal(id, n).expect("point exists");
-        id
-    };
     let len = len.max(1.0);
     // Down from the lens: radius and light by the share of the way down.
-    let rows: [(f32, f32, f32); 6] = [
+    let rows = [
         (0.0, 1.05, 0.4),
         (0.08, 1.3, 0.3),
         (0.35, 1.9, 0.18),
         (0.7, 2.6, 0.13),
         (0.95, 3.0, 0.1),
         (1.0, 3.1, 0.0),
-    ];
-    let rings: Vec<Vec<PointId>> = rows
-        .iter()
-        .map(|&(t, r, alpha)| {
-            (0..SIDES)
-                .map(|i| {
-                    let a = std::f32::consts::TAU * i as f32 / SIDES as f32;
-                    let out = Vec3::new(a.cos(), 0.0, a.sin());
-                    point(&mut m, out * r - Vec3::Y * (t * len), out, alpha)
-                })
-                .collect()
-        })
-        .collect();
-    for w in rings.windows(2) {
-        for i in 0..SIDES {
-            let j = (i + 1) % SIDES;
-            // Both sides: it is seen from inside too (by the captives).
-            m.add_triangle(w[0][i], w[1][j], w[0][j]).expect("tri");
-            m.add_triangle(w[0][i], w[1][i], w[1][j]).expect("tri");
-            m.add_triangle(w[0][i], w[0][j], w[1][j]).expect("tri");
-            m.add_triangle(w[0][i], w[1][j], w[1][i]).expect("tri");
-        }
-    }
-    // The ring of light on the street.
-    let band: [(f32, f32); 3] = [(2.7, 0.0), (3.1, 0.8), (3.5, 0.0)];
-    let circles: Vec<Vec<PointId>> = band
-        .iter()
-        .map(|&(r, alpha)| {
-            (0..SIDES * 2)
-                .map(|i| {
-                    let a = std::f32::consts::TAU * i as f32 / (SIDES * 2) as f32;
-                    let p = Vec3::new(a.cos() * r, 0.1 - len, a.sin() * r);
-                    point(&mut m, p, Vec3::Y, alpha)
-                })
-                .collect()
-        })
-        .collect();
-    let n = SIDES * 2;
-    for w in circles.windows(2) {
-        for i in 0..n {
-            let j = (i + 1) % n;
-            m.add_triangle(w[0][i], w[0][j], w[1][j]).expect("tri");
-            m.add_triangle(w[0][i], w[1][j], w[1][i]).expect("tri");
-        }
-    }
-    m.set_surface_material(SurfaceMaterial {
-        roughness: 0.4,
+    ]
+    .map(|(t, r, alpha): (f32, f32, f32)| (-t * len, r, alpha));
+    crate::glowmesh::LightColumn {
+        colour: rgb(120, 255, 170),
+        sides: 40,
+        rows: &rows,
+        // It is seen from inside too (by the captives).
+        both_sides: true,
+        // The ring of light on the street.
+        band: [(2.7, 0.0), (3.1, 0.8), (3.5, 0.0)],
+        band_y: 0.1 - len,
         emission: 1.1,
-        ..SurfaceMaterial::DEFAULT
-    });
-    m
+    }
+    .mesh()
 }
 
 /// What an invader wears on its head (the head bone's frame: +y up the

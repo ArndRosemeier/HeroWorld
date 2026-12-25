@@ -19,7 +19,7 @@ use actors_generator::{
 use engine::anim::AnimatedModel;
 use engine::mesh::AlbedoMap;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::Arc;
 use std::time::Duration;
@@ -358,19 +358,7 @@ pub struct People {
 /// Where the packs are: `HW_PACKS`, else `assets/packs` here or next to the
 /// game's folder.
 pub fn packs_dir() -> Option<PathBuf> {
-    let has = |p: &Path| p.join("human/manifest.json").is_file();
-    if let Ok(p) = std::env::var("HW_PACKS") {
-        let p = PathBuf::from(p);
-        return has(&p).then_some(p);
-    }
-    let mut tries = vec![PathBuf::from("assets/packs")];
-    tries.push(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/packs"));
-    if let Ok(exe) = std::env::current_exe() {
-        for up in exe.ancestors().skip(1).take(4) {
-            tries.push(up.join("assets/packs"));
-        }
-    }
-    tries.into_iter().find(|p| has(p))
+    crate::assetdir::find("packs", "human/manifest.json", Some("HW_PACKS"))
 }
 
 /// The look rules: humans of today's races, adult heights, and the

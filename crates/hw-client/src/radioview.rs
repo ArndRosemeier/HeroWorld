@@ -430,78 +430,25 @@ pub fn call_colour(kind: IncidentKind) -> (u8, u8, u8) {
 /// the story's objective (gold) has one: calls show on the police visor
 /// ([`crate::visor`]) instead.
 pub fn beacon_lit(colour: Color) -> Mesh {
-    const SIDES: usize = 32;
-    let mut m = Mesh::new();
-    let point = |m: &mut Mesh, p: Vec3, n: Vec3, alpha: f32| {
-        let id = m.add_point(p).expect("finite point");
-        let c = Color {
-            a: alpha.clamp(0.0, 1.0),
-            ..colour
-        };
-        m.set_point_color(id, c).expect("point exists");
-        m.set_point_normal(id, n).expect("point exists");
-        id
-    };
-    // The column: a slow taper, its light by height.
-    let rows: [(f32, f32, f32); 7] = [
-        (0.0, 1.5, 0.22),
-        (2.5, 1.35, 0.3),
-        (8.0, 1.15, 0.6),
-        (20.0, 1.0, 0.72),
-        ((BEAM * 0.6) as f32, 0.8, 0.6),
-        ((BEAM * 0.85) as f32, 0.65, 0.3),
-        (BEAM as f32, 0.5, 0.0),
-    ];
-    let rings: Vec<Vec<PointId>> = rows
-        .iter()
-        .map(|&(y, r, alpha)| {
-            (0..SIDES)
-                .map(|i| {
-                    let a = std::f32::consts::TAU * i as f32 / SIDES as f32;
-                    let out = Vec3::new(a.cos(), 0.0, a.sin());
-                    point(&mut m, out * r + Vec3::Y * y, out, alpha)
-                })
-                .collect()
-        })
-        .collect();
-    for w in rings.windows(2) {
-        for i in 0..SIDES {
-            let j = (i + 1) % SIDES;
-            // Counter-clockwise seen from outside.
-            m.add_triangle(w[0][i], w[1][j], w[0][j]).expect("tri");
-            m.add_triangle(w[0][i], w[1][i], w[1][j]).expect("tri");
-        }
-    }
-    // The ring on the ground: bright at its middle, soft at both edges.
-    let lift = 0.12;
-    let band: [(f32, f32); 3] = [(2.6, 0.0), (3.0, 0.85), (3.4, 0.0)];
-    let circles: Vec<Vec<PointId>> = band
-        .iter()
-        .map(|&(r, alpha)| {
-            (0..SIDES * 2)
-                .map(|i| {
-                    let a = std::f32::consts::TAU * i as f32 / (SIDES * 2) as f32;
-                    let p = Vec3::new(a.cos() * r, lift, a.sin() * r);
-                    point(&mut m, p, Vec3::Y, alpha)
-                })
-                .collect()
-        })
-        .collect();
-    let n = SIDES * 2;
-    for w in circles.windows(2) {
-        for i in 0..n {
-            let j = (i + 1) % n;
-            // Facing up.
-            m.add_triangle(w[0][i], w[0][j], w[1][j]).expect("tri");
-            m.add_triangle(w[0][i], w[1][j], w[1][i]).expect("tri");
-        }
-    }
-    m.set_surface_material(SurfaceMaterial {
-        roughness: 0.4,
+    crate::glowmesh::LightColumn {
+        colour,
+        sides: 32,
+        // The column: a slow taper, its light by height.
+        rows: &[
+            (0.0, 1.5, 0.22),
+            (2.5, 1.35, 0.3),
+            (8.0, 1.15, 0.6),
+            (20.0, 1.0, 0.72),
+            ((BEAM * 0.6) as f32, 0.8, 0.6),
+            ((BEAM * 0.85) as f32, 0.65, 0.3),
+            (BEAM as f32, 0.5, 0.0),
+        ],
+        both_sides: false,
+        band: [(2.6, 0.0), (3.0, 0.85), (3.4, 0.0)],
+        band_y: 0.12,
         emission: 2.0,
-        ..SurfaceMaterial::DEFAULT
-    });
-    m
+    }
+    .mesh()
 }
 
 impl Radio {

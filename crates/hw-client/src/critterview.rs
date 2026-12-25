@@ -80,15 +80,7 @@ fn clips(s: Species) -> (&'static str, &'static str, &'static [&'static str], f3
 /// Where the animals' models are: `assets/creatures` here, in the repo, or
 /// next to the game.
 pub fn creatures_dir() -> Option<PathBuf> {
-    let has = |p: &Path| p.join("wibbet_teal.glb").is_file();
-    let mut tries = vec![PathBuf::from("assets/creatures")];
-    tries.push(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/creatures"));
-    if let Ok(exe) = std::env::current_exe() {
-        for up in exe.ancestors().skip(1).take(4) {
-            tries.push(up.join("assets/creatures"));
-        }
-    }
-    tries.into_iter().find(|p| has(p))
+    crate::assetdir::find("creatures", "wibbet_teal.glb", None)
 }
 
 /// One colouring of one species: close, middle and far models.

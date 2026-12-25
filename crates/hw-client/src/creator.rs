@@ -415,7 +415,7 @@ fn fine_detail(ui: &mut egui::Ui, cat: &CharacterCatalog, c: &mut CharacterConfi
         let title = if g == "asym" {
             "Asymmetry".to_string()
         } else {
-            cap(&g)
+            crate::casefile::capitalised(&g)
         };
         egui::CollapsingHeader::new(title)
             .id_salt(("detail", face, g.clone()))
@@ -461,14 +461,6 @@ fn details_of(cat: &CharacterCatalog, face: bool) -> Vec<DetailRow> {
         .collect()
 }
 
-fn cap(s: &str) -> String {
-    let mut c = s.chars();
-    match c.next() {
-        Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
-        None => String::new(),
-    }
-}
-
 fn face(ui: &mut egui::Ui, cat: &CharacterCatalog, c: &mut CharacterConfig, detailed: bool) {
     let mut hair = c.hair.clone().unwrap_or_default();
     let mut options = vec![(String::new(), "None".to_string())];
@@ -487,7 +479,7 @@ fn face(ui: &mut egui::Ui, cat: &CharacterCatalog, c: &mut CharacterConfig, deta
     let beards: Vec<(String, String)> = tables()
         .beard_styles
         .iter()
-        .map(|b| (b.clone(), cap(b)))
+        .map(|b| (b.clone(), crate::casefile::capitalised(b)))
         .collect();
     combo(ui, "Beard", &mut c.beard, &beards);
     let eyes: Vec<(String, String)> = cat
@@ -714,7 +706,7 @@ fn costume(ui: &mut egui::Ui, cat: &CharacterCatalog, c: &mut CharacterConfig, d
             .garments
             .iter()
             .any(|g| g.category == k && c.outfit.contains(&g.id));
-        egui::CollapsingHeader::new(cap(k))
+        egui::CollapsingHeader::new(crate::casefile::capitalised(k))
             .id_salt(("garments", k))
             .default_open(worn)
             .show(ui, |ui| {

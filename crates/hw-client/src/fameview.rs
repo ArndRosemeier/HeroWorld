@@ -586,12 +586,7 @@ fn book(cover: Color) -> EngineResult<Mesh> {
 
 /// A colour from "#rrggbb".
 fn hex(s: &str) -> Option<Color> {
-    let s = s.strip_prefix('#')?;
-    if s.len() != 6 {
-        return None;
-    }
-    let v = u32::from_str_radix(s, 16).ok()?;
-    Some(rgb((v >> 16) as u8, (v >> 8) as u8, v as u8))
+    crate::creator::parse_hex(s).map(|[r, g, b]| rgb(r, g, b))
 }
 
 /// What someone who stopped says, and whether they shout it; `None` when

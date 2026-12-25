@@ -54,15 +54,7 @@ const SENTRY_HIP: f32 = 1.2;
 /// Where the robot parts are: `assets/robots` here, in the repo, or next
 /// to the game.
 pub fn robots_dir() -> Option<PathBuf> {
-    let has = |p: &Path| p.join("colossus_hull.glb").is_file();
-    let mut tries = vec![PathBuf::from("assets/robots")];
-    tries.push(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/robots"));
-    if let Ok(exe) = std::env::current_exe() {
-        for up in exe.ancestors().skip(1).take(4) {
-            tries.push(up.join("assets/robots"));
-        }
-    }
-    tries.into_iter().find(|p| has(p))
+    crate::assetdir::find("robots", "colossus_hull.glb", None)
 }
 
 /// The loaded parts: per-part LOD levels built on the `hw-robots` worker

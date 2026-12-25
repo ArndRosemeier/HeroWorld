@@ -2,6 +2,7 @@
 //! z-fighting checker that keeps those meshes clean, the title screen, and
 //! people from Actors.
 
+pub mod assetdir;
 pub mod atomview;
 pub mod augmentview;
 pub mod bench;
@@ -45,6 +46,7 @@ pub mod fameview;
 pub mod fightview;
 pub mod gateview;
 pub mod getawayview;
+pub mod glowmesh;
 pub mod googie;
 pub mod gravemesh;
 pub mod hallfurniture;

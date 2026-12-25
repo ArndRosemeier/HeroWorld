@@ -344,24 +344,12 @@ impl MetaHumanSource {
     }
 }
 
-/// Candidate base roots checked for `assets/metahumans.hwpk` and `assets/metahumans/`.
-fn asset_search_roots() -> Vec<PathBuf> {
-    let mut roots = vec![PathBuf::from(".")];
-    roots.push(Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."));
-    if let Ok(exe) = std::env::current_exe() {
-        for up in exe.ancestors().skip(1).take(4) {
-            roots.push(up.to_path_buf());
-        }
-    }
-    roots
-}
-
 /// Where exported MetaHuman presets live as a loose directory: `HW_METAHUMANS`
 /// (`"0"` disables), else `./assets/metahumans`, workspace root, or up to 4
 /// executable ancestors. Returns `Some(dir)` only when `dir/manifest.json` is a file.
 pub fn metahumans_dir() -> Option<PathBuf> {
     let env_val = std::env::var("HW_METAHUMANS").ok();
-    let tries: Vec<PathBuf> = asset_search_roots()
+    let tries: Vec<PathBuf> = crate::assetdir::roots()
         .into_iter()
         .map(|r| r.join("assets/metahumans"))
         .collect();
@@ -410,7 +398,7 @@ pub fn metahumans_source() -> Option<MetaHumanSource> {
             .then_some(MetaHumanSource::Dir(p));
     }
 
-    let roots = asset_search_roots();
+    let roots = crate::assetdir::roots();
     // 1. Encrypted .hwpk archive takes precedence over loose dev files.
     for root in &roots {
         let pack_path = root.join("assets/metahumans.hwpk");
