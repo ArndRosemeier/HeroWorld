@@ -427,8 +427,10 @@ impl Nemeses {
         let p = DVec2::new(h.at.x, h.at.z);
         let f = world.resource::<Fights>();
         format!(
-            "phase {:?}; standing {}, grounded {}, y {:.1} over street {:.1}, inside {}, hall {:?}; a place: {:?}",
+            "phase {:?}; at {:.0?}, hall at {:.0?}; standing {}, grounded {}, y {:.1} over street {:.1}, inside {}, hall {:?}; a place: {:?}",
             self.watches.get(&owner).map(|w| w.phase),
+            h.at,
+            f.home,
             h.f.status == Status::Standing,
             h.grounded,
             h.at.y,

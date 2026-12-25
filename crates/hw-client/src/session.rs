@@ -1040,6 +1040,11 @@ impl Session {
                 h.sim
                     .nemesis
                     .force(&mut h.sim.world, me, gang, beaten.min(3), tick);
+                // For whoever asked: what keeps them away, if anything.
+                eprintln!(
+                    "nemesis asked for at tick {tick}: {}",
+                    h.sim.nemesis.why_not(&mut h.sim.world, me)
+                );
             });
         }
     }

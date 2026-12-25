@@ -2064,6 +2064,48 @@ town's own heroes count as local heroes, and Herobots as nobody.
   last 24 front pages, kept in the hero's file on this PC.
 - The **statue** in Hero Hall's plaza is the Doctor's story's reward, not a fame step.
 
+### Your nemesis (`hw-sim/src/nemesis.rs`, `hw-client/src/nemesisview.rs`, 0.340)
+
+Villains ignore a hero nobody knows. A hero the town knows gets one villain who takes it
+personally.
+
+- **Who gets one.** A hero who is a **local hero** or better (level 6 and the townsfolk at
+  least Friendly) and has none. The next time they beat someone of the Chrome Jackets, the
+  Velvet Syndicate, the Doctor's lab or the sky pirates, one of that gang swears revenge
+  (25 s later, over the radio). One nemesis per hero; Herobots never get one. The feud is
+  part of the hero's file (`Sheet.nemesis`), so it goes with the hero from world to world.
+- **Who they are.** A name of their own (32 of them: Madame Midnight, Johnny Chrome,
+  Professor Peril, Black Zeppelin Bess...), and a costume of their own: the gang's cut
+  under a cape with a collar, a mask, and one loud colour. The target frame and the chat
+  show their name.
+- **Between meetings** they break into the wrist radio with a taunt now and then (a panel
+  with their mask, their words typed out; also in the chat).
+- **The strike.** After a quiet time (4 to 7 minutes before the first meeting, 9 to 15
+  between meetings, 5 to 8 after they won) they wait up to 200 s more for the hero to be
+  **busy**: 6 s into another fight and still above 40 % health. Then a 5 s warning on the
+  radio, and they come round a corner about 30 m away, out of every hero's sight, with a
+  crew of their gang. They only come to a hero who stands on the ground in the open, at
+  street level, not indoors and not within 150 m of Hero Hall.
+- **The fight.** They shoot from range and walk in (450 health and 9 damage at their level,
+  boss rank). Each time they were beaten they come back stronger:
+
+  | Meeting | Health | Crew (one hero) | New trick | Bonus karma |
+  | --- | --- | --- | --- | --- |
+  | 1 | x1.0 | 1 | none | 60 |
+  | 2 | x1.2 | 2 | a storm of rings on the ground, like the Doctor's | 90 |
+  | 3 | x1.4 | 2 | the storm, and a leap like the Alpha's | 120 |
+  | 4, the last stand | x1.7 | 3 | both | 400 and an augment |
+
+  One more crew member comes for every further hero in the fight.
+- **Beaten**, the Sky Patrol takes them away. 55 s later the Patrol's bulletin says they
+  are out again. Beaten at the **last stand** they are locked away for good, and after
+  about a level of peace the hero can make a new enemy.
+- **If the hero goes down** the nemesis gloats and walks off with the crew. Nothing is
+  lost but the fight: they come back at the same strength. A hero who gets 140 m away for
+  12 s has got away, and is called a coward for it.
+- **The Daily Comet** prints every turn: the oath, the arrest, the jailbreak, a lost fight
+  and the end of the feud (a mask as its picture).
+
 ### Traffic (`hw-sim/src/traffic.rs`)
 
 - **Cars** (finned two-tone cruisers, bubble cars, ground-hugging hover cars) drive lane
@@ -2356,6 +2398,7 @@ run, or put them in a `.bat`.
 | `HW_CARRY=1` | With `HW_INCIDENT=fire\|crash`: start with the hurt one in your arms. |
 | `HW_CASE=<job>[@<place>]` | Cases open at once, the hero at the first (a little way off in the open; at the way down underground); with `HW_VIEW=hero`. Jobs `takeover`, `evidence`, `hostages`, `crew`; places `building` (default, one to a building), `street`, `plaza`, `tunnel`, `station`, `grotto`, `ruin`, `lair`. Comma-separated for several (`hostages,crew@street`); `chain` is a whole case as Annie plans it; `heist`, `chase`, `rooftop` and `tail` open the first crime of that shape as the board deals it (the hero a little way off, on the roof's edge, or behind the courier). `HW_VIEW=getaway` looks at the getaway car close up (`HW_GETAWAY_CAM="side,up,ahead"`). |
 | `HW_CASEFILE=case\|doctor\|closed` | The case file open on that tab (screenshots). |
+| `HW_NEMESIS=<gang>[,<beaten>]` | Your hero has a nemesis who strikes at once: gang 0 Jackets, 1 Syndicate, 2 lab, 3 sky pirates; beaten 0 to 3 times before (3: the last stand). `HW_VIEW=villain HW_VILLAIN=nemesis` looks at them. The debug menu has the same under "Your nemesis". `HW_NEMESIS_UI=1` shows the radio panel and the name card (screenshots). Showroom: `HW_SHOW=nemesis` or `nemesis<look>-<look>`. |
 | `HW_SCRAPBOOK=1`, `HW_HEADLINE=1` | The press cuttings open at start; a front page printed at start (screenshots). |
 | `HW_COLOSSUS_BREAK=n` | Break the colossus's first n weak points (2 kneels it). |
 | `HW_COLOSSUS_RAMPAGE=1` | The colossus smashes its way through town even with no hero near (screenshots). |

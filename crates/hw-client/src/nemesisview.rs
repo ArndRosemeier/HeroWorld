@@ -366,13 +366,15 @@ fn transmission(
         0.0,
         now,
     );
-    let shown: String = t
-        .text
-        .chars()
-        .take((t.age * TYPING) as usize)
-        .collect();
+    let typed = (t.age * TYPING) as usize;
+    let shown: String = t.text.chars().take(typed).collect();
+    let close = if typed >= t.text.chars().count() {
+        "\u{201d}"
+    } else {
+        ""
+    };
     let galley = painter.layout(
-        format!("\u{201c}{shown}"),
+        format!("\u{201c}{shown}{close}"),
         uikit::ui_font(ctx, 15.5),
         a(uikit::CREAM),
         r.right() - 18.0 - x,
