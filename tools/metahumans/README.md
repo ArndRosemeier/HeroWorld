@@ -106,3 +106,11 @@ assets/metahumans/
 ```
 
 Verify that `git status` inside both `HeroWorld` and `../Actors` remains clean of any exported `.glb`, `.bin`, or temporary symlinks before committing.
+
+### Handing the export to the Windows build
+
+The export goes to the private repo `ArndRosemeier/PrivateAssets`, never here: into
+`heroworld-metahumans/` on the branch that `METAHUMANS_BRANCH` in
+`.github/workflows/windows-build.yml` names, or as a `metahumans-<n>.tar.gz` on its latest
+release (a release wins). The build encrypts it with the Actions secret `HW_PACK_KEY`
+(`hw-pack pack`) and ships only `assets/metahumans.hwpk`.

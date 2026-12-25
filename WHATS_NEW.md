@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.350 (2026-12-25)
+
+- The Windows download can now pick up the finished lifelike heroes (faces, hair, beards and 45 garments each) as soon as its key is set.
+
 ## 0.349 (2026-12-25)
 
 - Where two tunnels of the Tube meet, the seam between them is a clean line: no more little teeth sticking out of the wall.

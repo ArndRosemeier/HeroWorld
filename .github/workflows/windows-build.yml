@@ -54,16 +54,20 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.PRIVATE_ASSETS_TOKEN || secrets.PRIVAT_ASSET_TOKEN }}
           HW_PACK_KEY: ${{ secrets.HW_PACK_KEY }}
+          METAHUMANS_BRANCH: claude/project-thread-tvn1hm
         run: |
           set -euo pipefail
           stage="$(mktemp -d)"
           trap 'rm -rf "$stage"' EXIT
           cargo build --release -p hw-client --bin hw-pack
-          # Fetch the latest MetaHumans release archive from ArndRosemeier/PrivateAssets.
-          # Without one the game is still published, with the generated characters.
-          if ! gh release download --repo ArndRosemeier/PrivateAssets --pattern 'metahumans*.tar*' --pattern 'metahumans*.zip' --dir "$stage"; then
-            echo "::warning::No MetaHumans pack in this build: PrivateAssets has no release with a metahumans archive that the token can read"
-            exit 0
+          # The finished MetaHumans come from the private repo ArndRosemeier/PrivateAssets:
+          # its latest release if that has an archive, else the branch the export is kept on.
+          # Without either the game is still published, with the generated characters.
+          if ! gh release download --repo ArndRosemeier/PrivateAssets --pattern 'metahumans*.tar*' --pattern 'metahumans*.zip' --dir "$stage" 2> /dev/null; then
+            if ! gh api "repos/ArndRosemeier/PrivateAssets/tarball/$METAHUMANS_BRANCH" > "$stage/metahumans.tar.gz"; then
+              echo "::warning::No MetaHumans pack in this build: the token can read neither a release of PrivateAssets nor its branch $METAHUMANS_BRANCH"
+              exit 0
+            fi
           fi
           mkdir -p "$stage/unpacked"
           archive="$(find "$stage" -maxdepth 1 -type f | head -n 1)"
