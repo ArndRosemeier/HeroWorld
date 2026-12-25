@@ -319,6 +319,70 @@ fn silhouette(p: Picture) -> Vec<Prim> {
             Poly(vec![[0.3, -0.95], [0.5, -0.95], [0.42, -0.3], [0.3, -0.3]]),
             Disc([0.36, -0.28], 0.12),
         ],
+        // A domino mask: swept-up corners, two narrow eyes, a ribbon each
+        // side.
+        Picture::Mask => vec![
+            Poly(oval(-0.42, 0.0, 0.46, 0.34)),
+            Poly(oval(0.42, 0.0, 0.46, 0.34)),
+            Poly(rect(-0.3, -0.2, 0.3, 0.12)),
+            Poly(vec![[-0.98, -0.62], [-0.5, -0.3], [-0.84, 0.02]]),
+            Poly(vec![[0.98, -0.62], [0.84, 0.02], [0.5, -0.3]]),
+            Poly(vec![[-0.86, -0.08], [-1.0, 0.5], [-0.9, 0.52], [-0.72, 0.1]]),
+            Poly(vec![[0.86, -0.08], [0.72, 0.1], [0.9, 0.52], [1.0, 0.5]]),
+            Cut(vec![[-0.66, -0.06], [-0.4, -0.16], [-0.16, 0.06], [-0.44, 0.12]]),
+            Cut(vec![[0.66, -0.06], [0.44, 0.12], [0.16, 0.06], [0.4, -0.16]]),
+            Cut(vec![[-0.1, 0.12], [0.0, -0.02], [0.1, 0.12], [0.0, 0.2]]),
+        ],
+    }
+}
+
+/// Draws `picture`'s silhouette round `centre`, `r` to its box's edge, in
+/// `ink` with its cut-outs in `cut` (the colour behind it).
+pub fn stamp(
+    painter: &egui::Painter,
+    picture: Picture,
+    centre: Pos2,
+    r: f32,
+    ink: Color32,
+    cut: Color32,
+) {
+    let at = |p: &[f32; 2]| centre + vec2(p[0] * r, p[1] * r);
+    stamp_with(painter, picture, at, r, ink, cut);
+}
+
+/// The silhouette with its points placed by `at` and its discs `r` to
+/// the box's edge.
+fn stamp_with(
+    painter: &egui::Painter,
+    picture: Picture,
+    at: impl Fn(&[f32; 2]) -> Pos2,
+    r: f32,
+    ink: Color32,
+    cut: Color32,
+) {
+    for prim in silhouette(picture) {
+        match prim {
+            Prim::Poly(pts) => {
+                painter.add(Shape::convex_polygon(
+                    pts.iter().map(&at).collect(),
+                    ink,
+                    Stroke::NONE,
+                ));
+            }
+            Prim::Cut(pts) => {
+                painter.add(Shape::convex_polygon(
+                    pts.iter().map(&at).collect(),
+                    cut,
+                    Stroke::NONE,
+                ));
+            }
+            Prim::Disc(p, rad) => {
+                painter.circle_filled(at(&p), rad * r, ink);
+            }
+            Prim::Hole(p, rad) => {
+                painter.circle_filled(at(&p), rad * r, cut);
+            }
+        }
     }
 }
 
@@ -428,30 +492,7 @@ pub fn page(painter: &egui::Painter, lay: &Lay, e: &Edition, fine: bool) {
     let ink = with_alpha(INK, lay.alpha);
     let cut = with_alpha(HALFTONE, lay.alpha);
     let at = |p: &[f32; 2]| lay.at(c.x + p[0] * r, c.y + p[1] * r);
-    for prim in silhouette(e.picture) {
-        match prim {
-            Prim::Poly(pts) => {
-                painter.add(Shape::convex_polygon(
-                    pts.iter().map(at).collect(),
-                    ink,
-                    Stroke::NONE,
-                ));
-            }
-            Prim::Cut(pts) => {
-                painter.add(Shape::convex_polygon(
-                    pts.iter().map(at).collect(),
-                    cut,
-                    Stroke::NONE,
-                ));
-            }
-            Prim::Disc(p, rad) => {
-                painter.circle_filled(at(&p), rad * r * lay.scale, ink);
-            }
-            Prim::Hole(p, rad) => {
-                painter.circle_filled(at(&p), rad * r * lay.scale, cut);
-            }
-        }
-    }
+    stamp_with(painter, e.picture, at, r * lay.scale, ink, cut);
     // The line under it, and columns of small print.
     let body = FontId::new(10.5, family(&ctx, "hw-type"));
     let sub_h = text(painter, lay, 0.0, bottom + 7.0, w - 30.0, &e.sub, body, INK);

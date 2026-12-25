@@ -75,6 +75,7 @@ pub mod missionview;
 pub mod molehavenview;
 pub mod mouselook;
 pub mod nightlights;
+pub mod nemesisview;
 pub mod paper;
 pub mod people;
 pub mod police;

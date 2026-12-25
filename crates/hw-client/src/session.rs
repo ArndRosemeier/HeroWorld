@@ -1028,6 +1028,22 @@ impl Session {
         }
     }
 
+    /// Debug menu and `HW_NEMESIS`: our hero has a nemesis from now, risen
+    /// from `gang` (one of `hw_sim::nemesis::GANGS`) and beaten `beaten`
+    /// times, who strikes as soon as they can (single player only).
+    pub fn debug_nemesis(&mut self, gang: u8, beaten: u8) {
+        if let Session::Local { host, .. } = self {
+            host.post(move |h, me| {
+                let gangs = hw_sim::nemesis::GANGS;
+                let gang = gangs[gang as usize % gangs.len()];
+                let tick = h.sim.tick;
+                h.sim
+                    .nemesis
+                    .force(&mut h.sim.world, me, gang, beaten.min(3), tick);
+            });
+        }
+    }
+
     /// Debug menu: breaks the colossus's first `n` weak points (knees,
     /// then the cannon).
     pub fn debug_break_colossus(&mut self, n: u8) {

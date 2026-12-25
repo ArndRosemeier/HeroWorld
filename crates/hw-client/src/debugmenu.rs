@@ -64,6 +64,10 @@ pub enum DebugAction {
     Incident(IncidentKind),
     /// Start a city event (the whole town hears of it).
     CityEvent(hw_sim::events::EventKind),
+    /// Our hero's nemesis comes for them now: risen from this gang (one of
+    /// `hw_sim::nemesis::GANGS`), beaten this often before (3: their last
+    /// stand).
+    Nemesis(u8, u8),
     /// Blow a hole in the nearest building.
     BlastBuilding,
     /// Wreck the cars around the hero.
@@ -408,6 +412,22 @@ fn events_tab(ui: &mut egui::Ui, info: &DebugInfo, out: &mut Vec<DebugAction>) {
         if ui.add(egui::Button::new(k.name()).min_size(wide)).clicked() {
             out.push(DebugAction::CityEvent(k));
         }
+    }
+    ui.add_space(6.0);
+    ui.label(egui::RichText::new("Your nemesis").strong());
+    ui.label("Comes for you within seconds, out in the street (not indoors, in the air or at Hero Hall).");
+    for (g, gang) in ["Chrome Jackets", "Velvet Syndicate", "The Doctor's lab", "Sky pirates"]
+        .iter()
+        .enumerate()
+    {
+        ui.horizontal(|ui| {
+            ui.add_sized([130.0, 20.0], egui::Label::new(*gang));
+            for (b, meeting) in ["1st", "2nd", "3rd", "Last stand"].iter().enumerate() {
+                if ui.button(*meeting).clicked() {
+                    out.push(DebugAction::Nemesis(g as u8, b as u8));
+                }
+            }
+        });
     }
     ui.add_space(6.0);
     ui.label(egui::RichText::new("Break things around you").strong());

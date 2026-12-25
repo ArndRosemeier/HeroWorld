@@ -115,6 +115,16 @@ pub fn enemy_name(kind: EntityKind) -> (&'static str, &'static str) {
     }
 }
 
+/// The name of this very enemy: a hero's nemesis by their own name (it
+/// rides in their looks, see `hw_sim::nemesis::of_look`), the rest by
+/// their kind.
+pub fn name_of(e: &EntityState) -> &'static str {
+    match (e.kind, e.mount) {
+        (EntityKind::Nemesis, Some((_, look))) => hw_sim::nemesis::of_look(look).1,
+        _ => enemy_name(e.kind).0,
+    }
+}
+
 /// The power tray's width at the bottom of a screen `screen_w` points
 /// wide, and one slot's width.
 fn tray_width(screen_w: f32) -> (f32, f32) {
@@ -138,7 +148,7 @@ pub fn beside_tray(screen_w: f32, two_rows: bool) -> (f32, f32) {
 /// A speaker's name for the chat log: their kind ("Mutant Brute"), or
 /// `otherwise` when not known.
 fn speaker_name(speaker: Option<&EntityState>, otherwise: &str) -> String {
-    let name = speaker.map_or("", |s| enemy_name(s.kind).0);
+    let name = speaker.map_or("", name_of);
     if name.is_empty() {
         otherwise.to_string()
     } else {
@@ -2659,8 +2669,11 @@ impl FightView {
         // The target frame, top centre.
         if let Some(t) = self.target.and_then(|t| all.iter().find(|e| e.id == t)) {
             if let Some(c) = t.combat {
-                let (mut name, rank) = enemy_name(t.kind);
-                if let Some((on, _)) = t.mount {
+                let (_, rank) = enemy_name(t.kind);
+                let mut name = name_of(t);
+                // A part of a machine (a villain's own looks ride on
+                // itself: that is no part).
+                if let Some((on, _)) = t.mount.filter(|m| m.0 != t.id) {
                     name = crate::robotview::part_name(all, on, t.id);
                 }
                 let col = con_colour(c.level, mine);

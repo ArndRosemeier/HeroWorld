@@ -185,6 +185,11 @@ pub enum Who {
     /// in the colours of the hero with these looks (their key), wearing a
     /// home-made cape and the hero's emblem. One of [`FAN_LOOKS`].
     Fan(u64, u8),
+    /// A hero's nemesis, by the looks byte the server sends (see
+    /// [`hw_sim::nemesis::of_look`]): the gang they rose from, who they
+    /// are and the cut of their costume. Caped and masked like a hero, in
+    /// the colours a hero would never wear.
+    Nemesis(u8),
 }
 
 /// Looks a hero's fans come in: even ones are children.
@@ -962,6 +967,146 @@ pub fn npc_hero(builder: &CharacterBuilder, index: u8) -> CharacterConfig {
     for (g, hex) in colours {
         c.garment_colors.insert(g.to_string(), hex.to_string());
     }
+    c
+}
+
+/// The loud colour of a nemesis with these looks (their cape's lining,
+/// their emblem; the radio shows their words in it): four per gang.
+pub fn nemesis_colour(look: u8) -> &'static str {
+    const LOUD: [[&str; 4]; 4] = [
+        ["#2ad4ff", "#ff3aa8", "#c8ff2a", "#ff7a1a"],
+        ["#d81e3a", "#e2b23a", "#9a3aff", "#f2f0e8"],
+        ["#7dff3a", "#b03aff", "#ffe02a", "#2affc8"],
+        ["#f2c230", "#e8452a", "#3ad0c0", "#f0ece0"],
+    ];
+    LOUD[(look >> 6) as usize][(look & 3) as usize]
+}
+
+/// A hero's nemesis (see `hw_sim::nemesis`): the costume of a villain who
+/// means to be in the papers. Each gang's own cut (a greaser's leathers, a
+/// Syndicate suit, a lab's rubber, a pirate's coat) under a long cape with
+/// a collar, a mask, and a chest emblem; dark cloth with one loud colour
+/// that no hero in town wears. The same byte, the same person.
+pub fn nemesis(builder: &CharacterBuilder, look: u8) -> actors_generator::CharacterConfig {
+    use hw_net::Faction;
+    let (gang, name, woman, cut) = hw_sim::nemesis::of_look(look);
+    let catalog = builder.catalog();
+    let seed = name_seed(name);
+    let mut c = golden_age(catalog, seed, true);
+    let mut rng = hw_core::Seed(seed as u64).child("nemesis").rng();
+    let has = |id: &str| catalog.garments.iter().any(|g| g.id == id);
+    let b = &mut c.body;
+    b.gender = if woman { 0.0 } else { 1.0 };
+    b.age_years = rng.range(32.0, 52.0);
+    b.muscle = if woman { 0.62 } else { 0.9 };
+    b.weight = rng.range(0.42, 0.58);
+    b.height = if woman { 0.7 } else { 0.95 };
+    c.beard = "none".into();
+    c.skin = actors_generator::SkinKind::Procedural;
+    c.skin_color = Some(
+        ["#e8c4a4", "#c99a74", "#f0d2bc", "#8a5a3c"][(cut as usize / 2) % 4].into(),
+    );
+    c.hair_color = Some(["#0e0d10", "#d8d6d0", "#7a1410", "#1c1a2a"][(cut as usize) % 4].into());
+    // (garments, the dark cloth, cape, collar, mask, emblem, symbol)
+    type Cut = (
+        &'static [&'static str],
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+        &'static str,
+    );
+    let (garments, dark, cape, collar, mask, emblem, symbol): Cut = match gang {
+        // Chrome and black leather, electric colours.
+        Faction::Jackets => (
+            &["jacket-jeans", "gauntlet-gloves", "biker-boots"],
+            "#131317",
+            "pointed",
+            "standing",
+            "domino",
+            "shield",
+            "bolt",
+        ),
+        // Velvet and a slouch hat: the shadow behind the Syndicate.
+        Faction::Syndicate => (
+            if woman {
+                &["suit-female", "fedora-tilted", "gloves-short", "black-shoes"]
+            } else {
+                &["suit-double", "fedora-tilted", "gloves-short", "black-shoes"]
+            },
+            "#24122a",
+            "long",
+            "standing",
+            "domino",
+            "diamond",
+            "star",
+        ),
+        // Rubber, glass and something glowing: the Doctor's best pupil.
+        Faction::Lab => (
+            &["worksuit", "gauntlet-gloves", "cuffed-knee-boots"],
+            "#1c2420",
+            "scalloped",
+            "flared",
+            "cowl",
+            "hexagon",
+            "atom",
+        ),
+        // A coat, boots and the sky: a pirate with a name to make.
+        _ => (
+            &[
+                "worksuit",
+                "open-coat",
+                "gauntlet-gloves",
+                "cuffed-knee-boots",
+            ],
+            "#2a1014",
+            "classic",
+            "flared",
+            "bandit",
+            "circle",
+            "rocket",
+        ),
+    };
+    let loud = nemesis_colour(look);
+    c.outfit = garments
+        .iter()
+        .filter(|g| has(g))
+        .map(|g| g.to_string())
+        .collect();
+    c.garment_colors.clear();
+    for g in garments {
+        let trim = matches!(
+            *g,
+            "gauntlet-gloves" | "gloves-short" | "cuffed-knee-boots" | "biker-boots"
+        );
+        // Every other cut wears the loud colour on gloves and boots too.
+        let hex = if trim && cut >= 4 { loud } else { dark };
+        c.garment_colors.insert(g.to_string(), hex.to_string());
+    }
+    if gang == Faction::Lab {
+        // The Aether shows in their eyes.
+        c.eye_color = Some(loud.into());
+        c.eye_glow = 0.8;
+    }
+    c.costume = actors_generator::CostumeLook {
+        cape: cape.into(),
+        collar: collar.into(),
+        cape_color: "#0c0c10".into(),
+        lining_color: loud.into(),
+        mask: mask.into(),
+        mask_color: if mask == "cowl" { dark.into() } else { "#08080a".into() },
+        belt: "buckle".into(),
+        belt_color: "#0c0c10".into(),
+        buckle_color: loud.into(),
+        emblem: emblem.into(),
+        symbol: symbol.into(),
+        emblem_size: 0.6,
+        emblem_color: "#0c0c10".into(),
+        symbol_color: loud.into(),
+        rim_color: loud.into(),
+        ..Default::default()
+    };
     c
 }
 
@@ -2169,12 +2314,16 @@ pub fn build_sharing_with(
         Who::Street(act, k) => (false, name_seed(&format!("street {act:?} {k}"))),
         Who::Guest(k) => (false, name_seed(&format!("club guest {k}"))),
         Who::Fan(key, k) => (false, name_seed(&format!("fan {k}")) ^ *key as u32),
+        Who::Nemesis(look) => (false, 9_800 + *look as u32),
     };
     let mut allowed = allow(hero);
     if matches!(who, Who::Sidekick(_) | Who::Herobot(_)) {
         allowed.races = Some(Flags::List(vec!["human".into(), "robot".into()]));
     }
-    if matches!(who, Who::Street(..) | Who::Guest(_) | Who::Officer(_)) {
+    if matches!(
+        who,
+        Who::Street(..) | Who::Guest(_) | Who::Officer(_) | Who::Nemesis(_)
+    ) {
         // Costumes (a dinner jacket, an aviator's cap): picked by hand,
         // all of the era, from the whole wardrobe.
         allowed.clothing = None;
@@ -2189,6 +2338,7 @@ pub fn build_sharing_with(
     let config = match (who, config) {
         (Who::Villain(kind, look), _) => villain(builder, *kind, *look),
         (Who::NpcHero(i), _) => npc_hero(builder, *i),
+        (Who::Nemesis(look), _) => nemesis(builder, *look),
         (Who::Sidekick(theme), _) => sidekick(builder, *theme),
         (Who::Herobot(slot), _) => herobot(builder, *slot),
         (Who::Medic, _) => medic(builder),
@@ -2219,7 +2369,7 @@ pub fn build_sharing_with(
         Who::Hero(_) | Who::Look(_) | Who::NpcHero(_) | Who::Herobot(_) | Who::Statue(_) => {
             HERO_CLIPS
         }
-        Who::Villain(..) => VILLAIN_CLIPS,
+        Who::Villain(..) | Who::Nemesis(_) => VILLAIN_CLIPS,
         Who::Sidekick(_) => SIDEKICK_CLIPS,
         Who::Citizen(_) | Who::Medic | Who::Officer(_) | Who::Fan(..) => CITIZEN_CLIPS,
         Who::Street(..) | Who::Guest(_) => STREET_CLIPS,
@@ -2252,6 +2402,9 @@ pub fn build_sharing_with(
     if hero {
         poses::add_hero_clips(&mut c.model).map_err(|e| format!("{who:?}: {e}"))?;
         poses::swing_cape(&mut c);
+    }
+    if matches!(who, Who::Nemesis(_)) {
+        poses::add_cuffed_clip(&mut c.model).map_err(|e| format!("{who:?}: {e}"))?;
     }
     if matches!(who, Who::Sidekick(_)) {
         // Its tricks while its hero stands about (see `tricks`).

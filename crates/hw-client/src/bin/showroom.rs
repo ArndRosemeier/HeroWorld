@@ -40,7 +40,7 @@ fn model(name: &str, lod: Lod, paint: u8) -> Mesh {
         "taxi" => taxi_into(&mut b, lod, true),
         "taxi_open" => taxi_into(&mut b, lod, false),
         "cap" => return hw_client::policeview::cap(),
-        n if n.starts_with("officer") => {}
+        n if n.starts_with("officer") || n.starts_with("nemesis") => {}
         "wibbet" | "drakelet" | "driftbell" => {}
         "patrol" => hw_client::carmesh::patrol_into(&mut b, lod, true),
         "patrol_open" => hw_client::carmesh::patrol_into(&mut b, lod, false),
@@ -225,6 +225,33 @@ fn main() -> EngineResult<()> {
                         .with_pitch_deg(at[3])
                         .with_scale(at[4]),
                 )?;
+            }
+            // `HW_SHOW=nemesis` (the first of each gang in a row) or
+            // `nemesis<look>` (one, by its looks byte): a hero's nemesis.
+            if let Some(k) = show.strip_prefix("nemesis") {
+                use hw_client::people::{packs_dir, People, Who};
+                let looks: Vec<u8> = match k.parse::<u8>() {
+                    Ok(look) => vec![look],
+                    // A gang each: a different name and cut.
+                    Err(_) => vec![0x04, 0x40 | 0x09, 0x80 | 0x16, 0xc0 | 0x1b],
+                };
+                let dir = packs_dir().expect("the Actors packs (assets/packs)");
+                let people = People::start(dir);
+                for look in &looks {
+                    people.request(Who::Nemesis(*look), 0);
+                }
+                let mut built = people.wait(looks.len());
+                built.sort_by(|a, b| a.who.cmp(&b.who));
+                let n = built.len() as f32;
+                for (i, b) in built.into_iter().enumerate() {
+                    let e = world.spawn_animated_shared(
+                        b.model,
+                        Place::new((i as f32 - (n - 1.0) * 0.5) * 1.3, 0.0, 0.0)
+                            .with_yaw_deg(env_f("HW_TURN", 0.0)),
+                    )?;
+                    world
+                        .play_animation(e, &std::env::var("HW_CLIP").unwrap_or("idle".into()))?;
+                }
             }
             // `HW_SHOW=wibbet|drakelet|driftbell`: the town's animals, their
             // three colourings in a row, playing `HW_CLIP` (`HW_LOD` picks

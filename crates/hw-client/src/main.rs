@@ -669,6 +669,16 @@ fn main() -> EngineResult<()> {
     // and the paper. The press cuttings live in the hero's file.
     let mut fame = hw_client::fameview::FameView::default();
     fame.load(profile.cuttings.clone());
+    // The hero's nemesis: their voice on the radio, their name, the feud's
+    // turns for the paper. `HW_NEMESIS=<gang 0-3>[,<times beaten>]` makes
+    // one who strikes at once and `HW_NEMESIS_UI=1` shows the radio and
+    // the name card (screenshots).
+    let mut nemesis = hw_client::nemesisview::NemesisView::default();
+    let mut force_nemesis: Option<(u8, u8)> = std::env::var("HW_NEMESIS").ok().map(|v| {
+        let mut n = v.split(',').map(|x| x.trim().parse::<u8>().unwrap_or(0));
+        (n.next().unwrap_or(0), n.next().unwrap_or(0))
+    });
+    let demo_nemesis = std::env::var_os("HW_NEMESIS_UI").is_some();
     let mut cuttings_saved = fame.cuttings.clone();
     // `HW_SCRAPBOOK=1` opens the press cuttings at start, `HW_HEADLINE=1`
     // prints a front page (screenshots).
@@ -2760,6 +2770,7 @@ fn main() -> EngineResult<()> {
                     riders.clear(world, &crowd);
                     bus_folk.clear(world, &crowd);
                     fame.clear(world, &mut crowd);
+                    nemesis.clear();
                     crowd.clear(world);
                     sweepers.clear(world);
                     critters.clear(world);
@@ -3334,6 +3345,11 @@ fn main() -> EngineResult<()> {
                                 "Starting: {} (the sirens tell you where)",
                                 k.name()
                             ));
+                        }
+                        A::Nemesis(gang, beaten) => {
+                            cheated = true;
+                            session.debug_nemesis(gang, beaten);
+                            fight.say("Your nemesis is on the way: stay in the street");
                         }
                         A::Incident(k) => {
                             session.debug_incident(k);
@@ -4107,6 +4123,28 @@ fn main() -> EngineResult<()> {
             for m in &news {
                 fame.hear(m, fame_hero);
             }
+            // Word of a nemesis: the radio, the street, the paper.
+            {
+                let me = session.my_player();
+                for m in &news {
+                    nemesis.hear(
+                        m,
+                        me,
+                        |p| {
+                            if Some(p) == me {
+                                Some(name.clone())
+                            } else {
+                                session.player_name(p)
+                            }
+                        },
+                        fame_hero,
+                        &mut fight,
+                    );
+                }
+                for (deed, at) in nemesis.deeds.drain(..) {
+                    fame.note(deed, at);
+                }
+            }
             // The host's word on a swap of augments goes to the bag.
             news.retain(|m| {
                 let hw_net::ToClient::Swap(swap) = m else {
@@ -4813,6 +4851,8 @@ fn main() -> EngineResult<()> {
                         let v = VillainKind::of(k).expect("a villain");
                         Who::Villain(v, own_look.unwrap_or(h.id.0) % v.looks())
                     }
+                    // A hero's nemesis, in the looks the server gave them.
+                    hw_net::EntityKind::Nemesis => Who::Nemesis(h.mount.map_or(0, |m| m.1)),
                     // A townsperson in a crime: one of the citizens' looks.
                     hw_net::EntityKind::Bystander => {
                         Who::Citizen(own_look.unwrap_or(h.id.0) % hw_sim::citizens::LOOKS)
@@ -6336,6 +6376,15 @@ fn main() -> EngineResult<()> {
                 let hero_at = session.my_position(&heroes).map(|p| p.as_vec3());
                 story.panel(frame.ui.ctx(), hero_at);
                 cases.panel(frame.ui.ctx(), hero_at);
+                // The nemesis on the radio, and their name as they show.
+                if let Some(f) = force_nemesis.filter(|_| hero_at.is_some()) {
+                    session.debug_nemesis(f.0, f.1);
+                    force_nemesis = None;
+                }
+                if demo_nemesis {
+                    nemesis.demo(&name);
+                }
+                nemesis.draw(frame.ui.ctx(), frame.dt);
                 // The chat window: what was said near the hero this frame,
                 // Starling on the wrist radio, and what the player types.
                 {

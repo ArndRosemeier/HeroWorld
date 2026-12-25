@@ -500,6 +500,7 @@ impl EntityKind {
                 | EntityKind::Gunner
                 | EntityKind::Legionary
                 | EntityKind::Zapper
+                | EntityKind::Nemesis
         )
     }
 

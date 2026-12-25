@@ -173,6 +173,12 @@ impl FameView {
         }
     }
 
+    /// A deed the news does not carry by itself (a turn in the hero's
+    /// feud with their nemesis): printed like the rest.
+    pub fn note(&mut self, deed: Deed, at: Option<Vec3>) {
+        self.heard.push(Heard { deed, at });
+    }
+
     /// The heroes the townsfolk may stop for, from this frame's entities.
     pub fn stars(&self, heroes: &[EntityState], mine: Option<NetId>) -> Vec<Star> {
         heroes

@@ -23,6 +23,34 @@ pub enum Deed {
     Chapter(u8, u8),
     /// A new step of fame.
     Fame(Fame),
+    /// The hero's feud with their nemesis took a turn: which, and the
+    /// villain's name.
+    Nemesis(Grudge, String),
+}
+
+/// A turn in a hero's feud with their nemesis (see `hw_sim::nemesis`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Grudge {
+    /// A villain swore revenge.
+    Sworn,
+    /// The hero beat them and the Patrol took them away.
+    Caught,
+    /// They are out again.
+    Escaped,
+    /// They beat the hero.
+    Lost,
+    /// Beaten at their last stand: put away for good.
+    Locked,
+}
+
+impl Grudge {
+    pub const ALL: [Grudge; 5] = [
+        Grudge::Sworn,
+        Grudge::Caught,
+        Grudge::Escaped,
+        Grudge::Lost,
+        Grudge::Locked,
+    ];
 }
 
 /// The picture on the front page: an ink silhouette (see `paper`).
@@ -40,10 +68,11 @@ pub enum Picture {
     Helmet,
     Mole,
     Rubble,
+    Mask,
 }
 
 impl Picture {
-    pub const ALL: [Picture; 12] = [
+    pub const ALL: [Picture; 13] = [
         Picture::Star,
         Picture::Fist,
         Picture::Flame,
@@ -56,6 +85,7 @@ impl Picture {
         Picture::Helmet,
         Picture::Mole,
         Picture::Rubble,
+        Picture::Mask,
     ];
 
     pub fn code(self) -> u8 {
@@ -314,6 +344,76 @@ pub fn write(deed: &Deed, fame: Fame, name: &str, place: &str, k: u64, number: u
             format!("Hero Hall: \"{done} of his {of} schemes are undone. {who} is on his heels.\""),
             Picture::Fist,
         ),
+        Deed::Nemesis(turn, villain) => {
+            let (kicker, heads, sub, picture): (&str, [&str; 3], String, Picture) = match turn {
+                Grudge::Sworn => (
+                    "A NEW MENACE",
+                    [
+                        "{N} SWEARS REVENGE ON {H}",
+                        "WHO IS {N}?",
+                        "{H} HAS AN ENEMY: {N}",
+                    ],
+                    format!(
+                        "A masked figure calling themselves {villain} has sworn to ruin {who}. Sky Patrol: \"We are looking into it.\""
+                    ),
+                    Picture::Mask,
+                ),
+                Grudge::Caught => (
+                    "IN IRONS",
+                    [
+                        "{H} COLLARS {N}",
+                        "{N} CAUGHT{AT}",
+                        "{N} BEATEN, PATROL TAKES OVER",
+                    ],
+                    format!(
+                        "{who} left {villain} for the Patrol's cruiser. Headquarters: \"Our cells are escape-proof.\""
+                    ),
+                    Picture::Cuffs,
+                ),
+                Grudge::Escaped => (
+                    "JAILBREAK",
+                    [
+                        "{N} ESCAPES!",
+                        "{N} AT LARGE AGAIN",
+                        "EMPTY CELL AT SKY PATROL",
+                    ],
+                    format!(
+                        "Bars bent, a guard asleep, and a note on the bunk for {who}: \"See you soon. {villain}.\""
+                    ),
+                    Picture::Mask,
+                ),
+                Grudge::Lost => (
+                    "BLACK DAY",
+                    [
+                        "{N} LEAVES {H} IN THE DUST",
+                        "{H} BEATEN{AT}",
+                        "{N} LAUGHS LAST",
+                    ],
+                    format!(
+                        "{who} was helped from the street. {villain}, to our reporter: \"Tell the Comet to spell my name right.\""
+                    ),
+                    Picture::Mask,
+                ),
+                Grudge::Locked => (
+                    "IT IS OVER",
+                    [
+                        "{N} LOCKED AWAY FOR GOOD",
+                        "{H} ENDS THE FEUD",
+                        "THE LAST OF {N}",
+                    ],
+                    format!(
+                        "No cell held {villain} until {who} filled it a fourth time. The Patrol has thrown away the key."
+                    ),
+                    Picture::Cuffs,
+                ),
+            };
+            (
+                kicker,
+                pick(&heads, k / 5).replace("{N}", &villain.to_uppercase()),
+                sub,
+                picture,
+            )
+        }
         Deed::Fame(step) => {
             let (head, sub): (&str, String) = match step {
                 Fame::Nobody => ("WHO WAS THAT?", "Readers, write in.".to_string()),
@@ -381,6 +481,9 @@ mod tests {
         deeds.push(Deed::Case("the Chrome Jackets".into()));
         deeds.push(Deed::Chapter(2, 7));
         deeds.push(Deed::Chapter(7, 7));
+        for g in Grudge::ALL {
+            deeds.push(Deed::Nemesis(g, "Madame Midnight".into()));
+        }
         deeds.extend(Fame::ALL.into_iter().map(Deed::Fame));
         for d in &deeds {
             for fame in Fame::ALL {
