@@ -227,14 +227,14 @@ fn main() -> EngineResult<()> {
                 )?;
             }
             // `HW_SHOW=nemesis` (the first of each gang in a row) or
-            // `nemesis<look>` (one, by its looks byte): a hero's nemesis.
+            // `nemesis<look>-<look>...` (by their looks bytes): heroes' nemeses.
             if let Some(k) = show.strip_prefix("nemesis") {
                 use hw_client::people::{packs_dir, People, Who};
-                let looks: Vec<u8> = match k.parse::<u8>() {
-                    Ok(look) => vec![look],
+                let mut looks: Vec<u8> = k.split('-').filter_map(|n| n.parse().ok()).collect();
+                if looks.is_empty() {
                     // A gang each: a different name and cut.
-                    Err(_) => vec![0x04, 0x40 | 0x09, 0x80 | 0x16, 0xc0 | 0x1b],
-                };
+                    looks = vec![0x04, 0x40 | 0x09, 0x80 | 0x16, 0xc0 | 0x1b];
+                }
                 let dir = packs_dir().expect("the Actors packs (assets/packs)");
                 let people = People::start(dir);
                 for look in &looks {
@@ -246,7 +246,7 @@ fn main() -> EngineResult<()> {
                 for (i, b) in built.into_iter().enumerate() {
                     let e = world.spawn_animated_shared(
                         b.model,
-                        Place::new((i as f32 - (n - 1.0) * 0.5) * 1.3, 0.0, 0.0)
+                        Place::new(0.0, 0.0, (i as f32 - (n - 1.0) * 0.5) * 1.3)
                             .with_yaw_deg(env_f("HW_TURN", 0.0)),
                     )?;
                     world

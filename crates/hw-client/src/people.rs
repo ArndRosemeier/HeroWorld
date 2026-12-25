@@ -984,7 +984,7 @@ pub fn nemesis_colour(look: u8) -> &'static str {
 
 /// A hero's nemesis (see `hw_sim::nemesis`): the costume of a villain who
 /// means to be in the papers. Each gang's own cut (a greaser's leathers, a
-/// Syndicate suit, a lab's rubber, a pirate's coat) under a long cape with
+/// Syndicate suit, a lab's rubber, a pirate's sea boots) under a cape with
 /// a collar, a mask, and a chest emblem; dark cloth with one loud colour
 /// that no hero in town wears. The same byte, the same person.
 pub fn nemesis(builder: &CharacterBuilder, look: u8) -> actors_generator::CharacterConfig {
@@ -1031,7 +1031,12 @@ pub fn nemesis(builder: &CharacterBuilder, look: u8) -> actors_generator::Charac
         // Velvet and a slouch hat: the shadow behind the Syndicate.
         Faction::Syndicate => (
             if woman {
-                &["suit-female", "fedora-tilted", "gloves-short", "black-shoes"]
+                &[
+                    "blouse-pencil-skirt",
+                    "fedora-tilted",
+                    "gloves-long",
+                    "black-shoes",
+                ]
             } else {
                 &["suit-double", "fedora-tilted", "gloves-short", "black-shoes"]
             },
@@ -1044,7 +1049,14 @@ pub fn nemesis(builder: &CharacterBuilder, look: u8) -> actors_generator::Charac
         ),
         // Rubber, glass and something glowing: the Doctor's best pupil.
         Faction::Lab => (
-            &["worksuit", "gauntlet-gloves", "cuffed-knee-boots"],
+            &[
+                "briefs",
+                "future-vest",
+                "future-trousers",
+                "future-belt",
+                "gloves-medium",
+                "leather-boots",
+            ],
             "#1c2420",
             "scalloped",
             "flared",
@@ -1052,14 +1064,9 @@ pub fn nemesis(builder: &CharacterBuilder, look: u8) -> actors_generator::Charac
             "hexagon",
             "atom",
         ),
-        // A coat, boots and the sky: a pirate with a name to make.
+        // Stripes, riding boots and the sky: a pirate with a name to make.
         _ => (
-            &[
-                "worksuit",
-                "open-coat",
-                "gauntlet-gloves",
-                "cuffed-knee-boots",
-            ],
+            &["striped-shirt-jeans", "gauntlet-gloves", "riding-boots"],
             "#2a1014",
             "classic",
             "flared",
@@ -1078,17 +1085,42 @@ pub fn nemesis(builder: &CharacterBuilder, look: u8) -> actors_generator::Charac
     for g in garments {
         let trim = matches!(
             *g,
-            "gauntlet-gloves" | "gloves-short" | "cuffed-knee-boots" | "biker-boots"
+            "gauntlet-gloves"
+                | "gloves-short"
+                | "gloves-long"
+                | "gloves-medium"
+                | "leather-boots"
+                | "riding-boots"
+                | "biker-boots"
+                | "future-belt"
         );
         // Every other cut wears the loud colour on gloves and boots too.
         let hex = if trim && cut >= 4 { loud } else { dark };
         c.garment_colors.insert(g.to_string(), hex.to_string());
+    }
+    // Hair that sits under a hat or a mask: slicked back, or a sharp bob.
+    c.hair = Some(
+        match (woman, cut % 2) {
+            (true, 0) => "hair-bob-blunt",
+            (true, _) => "hair-updo-50s",
+            (false, 0) => "hair-short-slick",
+            (false, _) => "hair-swept-back",
+        }
+        .into(),
+    );
+    if c.outfit.iter().any(|g| g == "fedora-tilted") && !woman {
+        // Under the slouch hat: cropped (a full head of hair comes
+        // through the crown).
+        c.hair = None;
     }
     if gang == Faction::Lab {
         // The Aether shows in their eyes.
         c.eye_color = Some(loud.into());
         c.eye_glow = 0.8;
     }
+    // A belt and a chest emblem lie on the skin: under a suit's jacket or
+    // a thick sweater they only show in patches, so those go without.
+    let tight = matches!(gang, Faction::Jackets | Faction::Lab);
     c.costume = actors_generator::CostumeLook {
         cape: cape.into(),
         collar: collar.into(),
@@ -1096,10 +1128,10 @@ pub fn nemesis(builder: &CharacterBuilder, look: u8) -> actors_generator::Charac
         lining_color: loud.into(),
         mask: mask.into(),
         mask_color: if mask == "cowl" { dark.into() } else { "#08080a".into() },
-        belt: "buckle".into(),
+        belt: if tight { "buckle" } else { "none" }.into(),
         belt_color: "#0c0c10".into(),
         buckle_color: loud.into(),
-        emblem: emblem.into(),
+        emblem: if tight { emblem } else { "none" }.into(),
         symbol: symbol.into(),
         emblem_size: 0.6,
         emblem_color: "#0c0c10".into(),
