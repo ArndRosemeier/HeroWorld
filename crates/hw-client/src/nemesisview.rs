@@ -153,10 +153,9 @@ impl NemesisView {
                     });
                 }
                 match what {
-                    event::BORN => self.deeds.push((
-                        Deed::Nemesis(Grudge::Sworn, name.to_string()),
-                        hero_at,
-                    )),
+                    event::BORN => self
+                        .deeds
+                        .push((Deed::Nemesis(Grudge::Sworn, name.to_string()), hero_at)),
                     event::ESCAPED => self
                         .deeds
                         .push((Deed::Nemesis(Grudge::Escaped, name.to_string()), None)),
@@ -330,7 +329,10 @@ fn transmission(
         a(uikit::mix(glass, t.colour, flicker)),
         a(glass),
     );
-    let clip = painter.with_clip_rect(egui::Rect::from_center_size(c, egui::vec2(rad * 2.0, rad * 2.0)));
+    let clip = painter.with_clip_rect(egui::Rect::from_center_size(
+        c,
+        egui::vec2(rad * 2.0, rad * 2.0),
+    ));
     let mut y = c.y - rad;
     while y < c.y + rad {
         let half = (rad * rad - (y - c.y) * (y - c.y)).max(0.0).sqrt();
@@ -451,21 +453,45 @@ mod tests {
         let name = |_: PlayerId| Some("Captain Comet".to_string());
         let me = Some(PlayerId(1));
         // Someone else's nemesis on the radio: nothing for us.
-        v.hear(&news(2, event::TAUNT), me, name, Some(Vec3::ZERO), &mut fight);
+        v.hear(
+            &news(2, event::TAUNT),
+            me,
+            name,
+            Some(Vec3::ZERO),
+            &mut fight,
+        );
         assert!(v.waiting.is_empty() && fight.said.is_empty() && v.mine.is_none());
         // In the street we hear them, but it is not our headline.
-        v.hear(&news(2, event::BEATEN), me, name, Some(Vec3::ZERO), &mut fight);
+        v.hear(
+            &news(2, event::BEATEN),
+            me,
+            name,
+            Some(Vec3::ZERO),
+            &mut fight,
+        );
         assert_eq!(fight.said.len(), 1);
         assert!(v.deeds.is_empty() && v.card.is_none());
         // Ours: the radio, with the names filled in, and the paper.
-        v.hear(&news(1, event::BORN), me, name, Some(Vec3::ZERO), &mut fight);
+        v.hear(
+            &news(1, event::BORN),
+            me,
+            name,
+            Some(Vec3::ZERO),
+            &mut fight,
+        );
         assert_eq!(v.waiting.len(), 1);
         let t = &v.waiting[0];
         assert!(!t.text.contains('{'), "{}", t.text);
         assert!(matches!(v.deeds[0].0, Deed::Nemesis(Grudge::Sworn, _)));
         assert_eq!(v.mine.as_ref().map(|m| m.1), Some(1));
         // They show: their name across the screen, the radio falls silent.
-        v.hear(&news(1, event::HERE), me, name, Some(Vec3::ZERO), &mut fight);
+        v.hear(
+            &news(1, event::HERE),
+            me,
+            name,
+            Some(Vec3::ZERO),
+            &mut fight,
+        );
         assert!(v.card.is_some() && v.waiting.is_empty());
     }
 

@@ -47,8 +47,13 @@ fn they_come_round_a_corner_of_the_real_town_and_reach_the_hero() {
         };
         sim.nemesis.hurry = true;
         let tick = sim.tick;
-        sim.nemesis
-            .force(&mut sim.world, ME, gangs[k as usize % 4], (k % 4) as u8, tick);
+        sim.nemesis.force(
+            &mut sim.world,
+            ME,
+            gangs[k as usize % 4],
+            (k % 4) as u8,
+            tick,
+        );
         let mut came = None;
         for _ in 0..TICK_HZ * 30 {
             stand(&mut sim);
@@ -82,7 +87,10 @@ fn they_come_round_a_corner_of_the_real_town_and_reach_the_hero() {
                 "place {k}: a {kind:?} stands in a building at {p:?}"
             );
             let d = p.distance(at);
-            assert!((10.0..70.0).contains(&d), "place {k}: {d:.0} m from the hero");
+            assert!(
+                (10.0..70.0).contains(&d),
+                "place {k}: {d:.0} m from the hero"
+            );
         }
         if !hw_sim::combat::in_sight(&solids, at + DVec3::Y * 1.2, from + DVec3::Y * 1.2) {
             hidden += 1;
@@ -113,7 +121,9 @@ fn they_come_round_a_corner_of_the_real_town_and_reach_the_hero() {
             stand(&mut sim);
         }
         assert!(
-            !sim.enemies().iter().any(|e| e.1 == EnemyKind::Nemesis && e.3.fighting()),
+            !sim.enemies()
+                .iter()
+                .any(|e| e.1 == EnemyKind::Nemesis && e.3.fighting()),
             "place {k}: the nemesis is gone"
         );
     }

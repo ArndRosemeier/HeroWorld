@@ -19,7 +19,11 @@ const ME: PlayerId = PlayerId(1);
 fn world(level: u8, powers: &[PowerId]) -> (Sim, NetId) {
     let mut sim = Sim::with_solids(Seed(11), Arc::new(Obstacles::flat(GROUND_Y)));
     sim.set_spawn((DVec2::ZERO, DVec2::X));
-    let hero = sim.spawn_hero_with(ME, DVec3::new(0.0, GROUND_Y, 0.0), hero_sheet(level, powers));
+    let hero = sim.spawn_hero_with(
+        ME,
+        DVec3::new(0.0, GROUND_Y, 0.0),
+        hero_sheet(level, powers),
+    );
     sim.step();
     (sim, hero)
 }
@@ -133,7 +137,13 @@ fn they_strike_escape_arrest_and_come_back_stronger_until_their_last_stand() {
     for meeting in 0..=nemesis::LAST {
         // They say they are coming, then come, with their crew.
         let said = play(&mut sim, hero, 30.0, |sim, _| the_nemesis(sim).is_some());
-        let (id, f) = the_nemesis(&mut sim).unwrap_or_else(|| panic!("no strike at meeting {meeting}: {said:?} hero {:?} {:?}", sim.body(hero), sim.fighter(hero).map(|f| (f.status, f.health))));
+        let (id, f) = the_nemesis(&mut sim).unwrap_or_else(|| {
+            panic!(
+                "no strike at meeting {meeting}: {said:?} hero {:?} {:?}",
+                sim.body(hero),
+                sim.fighter(hero).map(|f| (f.status, f.health))
+            )
+        });
         assert!(said.iter().any(|e| e.0 == event::COMING), "{said:?}");
         let here = if meeting == nemesis::LAST {
             event::LAST_STAND
@@ -213,7 +223,11 @@ fn a_hero_who_goes_down_is_gloated_over_and_keeps_what_they_have() {
     assert!(said.iter().any(|e| e.0 == event::GLOATS), "{said:?}");
     let after = sim.sheet(ME).expect("sheet");
     assert_eq!(after.nemesis.won, 1);
-    assert_eq!(after.nemesis.beaten, nemesis::LAST, "they are no weaker for it");
+    assert_eq!(
+        after.nemesis.beaten,
+        nemesis::LAST,
+        "they are no weaker for it"
+    );
     assert!(after.karma >= before.karma && after.lifetime >= before.lifetime);
     // They and their crew walk off and are gone; nobody is left standing
     // about, and the spot is free for the next time.

@@ -416,9 +416,14 @@ fn events_tab(ui: &mut egui::Ui, info: &DebugInfo, out: &mut Vec<DebugAction>) {
     ui.add_space(6.0);
     ui.label(egui::RichText::new("Your nemesis").strong());
     ui.label("Comes for you within seconds, out in the street (not indoors, in the air or at Hero Hall).");
-    for (g, gang) in ["Chrome Jackets", "Velvet Syndicate", "The Doctor's lab", "Sky pirates"]
-        .iter()
-        .enumerate()
+    for (g, gang) in [
+        "Chrome Jackets",
+        "Velvet Syndicate",
+        "The Doctor's lab",
+        "Sky pirates",
+    ]
+    .iter()
+    .enumerate()
     {
         ui.horizontal(|ui| {
             ui.add_sized([130.0, 20.0], egui::Label::new(*gang));

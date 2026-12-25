@@ -5613,9 +5613,7 @@ fn doctor_storm(
             } else {
                 DOCTOR_STORM_HIT
             };
-            let dmg = enemy_spec(en.kind).damage
-                * storm_hit
-                * level_scale(actors[i].f.level);
+            let dmg = enemy_spec(en.kind).damage * storm_hit * level_scale(actors[i].f.level);
             for k in 0..actors.len() {
                 let a = &actors[k];
                 if a.hero.is_none()

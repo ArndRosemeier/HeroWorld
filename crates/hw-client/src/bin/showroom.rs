@@ -249,8 +249,7 @@ fn main() -> EngineResult<()> {
                         Place::new(0.0, 0.0, (i as f32 - (n - 1.0) * 0.5) * 1.3)
                             .with_yaw_deg(env_f("HW_TURN", 0.0)),
                     )?;
-                    world
-                        .play_animation(e, &std::env::var("HW_CLIP").unwrap_or("idle".into()))?;
+                    world.play_animation(e, &std::env::var("HW_CLIP").unwrap_or("idle".into()))?;
                 }
             }
             // `HW_SHOW=wibbet|drakelet|driftbell`: the town's animals, their

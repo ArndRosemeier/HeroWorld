@@ -3,6 +3,15 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.343 (2026-12-25)
+
+- Heroes get a nemesis. Once the town knows your name (local hero, level 6), one of the villains you beat takes it personally: a masked rival with a name, a cape and a colour of their own, risen from the Chrome Jackets, the Velvet Syndicate, the Doctor's lab or the sky pirates.
+- They break into your wrist radio to taunt you, and they pick their moment: they like to come round a corner with a crew while you are busy in another fight. They stay away from Hero Hall, and they do not follow you indoors or into the air.
+- Beat them and the Sky Patrol takes them away. A minute later they have escaped, and next time they are tougher, bring more help and know a new trick. The fourth meeting is their last stand: win it and they are locked away for good, with a big reward and an augment.
+- If they beat you, they gloat and leave. You lose nothing but the fight.
+- The Daily Comet follows the feud: the oath, the arrest, the jailbreak and the end.
+- Unknown heroes are left alone, as before. Debug menu: "Your nemesis" calls one at once.
+
 ## 0.342 (2026-12-25)
 
 - City events: now and then the whole town is in trouble at once. The siren wails, bright star shells climb over the place so you can see it from anywhere, and the wrist radio, compass and map show it in red. Fly there.

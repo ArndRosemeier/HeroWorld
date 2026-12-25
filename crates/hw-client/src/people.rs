@@ -1003,9 +1003,8 @@ pub fn nemesis(builder: &CharacterBuilder, look: u8) -> actors_generator::Charac
     b.height = if woman { 0.7 } else { 0.95 };
     c.beard = "none".into();
     c.skin = actors_generator::SkinKind::Procedural;
-    c.skin_color = Some(
-        ["#e8c4a4", "#c99a74", "#f0d2bc", "#8a5a3c"][(cut as usize / 2) % 4].into(),
-    );
+    c.skin_color =
+        Some(["#e8c4a4", "#c99a74", "#f0d2bc", "#8a5a3c"][(cut as usize / 2) % 4].into());
     c.hair_color = Some(["#0e0d10", "#d8d6d0", "#7a1410", "#1c1a2a"][(cut as usize) % 4].into());
     // (garments, the dark cloth, cape, collar, mask, emblem, symbol)
     type Cut = (
@@ -1038,7 +1037,12 @@ pub fn nemesis(builder: &CharacterBuilder, look: u8) -> actors_generator::Charac
                     "black-shoes",
                 ]
             } else {
-                &["suit-double", "fedora-tilted", "gloves-short", "black-shoes"]
+                &[
+                    "suit-double",
+                    "fedora-tilted",
+                    "gloves-short",
+                    "black-shoes",
+                ]
             },
             "#24122a",
             "long",
@@ -1127,7 +1131,11 @@ pub fn nemesis(builder: &CharacterBuilder, look: u8) -> actors_generator::Charac
         cape_color: "#0c0c10".into(),
         lining_color: loud.into(),
         mask: mask.into(),
-        mask_color: if mask == "cowl" { dark.into() } else { "#08080a".into() },
+        mask_color: if mask == "cowl" {
+            dark.into()
+        } else {
+            "#08080a".into()
+        },
         belt: if tight { "buckle" } else { "none" }.into(),
         belt_color: "#0c0c10".into(),
         buckle_color: loud.into(),

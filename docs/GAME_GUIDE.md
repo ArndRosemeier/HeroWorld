@@ -2064,7 +2064,7 @@ town's own heroes count as local heroes, and Herobots as nobody.
   last 24 front pages, kept in the hero's file on this PC.
 - The **statue** in Hero Hall's plaza is the Doctor's story's reward, not a fame step.
 
-### Your nemesis (`hw-sim/src/nemesis.rs`, `hw-client/src/nemesisview.rs`, 0.340)
+### Your nemesis (`hw-sim/src/nemesis.rs`, `hw-client/src/nemesisview.rs`, 0.343)
 
 Villains ignore a hero nobody knows. A hero the town knows gets one villain who takes it
 personally.

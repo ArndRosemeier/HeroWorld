@@ -452,7 +452,14 @@ impl Nemeses {
     /// Tests, screenshots and the debug menu: `owner`'s hero has a nemesis
     /// from now (of `gang`, beaten `beaten` times), whatever their fame,
     /// who strikes as soon as they can.
-    pub fn force(&mut self, world: &mut World, owner: PlayerId, gang: Faction, beaten: u8, tick: u64) {
+    pub fn force(
+        &mut self,
+        world: &mut World,
+        owner: PlayerId,
+        gang: Faction,
+        beaten: u8,
+        tick: u64,
+    ) {
         let world_seed = Seed(world.resource::<Fights>().seed);
         for (h, mut p) in world.query::<(&Hero, &mut Progress)>().iter_mut(world) {
             if h.owner != owner {
@@ -586,12 +593,7 @@ impl Nemeses {
     ) -> Phase {
         let feud = h.feud;
         let pick = |salt: &str| {
-            (world_seed
-                .child(salt)
-                .child(feud.seed as u64)
-                .child(tick)
-                .0
-                & 0xff) as u8
+            (world_seed.child(salt).child(feud.seed as u64).child(tick).0 & 0xff) as u8
         };
         match w.phase {
             // A hero who came with a feud on (or whose hero file just came
@@ -616,8 +618,7 @@ impl Nemeses {
                 if tick < word_at {
                     return w.phase;
                 }
-                self.news
-                    .push(news(h, event::BORN, pick("born"), 0, h.at));
+                self.news.push(news(h, event::BORN, pick("born"), 0, h.at));
                 Phase::Quiet {
                     from: tick,
                     until: tick + self.wait(world_seed, &feud, FIRST_WAIT, tick),
@@ -694,11 +695,7 @@ impl Nemeses {
                 }
                 let (spot, id) = self.strike(world, tick, h, heroes.len(), at, facing);
                 let last = feud.beaten >= LAST;
-                let what = if last {
-                    event::LAST_STAND
-                } else {
-                    event::HERE
-                };
+                let what = if last { event::LAST_STAND } else { event::HERE };
                 self.news.push(news(h, what, pick("here"), id.0, at));
                 Phase::Fighting {
                     spot,
@@ -895,7 +892,12 @@ impl Nemeses {
             }
         }
         let salt = if last { "locked" } else { "beaten" };
-        let k = (world_seed.child(salt).child(h.feud.seed as u64).child(tick).0 & 0xff) as u8;
+        let k = (world_seed
+            .child(salt)
+            .child(h.feud.seed as u64)
+            .child(tick)
+            .0
+            & 0xff) as u8;
         if last {
             self.news.push(news(h, event::LOCKED, k, id.0, at));
             let lifetime = h.lifetime_after(karma);
