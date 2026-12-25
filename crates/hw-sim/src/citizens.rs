@@ -138,6 +138,10 @@ impl Leg {
     }
 }
 
+/// How long someone takes to step to their place at a kerb, and back to
+/// the crossing as the light changes (s).
+const KERB_STEP: f64 = 1.2;
+
 /// Whether a way over a carriageway may be taken.
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Wait {
@@ -469,6 +473,19 @@ impl Citizens {
         let speed = rng.range(1.1, 1.6);
         let pause = rng.range(3.0, 14.0);
         let legs = self.route(road as u32, start, side, &mut rng);
+        // Their place at a kerb: one of twelve, half a metre apart. From a
+        // hash of its own, so nobody's route or pace changes with it.
+        let k = s.child("kerb").0 % 12;
+        let room = ((k % 4) as f64 * 0.5 - 0.75, (k / 4) as f64 * 0.5);
+        // And where the way ends, each stops a little short of it: many
+        // ways end on one spot (a corner, a street's end).
+        let mut legs = legs;
+        let short = (s.child("stop").0 % 6) as f64 * 0.5;
+        if let Some(Leg::Street { from, to, .. }) = legs.last_mut() {
+            if (*to - *from).abs() > short + 1.0 {
+                *to -= short * (*to - *from).signum();
+            }
+        }
         let length: f64 = legs.iter().map(Leg::len).sum();
         if length < 1.0 {
             let (p, d) = home.sample(start, side);
@@ -483,9 +500,9 @@ impl Citizens {
         let off = rng.range(0.0, period);
         let t0 = ((time + off) / period).floor() * period - off;
         let round = |t0: f64, begun: f64| {
-            let out = self.walk(&legs, false, begun, speed, f64::INFINITY);
+            let out = self.walk(&legs, false, begun, (speed, room), f64::INFINITY);
             let turn = (t0 + half).max(out.err().unwrap_or(begun) + pause * 0.5);
-            let home = self.walk(&legs, true, turn, speed, f64::INFINITY);
+            let home = self.walk(&legs, true, turn, (speed, room), f64::INFINITY);
             (turn, home.err().unwrap_or(turn))
         };
         // The round before, as planned, may not be home yet.
@@ -501,7 +518,7 @@ impl Citizens {
                 (true, turn)
             }
         };
-        if let Ok((p, dir, v)) = self.walk(&legs, back, from, speed, time) {
+        if let Ok((p, dir, v)) = self.walk(&legs, back, from, (speed, room), time) {
             return Some(self.at(id, p, dir, v, look));
         }
         // Arrived: turned towards the shops while waiting.
@@ -872,14 +889,15 @@ impl Citizens {
 
     /// Where someone is at `now` who set off along `legs` (`back`: from
     /// the far end) at `begun`, walking at `speed`, waiting at kerbs for
-    /// the walk lights and crossing briskly: (where, heading, speed), or
-    /// once arrived, when that was.
+    /// the walk lights (`room`: their place there, metres beside and
+    /// behind the crossing's start) and crossing briskly: (where, heading,
+    /// speed), or once arrived, when that was.
     fn walk(
         &self,
         legs: &[Leg],
         back: bool,
         begun: f64,
-        speed: f64,
+        (speed, room): (f64, (f64, f64)),
         now: f64,
     ) -> Result<(DVec2, DVec2, f64), f64> {
         let mut t = begun;
@@ -902,9 +920,21 @@ impl Citizens {
                     None => (t, speed),
                 };
                 if now < start {
-                    // At the kerb, waiting for the walk light.
+                    // At the kerb, waiting for the walk light: each in a
+                    // place of their own beside or behind the spot the
+                    // route crosses from, not all on it. They step there
+                    // on arriving and back as the light changes.
                     let (p, d) = self.leg_at(leg, a);
-                    return Ok((p, d, 0.0));
+                    let shift = d.perp() * room.0 - d * room.1;
+                    let ramp = ((now - t).min(start - now) / KERB_STEP).clamp(0.0, 1.0);
+                    let ease = ramp * ramp * (3.0 - 2.0 * ramp);
+                    let stepping = ramp < 1.0 && shift.length_squared() > 0.01;
+                    let v = if stepping {
+                        shift.length() / KERB_STEP
+                    } else {
+                        0.0
+                    };
+                    return Ok((p + shift * ease, d, v));
                 }
                 let end = start + len / v;
                 if now < end {
@@ -1851,6 +1881,36 @@ mod tests {
         assert!(
             unsafe_ * 100 <= on_road,
             "{unsafe_} of {on_road} people on the road with no walk light"
+        );
+    }
+
+    /// People held up at a kerb stand beside and behind one another: few
+    /// of those standing still on the streets stand inside someone else.
+    #[test]
+    #[ignore = "daily (gameplay): about 10 s in a debug build"]
+    fn people_waiting_at_a_kerb_do_not_stand_in_each_other() {
+        let t = GeneratedTown::generate(Seed(1), 20_000.0);
+        let signals = crate::traffic::Traffic::new(t.area.clone()).signals();
+        let c = Citizens::new(t.area, signals);
+        let p = c.world.spawn_line().0;
+        let (mut still, mut inside) = (0, 0);
+        for k in 0..40 {
+            let time = 500.0 + k as f64 * 3.7;
+            let stood: Vec<DVec2> = c
+                .near(p, 300.0, time, 3000)
+                .iter()
+                .filter(|x| x.look < LOOKS && x.speed == 0.0)
+                .map(|x| x.pos.truncate_xz())
+                .collect();
+            still += stood.len();
+            for (i, a) in stood.iter().enumerate() {
+                inside += stood[..i].iter().filter(|b| b.distance(*a) < 0.3).count();
+            }
+        }
+        assert!(still > 200, "{still} people standing");
+        assert!(
+            inside * 100 < still,
+            "{inside} of {still} stand inside another"
         );
     }
 

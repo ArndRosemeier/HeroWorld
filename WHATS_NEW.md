@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.352 (2026-12-25)
+
+- People waiting for the walk light no longer all stand on one spot, one inside the other: each takes a place beside or behind the others. The same where many walks end at one corner.
+
 ## 0.351 (2026-12-25)
 
 - Your hero has a base. Near Hero Hall stands a round trophy room of glass under a white tulip roof with a gold star on top, on a plaza of its own. The map and the flying taxis know it as "Your base".

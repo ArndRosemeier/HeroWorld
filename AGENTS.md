@@ -121,7 +121,7 @@ Playing together on one machine: `HW_HOST=1 cargo run -p hw-client` in one windo
 hw-headless` as the host). `crates/hw-sim/tests/join_over_udp.rs` tests the same.
 
 Z-fighting: `cargo run --release -p hw-client --bin zfight -- <seed> [--cut N]` lists faces that fight
-(where, which colours, which building), `-- <seed> --town <people>` a town's streets and junctions;
+(where, which colours, which building), `-- <seed> --town <people>` a town's streets and junctions (add `--at X,Z` for the one square round a spot, in seconds, with the faces there and any road place nothing is drawn on);
 `tests/no_zfighting.rs` in hw-client keeps the city and town streets clean, and
 `ENGINE_ZFIGHT=1` marks spots in the game (the finder is Engine's, `engine::zfight`). Fix overlaps in the geometry, never by loosening the check.
 
