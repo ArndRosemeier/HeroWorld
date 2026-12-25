@@ -720,6 +720,27 @@ impl MeshBuilder {
         self.target_for(None).add_face(&ids).expect("quad");
     }
 
+    /// A convex polygon on a curved surface, as a fan, with a normal of its
+    /// own at each corner ([`Self::round_quad`]).
+    pub fn round_polygon(&mut self, pts: &[DVec3], normals: &[DVec3], color: Color) {
+        if pts.len() < 3 {
+            return;
+        }
+        let n = (pts[1] - pts[0]).cross(pts[2] - pts[0]);
+        let flip = n.dot(normals.iter().sum()) < 0.0;
+        let ids: Vec<_> = pts
+            .iter()
+            .zip(normals)
+            .map(|(p, n)| self.point(*p, *n, color, None))
+            .collect();
+        for i in 1..ids.len() - 1 {
+            let (a, b) = if flip { (i + 1, i) } else { (i, i + 1) };
+            self.target_for(None)
+                .add_triangle(ids[0], ids[a], ids[b])
+                .expect("tri");
+        }
+    }
+
     /// A box with centre `c`, unit axes `u` (horizontal) and `v = up × u`
     /// handled for you, and half sizes (along u, up, along v).
     pub fn oriented_box(&mut self, c: DVec3, u: DVec3, half: DVec3, color: Color) {
@@ -1392,22 +1413,93 @@ pub fn ground_hit(origin: Vec3, dir: Vec3) -> Option<Vec3> {
 
 /// A stand-in figure for a hero (feet at the origin): red for yours, blue
 /// for friends.
-/// A wooden crate, 1 m on a side, centred on its origin (a physics body).
+/// A wooden crate, 1 m on a side, centred on its origin (a physics body):
+/// boards with dark gaps between them over a dark core, a frame and a
+/// diagonal brace nailed on each side, battens on the lid and skids below.
 pub fn crate_mesh() -> Mesh {
-    let wood = rgb(176, 124, 72);
-    let band = rgb(120, 80, 44);
-    let mut m = Mesh::new();
-    m.add_box((0.0, 0.0, 0.0), (0.96, 0.96, 0.96), wood)
-        .expect("crate");
-    // Dark planks round the edges, standing just proud of the faces.
-    for (y, h) in [(-0.44, 0.1), (0.44, 0.1)] {
-        m.add_box((0.0, y, 0.0), (1.0, h, 1.0), band).expect("band");
+    let mut b = MeshBuilder::new();
+    crate_into(&mut b);
+    b.finish()
+}
+
+/// [`crate_mesh`] into `b`.
+pub fn crate_into(b: &mut MeshBuilder) {
+    let frame = rgb(128, 88, 50);
+    let iron = rgb(52, 48, 46);
+    // Each board its own tone: wood from different trees.
+    let board = |k: usize| {
+        let t = [1.0, 0.9, 1.06, 0.94, 0.86, 1.02, 0.97][k % 7];
+        let c = |v: f32| (v * t).min(255.0) as u8;
+        rgb(c(176.0), c(124.0), c(72.0))
+    };
+    b.oriented_box(DVec3::ZERO, DVec3::X, DVec3::splat(0.45), rgb(58, 40, 26));
+    // The sides: `t` along the face, `n` out of it. A box by its middle
+    // and half sizes (along, up, out).
+    for (f, (t, n)) in [
+        (DVec3::X, DVec3::Z),
+        (DVec3::NEG_Z, DVec3::X),
+        (DVec3::NEG_X, DVec3::NEG_Z),
+        (DVec3::Z, DVec3::NEG_X),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let at = |u: f64, v: f64, w: f64| t * u + DVec3::Y * v + n * w;
+        let part = |b: &mut MeshBuilder, (u, v, w): (f64, f64, f64), h: (f64, f64, f64), c| {
+            let half = (t * h.0 + DVec3::Y * h.1 + n * h.2).abs();
+            b.oriented_box(at(u, v, w), DVec3::X, half, c);
+        };
+        for i in 0..5 {
+            let u = (i as f64 - 2.0) * 0.188;
+            part(b, (u, 0.0, 0.47), (0.088, 0.47, 0.015), board(f * 3 + i));
+        }
+        // The frame stops short of the corner, as boards nailed on do.
+        for s in [-1.0, 1.0] {
+            part(b, (s * 0.4425, 0.0, 0.4925), (0.0425, 0.5, 0.0075), frame);
+            part(b, (0.0, s * 0.45, 0.4925), (0.4, 0.05, 0.0075), frame);
+        }
+        // The brace, leaning the other way on every other side.
+        let lean = if f % 2 == 0 { 1.0 } else { -1.0 };
+        let (from, to) = ((-0.4 * lean, -0.4), (0.4 * lean, 0.4));
+        let across = DVec2::new(to.1 - from.1, -(to.0 - from.0)).normalize() * 0.045;
+        let ring = |w: f64| {
+            [
+                at(from.0 - across.x, from.1 - across.y, w),
+                at(from.0 + across.x, from.1 + across.y, w),
+                at(to.0 + across.x, to.1 + across.y, w),
+                at(to.0 - across.x, to.1 - across.y, w),
+            ]
+        };
+        b.hexa(ring(0.485), ring(0.497), frame);
+        // Nail heads on the frame.
+        for su in [-1.0, 1.0] {
+            for sv in [-1.0, 1.0] {
+                for (u, v) in [(0.4425, 0.45), (0.4425, 0.2), (0.25, 0.45)] {
+                    part(b, (su * u, sv * v, 0.5), (0.008, 0.008, 0.003), iron);
+                }
+            }
+        }
     }
-    for (x, z) in [(-0.44, -0.44), (0.44, -0.44), (-0.44, 0.44), (0.44, 0.44)] {
-        m.add_box((x, 0.0, z), (0.1, 0.78, 0.1), band)
-            .expect("post");
+    // Lid and bottom: boards along x, two battens across them.
+    for s in [-1.0, 1.0] {
+        for i in 0..5 {
+            let z = (i as f64 - 2.0) * 0.188;
+            b.oriented_box(
+                DVec3::new(0.0, s * 0.47, z),
+                DVec3::X,
+                DVec3::new(0.47, 0.015, 0.088),
+                board(12 + i + if s > 0.0 { 0 } else { 2 }),
+            );
+        }
+        for x in [-0.3, 0.3] {
+            b.oriented_box(
+                DVec3::new(x, s * 0.4925, 0.0),
+                DVec3::X,
+                DVec3::new(0.05, 0.0075, 0.485),
+                frame,
+            );
+        }
     }
-    m
 }
 
 pub fn hero_mesh(mine: bool) -> Mesh {

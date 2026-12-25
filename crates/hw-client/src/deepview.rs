@@ -531,6 +531,98 @@ fn runs(open: &[bool]) -> Vec<(usize, usize)> {
     out
 }
 
+/// A corner of a piece [`cut_cells`] makes: along and across its grid.
+type Cut = (f64, f64);
+
+/// The closed part of a grid of `n.0` by `n.1` cells with corners at
+/// `x(i)`, `y(j)`, as convex polygons: whole cells in runs along x, and the
+/// cells an opening's edge runs through cut along it (the edge found on the
+/// grid lines, the same from both cells that share one). So the rim of an
+/// opening is one line through every cell, piece and stretch it crosses,
+/// with no teeth and no gaps.
+fn cut_cells(
+    n: (usize, usize),
+    x: &dyn Fn(usize) -> f64,
+    y: &dyn Fn(usize) -> f64,
+    open: &dyn Fn(f64, f64) -> bool,
+    emit: &mut dyn FnMut(&[Cut]),
+) {
+    let xs: Vec<f64> = (0..=n.0).map(x).collect();
+    let ys: Vec<f64> = (0..=n.1).map(y).collect();
+    let at: Vec<bool> = ys
+        .iter()
+        .flat_map(|&y| xs.iter().map(move |&x| open(x, y)))
+        .collect();
+    if at.iter().all(|o| !o) {
+        let (x0, x1, y0, y1) = (xs[0], xs[n.0], ys[0], ys[n.1]);
+        emit(&[(x0, y0), (x1, y0), (x1, y1), (x0, y1)]);
+        return;
+    }
+    let is_open = |i: usize, j: usize| at[j * (n.0 + 1) + i];
+    // Where the opening's edge crosses the grid line from `lo` to `hi`.
+    let cross = |mut lo: (f64, f64), mut hi: (f64, f64), lo_open: bool| {
+        let mid = |a: (f64, f64), b: (f64, f64)| ((a.0 + b.0) * 0.5, (a.1 + b.1) * 0.5);
+        for _ in 0..12 {
+            let m = mid(lo, hi);
+            if open(m.0, m.1) == lo_open {
+                lo = m;
+            } else {
+                hi = m;
+            }
+        }
+        mid(lo, hi)
+    };
+    for j in 0..n.1 {
+        let mut run: Option<usize> = None;
+        for i in 0..=n.0 {
+            let corners = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)];
+            let o = corners.map(|(i, j)| i > n.0 || is_open(i, j));
+            if i < n.0 && o.iter().all(|o| !o) {
+                run.get_or_insert(i);
+                continue;
+            }
+            if let Some(s) = run.take() {
+                emit(&[
+                    (xs[s], ys[j]),
+                    (xs[i], ys[j]),
+                    (xs[i], ys[j + 1]),
+                    (xs[s], ys[j + 1]),
+                ]);
+            }
+            if i == n.0 || o.iter().all(|o| *o) {
+                continue;
+            }
+            let p = corners.map(|(i, j)| (xs[i], ys[j]));
+            // The crossing between corner `k` and the next, always found
+            // from the lower corner of that grid line.
+            let edge = |k: usize| {
+                let next = (k + 1) % 4;
+                let (lo, hi) = if k < 2 { (k, next) } else { (next, k) };
+                cross(p[lo], p[hi], o[lo])
+            };
+            // Two closed corners across from each other: one piece, or two
+            // corners with the opening between them.
+            let across = o[0] == o[2] && o[1] == o[3] && o[0] != o[1];
+            if across && open((p[0].0 + p[2].0) * 0.5, (p[0].1 + p[2].1) * 0.5) {
+                for k in (0..4).filter(|k| !o[*k]) {
+                    emit(&[edge((k + 3) % 4), p[k], edge(k)]);
+                }
+                continue;
+            }
+            let mut poly = Vec::with_capacity(6);
+            for k in 0..4 {
+                if !o[k] {
+                    poly.push(p[k]);
+                }
+                if o[k] != o[(k + 1) % 4] {
+                    poly.push(edge(k));
+                }
+            }
+            emit(&poly);
+        }
+    }
+}
+
 /// Where along the tube an opening begins, near the step from the closed
 /// `shut` to the open `wide`: there, or up to a few steps to either side.
 fn edge(shut: f64, wide: f64, open: &dyn Fn(f64) -> bool) -> f64 {
@@ -607,7 +699,14 @@ fn tube_shell(
         .collect();
     // A piece the opening cuts through is made of this many by this many.
     const FINE: (usize, usize) = (16, 3);
-    let part = |a: f64, b: f64, k: usize, of: usize| a + (b - a) * k as f64 / of as f64;
+    // Exactly `b` at the end, so neighbours share their border to the bit.
+    let part = |a: f64, b: f64, k: usize, of: usize| {
+        if k == of {
+            b
+        } else {
+            a + (b - a) * k as f64 / of as f64
+        }
+    };
     // The ends of the run of closed pieces `k` of step `x0`..`x1`: on the
     // step's border, or where the opening really begins, so that the seam of
     // two tubes is a line and not a row of teeth.
@@ -648,35 +747,23 @@ fn tube_shell(
                     _ => cream,
                 }
             };
-            // The middles of the fine pieces.
-            let open: Vec<bool> = (0..FINE.0 * FINE.1)
-                .map(|k| {
-                    let (s, t) = (k % FINE.0, k / FINE.0);
-                    gone(
-                        part(x0, x1, 2 * s + 1, 2 * FINE.0),
-                        part(b0, b1, 2 * t + 1, 2 * FINE.1),
-                    )
-                })
-                .collect();
-            // Runs of closed pieces along the tube, one quad each, on the
-            // flat of the whole piece so that they meet its neighbours.
-            let whole = open.iter().all(|o| !o);
-            let rows = if whole { 1 } else { FINE.1 };
-            for t in 0..rows {
-                let (s0, s1) = (t as f64 / rows as f64, (t + 1) as f64 / rows as f64);
-                let row = &open[t * FINE.0..(t + 1) * FINE.0];
-                for k in runs(row) {
-                    let end = |s: f64| ends((x0, x1), k, &|x| gone(x, b0 + (b1 - b0) * s));
-                    let ((xa, xb), (ya, yb)) = (end(s0), end(s1));
-                    let at = |x: f64, s: f64| point(x, b0, SHELL).lerp(point(x, b1, SHELL), s);
-                    let n = |s: f64| round(b0 + (b1 - b0) * s);
-                    b.round_quad(
-                        [at(xa, s0), at(xb, s0), at(yb, s1), at(ya, s1)],
-                        [n(s0), n(s0), n(s1), n(s1)],
-                        c,
-                    );
-                }
-            }
+            // Whole where nothing opens it; cut along the rim of an opening
+            // otherwise. On the flat of the whole piece, so that the parts
+            // meet its neighbours.
+            let at = |x: f64, a: f64| {
+                point(x, b0, SHELL).lerp(point(x, b1, SHELL), (a - b0) / (b1 - b0))
+            };
+            cut_cells(
+                FINE,
+                &|k| part(x0, x1, k, FINE.0),
+                &|t| part(b0, b1, t, FINE.1),
+                &gone,
+                &mut |poly| {
+                    let pts: Vec<DVec3> = poly.iter().map(|&(x, a)| at(x, a)).collect();
+                    let normals: Vec<DVec3> = poly.iter().map(|&(_, a)| round(a)).collect();
+                    b.round_polygon(&pts, &normals, c);
+                },
+            );
         }
         // The walkway: a ribbed metal plate.
         let w = (SHELL * SHELL - AXIS * AXIS).sqrt();
@@ -699,25 +786,25 @@ fn tube_shell(
             let p = point(x, 0.0, 0.0) + v3(side * o, 0.02 - AXIS);
             meets.deck(p, w) || !inside && (meets.tube(p, SHELL, 0.0) || meets.room(p))
         };
-        let open: Vec<bool> = (0..FINE.0 * ACROSS)
-            .map(|k| {
-                taken(
-                    part(x0, x1, 2 * (k % FINE.0) + 1, 2 * FINE.0),
-                    part(-w, w, 2 * (k / FINE.0) + 1, 2 * ACROSS),
-                )
-            })
-            .collect();
-        let whole = open.iter().all(|o| !o);
-        let rows = if whole { 1 } else { ACROSS };
-        for t in 0..rows {
-            let (o0, o1) = (part(-w, w, t, rows), part(-w, w, t + 1, rows));
-            for k in runs(&open[t * FINE.0..(t + 1) * FINE.0]) {
-                let end = |o: f64| ends((x0, x1), k, &|x| taken(x, o));
-                let ((xa, xb), (ya, yb)) = (end(o0), end(o1));
-                let [p, q, _, _] = plate(xa, xb, o0, o1, 0.02);
-                let [_, _, r, s] = plate(ya, yb, o0, o1, 0.02);
-                b.quad([p, q, r, s], DVec3::Y, deck);
-                if k.0 == 0 && inside {
+        let at = |x: f64, o: f64, up: f64| point(x, 0.0, 0.0) + v3(side * o, up - AXIS);
+        cut_cells(
+            (FINE.0, ACROSS),
+            &|k| part(x0, x1, k, FINE.0),
+            &|t| part(-w, w, t, ACROSS),
+            &taken,
+            &mut |poly| {
+                let pts: Vec<DVec3> = poly.iter().map(|&(x, o)| at(x, o, 0.02)).collect();
+                b.polygon(&pts, DVec3::Y, deck);
+            },
+        );
+        // A dark seam where one plate ends and the next begins.
+        if inside {
+            for t in 0..ACROSS {
+                let (o0, o1) = (part(-w, w, t, ACROSS), part(-w, w, t + 1, ACROSS));
+                let clear = [o0, o1]
+                    .iter()
+                    .all(|&o| !taken(x0, o) && !taken(x0 + 0.06, o));
+                if clear {
                     b.quad(
                         plate(x0, x0 + 0.06, o0, o1, 0.026),
                         DVec3::Y,
@@ -2952,6 +3039,56 @@ fn v3d(p: DVec2, y: f64) -> DVec3 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A round opening cut out of two grids side by side: what is left
+    /// covers everything but the opening, every new corner lies on the
+    /// opening's rim, and the two grids agree where the rim crosses their
+    /// shared border (no tooth, no gap).
+    #[test]
+    fn an_opening_is_cut_along_one_line() {
+        let open = |x: f64, y: f64| (x - 2.1).hypot(y - 0.9) < 0.8;
+        let (mut area, mut border) = (0.0, [Vec::new(), Vec::new()]);
+        for (g, x0) in [0.0, 2.0].into_iter().enumerate() {
+            cut_cells(
+                (16, 12),
+                &|k| {
+                    if k == 16 {
+                        x0 + 2.0
+                    } else {
+                        x0 + 2.0 * k as f64 / 16.0
+                    }
+                },
+                &|t| 0.15 * t as f64,
+                &open,
+                &mut |poly| {
+                    area += (0..poly.len())
+                        .map(|i| {
+                            let (a, b) = (poly[i], poly[(i + 1) % poly.len()]);
+                            a.0 * b.1 - b.0 * a.1
+                        })
+                        .sum::<f64>()
+                        * 0.5;
+                    for &(x, y) in poly {
+                        let on_grid = ((x - x0) * 8.0).fract().abs() < 1e-9
+                            && ((y / 0.15).round() - y / 0.15).abs() < 1e-9;
+                        let rim = ((x - 2.1).hypot(y - 0.9) - 0.8).abs();
+                        assert!(on_grid || rim < 1e-3, "({x}, {y}) is {rim} off the rim");
+                        if x == 2.0 && !on_grid {
+                            border[g].push(y);
+                        }
+                    }
+                },
+            );
+        }
+        let left = 4.0 * 1.8 - std::f64::consts::PI * 0.64;
+        assert!((area - left).abs() < 0.01, "{area} of {left} m² left");
+        for b in &mut border {
+            b.sort_by(f64::total_cmp);
+            b.dedup();
+        }
+        assert_eq!(border[0].len(), 2, "{border:?}");
+        assert_eq!(border[0], border[1]);
+    }
 
     #[test]
     #[ignore = "daily (gameplay): scripts/check.sh --daily, and CI's first run of the day"]

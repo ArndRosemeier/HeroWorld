@@ -3,6 +3,12 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.349 (2026-12-25)
+
+- Where two tunnels of the Tube meet, the seam between them is a clean line: no more little teeth sticking out of the wall.
+- The crates heroes pick up and throw are proper wooden crates now: boards, a nailed frame and a brace, instead of a plain orange box.
+- People who stop to wave at a famous hero no longer stand inside one another.
+
 ## 0.348 (2026-12-25)
 
 - Nothing to see: tidying under the bonnet (code that existed several times now exists once).

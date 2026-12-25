@@ -47,6 +47,8 @@ fn model(name: &str, lod: Lod, paint: u8) -> Mesh {
         "cruiser_open" => car_shell_into(&mut b, CarModel::Cruiser, paint, lod, true),
         "bubble_open" => car_shell_into(&mut b, CarModel::Bubble, paint, lod, true),
         "hover_open" => car_shell_into(&mut b, CarModel::Hover, paint, lod, true),
+        // The crate heroes throw.
+        "crate" => hw_client::citymesh::crate_into(&mut b),
         // The gangs' getaway car, canopy off, with all its sacks aboard.
         "getaway" => {
             use hw_gen::urban::props::GANG_PAINT;

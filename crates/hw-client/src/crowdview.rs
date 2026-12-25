@@ -117,6 +117,10 @@ impl Default for CrowdView {
     }
 }
 
+/// How close to someone who has stopped for a hero nobody else stops (m):
+/// two people side by side, not one inside the other.
+const ADMIRER_ROOM: f64 = 0.8;
+
 impl CrowdView {
     pub fn new() -> Self {
         Self {
@@ -631,6 +635,16 @@ impl CrowdView {
             .map(|(_, s)| s)?;
         // Nobody stops in the road.
         if citizens.on_carriageway(p, 0.3) {
+            return None;
+        }
+        // Nor where someone already stands: a step on there is room.
+        let taken = self.admirers.keys().any(|o| {
+            self.admired_at
+                .get(o)
+                .is_some_and(|q| DVec2::new(q.x, q.z).distance(p) < ADMIRER_ROOM)
+        });
+        if taken {
+            self.met.insert(c.id, time + 0.5);
             return None;
         }
         let (seed, mine) = self.fans;
