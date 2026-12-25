@@ -3,6 +3,7 @@
 //!
 //! cargo run -p hw-client --bin zfight -- [seed] [--cut LEVEL] [--far] [--all] [--svg FILE] [--radius M]
 //! cargo run -p hw-client --bin zfight -- [seed] --town PEOPLE   (a town's streets and junctions)
+//! cargo run -p hw-client --bin zfight -- [seed] --town PEOPLE --at X,Z   (only the square round a spot)
 //!
 //! Prints the worst spots (where, which colours, which meshes) and exits
 //! with 1 if any differently coloured faces fight. Buildings are drawn in
@@ -24,6 +25,7 @@ fn main() {
     let mut detail = Detail::Near;
     let mut params = hw_gen::city::CityParams::default();
     let mut town = None;
+    let mut at = None;
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -31,6 +33,14 @@ fn main() {
             "--all" => all = true,
             "--svg" => svg = args.next(),
             "--far" => detail = Detail::Far,
+            "--at" => {
+                let v = args.next().expect("--at X,Z");
+                let (x, z) = v.split_once(',').expect("--at X,Z");
+                at = Some(glam::DVec2::new(
+                    x.parse().expect("--at X,Z"),
+                    z.parse().expect("--at X,Z"),
+                ));
+            }
             "--town" => town = args.next().and_then(|s| s.parse::<f64>().ok()),
             "--radius" => {
                 let r = args
@@ -44,11 +54,17 @@ fn main() {
     }
     if let Some(people) = town {
         let t = hw_sim::GeneratedTown::generate(Seed(seed), people);
-        let report = zfight::town_roads(&t.world);
+        let report = match at {
+            Some(p) => zfight::town_roads_at(&t.world, p),
+            None => zfight::town_roads(&t.world),
+        };
         println!(
             "seed {seed}, town of {people} people, streets: {}",
             report.summary(25)
         );
+        if let Some(p) = at {
+            faces_near(&t.world, p);
+        }
         std::process::exit(i32::from(!report.is_clean()));
     }
     let city = GeneratedCity::generate_with(Seed(seed), &params);
@@ -87,6 +103,59 @@ fn main() {
     }
     if !report.is_clean() {
         std::process::exit(1);
+    }
+}
+
+/// Prints every road face within 1.5 m of `at`: which mesh, its corners
+/// and its colour, to see what lies on what at a spot.
+fn faces_near(world: &hw_gen::urban::world::TownWorld, at: glam::DVec2) {
+    let pad = glam::DVec2::splat(60.0);
+    for r in world.roads_in(at - pad, at + pad) {
+        let d = r
+            .pts
+            .windows(2)
+            .map(|w| hw_gen::water::segment_distance(at, w[0], w[1]))
+            .fold(f64::INFINITY, f64::min);
+        if d < r.half + r.pavement + 3.0 {
+            println!(
+                "  road {}: {:?} {:?} half {:.2} pavement {:.2} layer {} main {} centre line {:.2} m away, ends {:.1} and {:.1} m away",
+                r.id.0,
+                r.class,
+                r.style,
+                r.half,
+                r.pavement,
+                r.layer(),
+                r.main,
+                d,
+                r.pts[0].distance(at),
+                r.pts[r.pts.len() - 1].distance(at)
+            );
+        }
+    }
+    for (name, mesh) in hw_client::townmesh::road_meshes(world, at - pad, at + pad) {
+        let m = mesh.build();
+        for ix in m.indices.chunks_exact(3) {
+            let p = [ix[0], ix[1], ix[2]].map(|i| m.positions[i as usize]);
+            let mid = (p[0] + p[1] + p[2]) / 3.0;
+            let lo = p[0].min(p[1]).min(p[2]);
+            let hi = p[0].max(p[1]).max(p[2]);
+            let (x, z) = (at.x as f32, at.y as f32);
+            if x < lo.x - 0.2 || x > hi.x + 0.2 || z < lo.z - 0.2 || z > hi.z + 0.2 {
+                continue;
+            }
+            let c = m.colors[ix[0] as usize];
+            println!(
+                "  {name}: mid ({:.2}, {:.3}, {:.2}) colour ({:.2} {:.2} {:.2}) {}",
+                mid.x,
+                mid.y,
+                mid.z,
+                c.x,
+                c.y,
+                c.z,
+                p.map(|v| format!("({:.3},{:.3},{:.3})", v.x, v.y, v.z))
+                    .join(" ")
+            );
+        }
     }
 }
 

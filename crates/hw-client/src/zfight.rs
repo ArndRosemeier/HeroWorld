@@ -52,6 +52,19 @@ pub fn city(
 /// ([`crate::townmesh::road_meshes`]). Clashes found in two squares are
 /// counted once.
 pub fn town_roads(world: &hw_gen::urban::world::TownWorld) -> ZFightReport {
+    town_roads_where(world, None)
+}
+
+/// [`town_roads`] for the one square that holds `at` only: seconds instead
+/// of minutes, to look into a spot the whole check named.
+pub fn town_roads_at(world: &hw_gen::urban::world::TownWorld, at: glam::DVec2) -> ZFightReport {
+    town_roads_where(world, Some(at))
+}
+
+fn town_roads_where(
+    world: &hw_gen::urban::world::TownWorld,
+    only: Option<glam::DVec2>,
+) -> ZFightReport {
     use glam::DVec2;
     let half = world.half();
     let mut out = ZFightReport {
@@ -67,6 +80,9 @@ pub fn town_roads(world: &hw_gen::urban::world::TownWorld) -> ZFightReport {
         for tz in 0..n {
             let t0 = DVec2::splat(-half) + DVec2::new(tx as f64, tz as f64) * TILE;
             let t1 = t0 + DVec2::splat(TILE);
+            if only.is_some_and(|p| p.cmplt(t0).any() || p.cmpge(t1).any()) {
+                continue;
+            }
             let mut check = ZFightCheck::new().options(city_options());
             for (name, mesh) in crate::townmesh::road_meshes(world, t0, t1) {
                 check.add_built(name, &within(&mesh.build(), t0, t1), glam::Mat4::IDENTITY);

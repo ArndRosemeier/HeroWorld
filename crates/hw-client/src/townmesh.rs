@@ -1689,7 +1689,7 @@ fn draw_road(
     }
     // A piece lying wholly under another road's surface is never seen:
     // left out, it cannot flicker against roads it lies level with there.
-    let under = |lift: f64, q: &[DVec2; 4]| {
+    let under = |lift: f64, q: &[DVec2]| {
         cover.iter().any(|o| {
             if o.id == r.id {
                 return false;
@@ -1759,15 +1759,68 @@ fn draw_road(
         b.mottle = 0.06;
         let paint = crate::roadpaint::RoadPaint::new(r, &whole, cover);
         let tex = b.tex;
+        let steps = whole.len() - 1;
+        // Where the pieces of a stretch are split across the road, kerb to kerb.
+        let splits = |bands: &[crate::roadpaint::Band]| -> Vec<f64> {
+            bands
+                .iter()
+                .flat_map(|&(a, bo, _)| {
+                    let across = band_pieces(a, bo);
+                    (0..=across).map(move |j| a + (bo - a) * j as f64 / across as f64)
+                })
+                .collect()
+        };
+        // The splits of the stretch that ends where step `j` begins, and of
+        // the one that begins where it ends.
+        let ends = |j: usize| -> Vec<f64> {
+            j.checked_sub(1)
+                .and_then(|j| paint.step(j).last().map(|s| splits(&s.2)))
+                .unwrap_or_default()
+        };
+        let begins = |j: usize| -> Vec<f64> {
+            if j + 1 >= steps {
+                return Vec::new();
+            }
+            paint
+                .step(j + 1)
+                .first()
+                .map(|s| splits(&s.2))
+                .unwrap_or_default()
+        };
+        let at = |p: DVec2| DVec3::new(p.x, w.road_height(p) + lc, p.y);
         for (k, s) in run.windows(2).enumerate() {
-            for (t0, t1, bands) in paint.step(first + k) {
-                let cut = |t: f64| (s[0].0.lerp(s[1].0, t), s[0].1.lerp(s[1].1, t));
-                let part = [cut(t0), cut(t1)];
-                let here = |_: usize, q: [DVec2; 4]| middle(k, q);
-                for (from, to, line) in bands {
+            let stretches = paint.step(first + k);
+            // Exactly the step's own ends at 0 and 1, so the next step
+            // begins on the very points this one ends on.
+            let cut = |t: f64| {
+                if t <= 0.0 {
+                    s[0]
+                } else if t >= 1.0 {
+                    s[1]
+                } else {
+                    (s[0].0.lerp(s[1].0, t), s[0].1.lerp(s[1].1, t))
+                }
+            };
+            let here = |q: Vec<DVec2>| -> Vec<Vec<DVec2>> {
+                if under(lc, &q) {
+                    return Vec::new();
+                }
+                cutters[1].cut(first + k, q)
+            };
+            for (i, (t0, t1, bands)) in stretches.iter().enumerate() {
+                let part = [cut(*t0), cut(*t1)];
+                let before = match i.checked_sub(1) {
+                    Some(j) => splits(&stretches[j].2),
+                    None => ends(first + k),
+                };
+                let after = match stretches.get(i + 1) {
+                    Some(n) => splits(&n.2),
+                    None => begins(first + k),
+                };
+                for &(from, to, line) in bands {
                     b.tex = if line.is_some() { None } else { tex };
                     let c = line.unwrap_or(asphalt);
-                    strip(b, w, &part, (from, to), lc, c, &here);
+                    band(b, &at, &part, (from, to), (&before, &after), c, &here);
                 }
             }
         }
@@ -1782,10 +1835,14 @@ fn outranks(a: &WorldRoad, b: &WorldRoad) -> bool {
     (a.half, a.id.0) > (b.half, b.id.0)
 }
 
-/// What is cut out of one road's pavements (or carriageway): the same
-/// part of every road at its height that outranks it ([`outranks`]), and
-/// its own pieces from two or more steps back (where it runs over
-/// itself). Convex pieces, found through a grid.
+/// What is cut out of one road's pavements (or carriageway): every part
+/// of another road that lies higher there (a carriageway over a pavement,
+/// a higher layer over a lower), the same part of every road at its height
+/// that outranks it ([`outranks`]), and its own pieces from two or more
+/// steps back (where it runs over itself). So at any place only the
+/// topmost surface is drawn: two roads draped on steep ground in different
+/// steps can bend to within millimetres of each other and would flicker.
+/// Convex pieces, found through a grid.
 struct Cutters {
     pieces: Vec<(Vec<DVec2>, Option<usize>)>,
     grid: std::collections::HashMap<(i64, i64), Vec<usize>>,
@@ -1810,6 +1867,26 @@ impl Cutters {
                 vec![(-t, -o.half), (o.half, t)]
             }
         };
+        let mine = if carriage {
+            r.carriage_lift()
+        } else {
+            r.pavement_lift()
+        };
+        // The parts of `o` that hide this part of `r` where they overlap.
+        let over = |o: &WorldRoad| -> Vec<(f64, f64)> {
+            let t = o.half + o.pavement;
+            let mut v = Vec::new();
+            if o.carriage_lift() > mine + 1e-6 {
+                v.push((-o.half, o.half));
+            }
+            if o.pavement_lift() > mine + 1e-6 {
+                v.extend([(-t, -o.half), (o.half, t)]);
+            }
+            if o.layer() == r.layer() && outranks(o, r) {
+                v.extend(parts(o));
+            }
+            v
+        };
         let quads = |pts: &[(DVec2, DVec2)], a: f64, b: f64| -> Vec<Vec<DVec2>> {
             pts.windows(2)
                 .map(|w| {
@@ -1821,7 +1898,11 @@ impl Cutters {
         let mut pieces = Vec::new();
         let (lo, hi) = hw_gen::urban::surface::roads_box(std::slice::from_ref(r));
         for o in cover {
-            if o.id == r.id || o.layer() != r.layer() || !outranks(o, r) {
+            if o.id == r.id {
+                continue;
+            }
+            let over = over(o);
+            if over.is_empty() {
                 continue;
             }
             let (olo, ohi) = hw_gen::urban::surface::roads_box(std::slice::from_ref(o));
@@ -1829,7 +1910,7 @@ impl Cutters {
                 continue;
             }
             let pts = o.strip_points();
-            for (a, b) in parts(o) {
+            for (a, b) in over {
                 pieces.extend(quads(&pts, a, b).into_iter().map(|q| (q, None)));
             }
         }
@@ -2161,6 +2242,62 @@ fn strip(
             let o1 = a + (bo - a) * (j + 1) as f64 / across as f64;
             let quad = [p + n0 * o0, q + n1 * o0, q + n1 * o1, p + n0 * o1];
             put(b, &at, shape(k, quad), c);
+        }
+    }
+}
+
+/// How many pieces a band from `a` to `bo` (m from the centre line) is
+/// drawn in across the road: none wider than a step along ([`strip`]).
+fn band_pieces(a: f64, bo: f64) -> usize {
+    ((bo - a) / hw_gen::urban::surface::ROAD_STEP)
+        .ceil()
+        .max(1.0) as usize
+}
+
+/// One band of a painted road's stretch, as [`strip`] lays it, but meeting
+/// the stretches before and after it corner to corner: where they are
+/// split across the road at other places (`joints`: before, after), each
+/// piece takes their corners on its own edge. Two pieces that share an
+/// edge but not its corners overlap by a rounding error far from the
+/// town's middle, and paint flickers there against asphalt.
+fn band(
+    b: &mut MeshBuilder,
+    at: &dyn Fn(DVec2) -> DVec3,
+    part: &[(DVec2, DVec2); 2],
+    (a, bo): (f64, f64),
+    joints: (&[f64], &[f64]),
+    c: Color,
+    shape: &dyn Fn(Vec<DVec2>) -> Vec<Vec<DVec2>>,
+) {
+    let ((p, n0), (q, n1)) = (part[0], part[1]);
+    let across = band_pieces(a, bo);
+    for j in 0..across {
+        let o0 = a + (bo - a) * j as f64 / across as f64;
+        let o1 = a + (bo - a) * (j + 1) as f64 / across as f64;
+        let inside = |v: &[f64]| -> Vec<f64> {
+            v.iter()
+                .copied()
+                .filter(|o| *o > o0 + 1e-9 && *o < o1 - 1e-9)
+                .collect()
+        };
+        let (start, end) = (inside(joints.0), inside(joints.1));
+        if start.is_empty() && end.is_empty() {
+            let quad = vec![p + n0 * o0, q + n1 * o0, q + n1 * o1, p + n0 * o1];
+            put(b, at, shape(quad), c);
+            continue;
+        }
+        let mut poly = vec![p + n0 * o0, q + n1 * o0];
+        poly.extend(end.iter().map(|o| q + n1 * *o));
+        poly.extend([q + n1 * o1, p + n0 * o1]);
+        poly.extend(start.iter().rev().map(|o| p + n0 * *o));
+        // A fan round the middle: one from a corner would draw the edge
+        // with the extra corners as a straight line again.
+        for piece in shape(poly) {
+            let mid = piece.iter().sum::<DVec2>() / piece.len() as f64;
+            for i in 0..piece.len() {
+                let next = piece[(i + 1) % piece.len()];
+                b.tri([at(mid), at(piece[i]), at(next)], DVec3::Y, c);
+            }
         }
     }
 }
