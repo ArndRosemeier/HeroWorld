@@ -14,6 +14,7 @@
 
 use crate::citymesh::{MeshBuilder, Surf};
 use crate::landmarkview::{strut, tesla_ball, tesla_core, tesla_dims, tesla_rim, TeslaDims, ARC};
+use engine::parallel::Job;
 use engine::prelude::*;
 use glam::{DVec3, Vec3};
 use hw_gen::urban::landmarks::{tesla_rods, Landmark, LandmarkKind, TESLA_ROD_TIP};
@@ -136,6 +137,35 @@ fn glow_mesh(f: impl FnOnce(&mut MeshBuilder)) -> Mesh {
 
 /// The shapes, all in the tower's frame turned so the arc runs along +z
 /// (a tendril: from the ball's centre).
+/// The live part's meshes, made on a worker thread.
+struct Made {
+    dims: TeslaDims,
+    glow: Vec<Mesh>,
+    shapes: Shapes,
+}
+
+impl Made {
+    fn of(l: &Landmark) -> Self {
+        let d = tesla_dims(l.height);
+        let mut glow = Vec::new();
+        for i in 0..CORE_PIECES {
+            let (t0, t1) = (
+                i as f64 / CORE_PIECES as f64,
+                (i + 1) as f64 / CORE_PIECES as f64,
+            );
+            glow.push(glow_mesh(|b| tesla_core(b, &d, t0, t1, true)));
+        }
+        glow.push(glow_mesh(|b| tesla_rim(b, &d, true)));
+        glow.push(glow_mesh(|b| tesla_ball(b, &d, true)));
+        let shapes = shapes(l, &d);
+        Self {
+            dims: d,
+            glow,
+            shapes,
+        }
+    }
+}
+
 struct Shapes {
     ground: Vec<Mesh>,
     rod: Vec<Mesh>,
@@ -235,6 +265,8 @@ struct Live {
 pub struct TeslaView {
     tower: Option<Landmark>,
     live: Option<Live>,
+    /// The live part's meshes on their way from a worker thread.
+    making: Option<Job<Made>>,
     rng: Rng,
     clock: f32,
     charge: f32,
@@ -267,6 +299,7 @@ impl TeslaView {
         Self {
             tower,
             live: None,
+            making: None,
             rng: Rng(0x5eed_7e51_a000_0001),
             clock: 0.0,
             charge: 0.3,
@@ -294,33 +327,25 @@ impl TeslaView {
         self.live.is_some()
     }
 
-    fn spawn(world: &mut World, l: &Landmark) -> EngineResult<Live> {
-        let d = tesla_dims(l.height);
+    fn spawn(world: &mut World, l: &Landmark, made: Made) -> EngineResult<Live> {
+        let d = made.dims;
         let origin = Vec3::new(l.pos.x as f32, l.base as f32, l.pos.y as f32);
         let yaw = l.dir.x.atan2(l.dir.y).to_degrees() as f32;
-        let make = |world: &mut World, mesh: Mesh| -> EngineResult<EntityId> {
-            let id = world.spawn_instanced(mesh);
-            world.set_casts_shadow(id, false)?;
-            Ok(id)
+        let ids = |world: &mut World, v: Vec<Mesh>| -> EngineResult<Vec<EntityId>> {
+            v.into_iter()
+                .map(|mesh| {
+                    let id = world.spawn_instanced(mesh);
+                    world.set_casts_shadow(id, false)?;
+                    Ok(id)
+                })
+                .collect()
         };
-        let mut glow = Vec::new();
-        for i in 0..CORE_PIECES {
-            let (t0, t1) = (
-                i as f64 / CORE_PIECES as f64,
-                (i + 1) as f64 / CORE_PIECES as f64,
-            );
-            glow.push(make(world, glow_mesh(|b| tesla_core(b, &d, t0, t1, true)))?);
-        }
-        glow.push(make(world, glow_mesh(|b| tesla_rim(b, &d, true)))?);
-        glow.push(make(world, glow_mesh(|b| tesla_ball(b, &d, true)))?);
+        let glow = ids(world, made.glow)?;
         // Plasma that climbs and writhes over the glowing parts.
         for &id in &glow {
             crate::powerfx::dress_plasma(world, id);
         }
-        let s = shapes(l, &d);
-        let ids = |world: &mut World, v: Vec<Mesh>| -> EngineResult<Vec<EntityId>> {
-            v.into_iter().map(|m| make(world, m)).collect()
-        };
+        let s = made.shapes;
         let ground = ids(world, s.ground)?;
         let rod = ids(world, s.rod)?;
         let tendril = ids(world, s.tendril)?;
@@ -346,6 +371,7 @@ impl TeslaView {
     }
 
     pub fn clear(&mut self, world: &mut World) {
+        self.making = None;
         if let Some(live) = self.live.take() {
             for id in live
                 .glow
@@ -377,7 +403,30 @@ impl TeslaView {
             if far > LOAD {
                 return Ok(());
             }
-            self.live = Some(Self::spawn(world, &l)?);
+            // The meshes are made on a worker (12 ms and more in a frame
+            // otherwise, on the way into the quarter); a screenshot waits.
+            let job = match self.making.take() {
+                Some(job) => job,
+                None => {
+                    let l = l.clone();
+                    Job::start("tesla tower", move || Made::of(&l))
+                        .map_err(|e| EngineError::InvalidValue(format!("tesla thread: {e}")))?
+                }
+            };
+            let made = if std::env::var_os("ENGINE_SCREENSHOT").is_some() {
+                Some(job.wait())
+            } else {
+                let made = job.poll();
+                if made.is_none() {
+                    self.making = Some(job);
+                }
+                made
+            };
+            match made {
+                Some(Ok(made)) => self.live = Some(Self::spawn(world, &l, made)?),
+                Some(Err(e)) => return Err(EngineError::InvalidValue(e)),
+                None => return Ok(()),
+            }
         }
         let dt = dt.clamp(0.0, 0.1);
         let active = far < ACTIVE;

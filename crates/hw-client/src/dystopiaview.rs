@@ -186,9 +186,14 @@ impl DystopiaView {
                 }
             }
         }
+        // Each part under its own name in the hitch log.
+        crate::hitch::mark("dystopia edge");
         self.edge.update(world, town)?;
+        crate::hitch::mark("tesla tower");
         self.tesla.update(world, dt)?;
+        crate::hitch::mark("robot works");
         self.works.update(world, dt)?;
+        crate::hitch::mark("watchers");
         self.menace.update(world, dt, hour)?;
         Ok(())
     }

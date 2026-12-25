@@ -7138,6 +7138,11 @@ fn main() -> EngineResult<()> {
                 None => vec![DVec2::new(eye.x as f64, eye.z as f64)],
             };
             town.update_background_around(world, &focus, BUILD_BUDGET_MS);
+            // Broken buildings take the place of whole ones in the frame
+            // the town's drawing without them goes in.
+            if let Some(d) = damage.as_mut() {
+                d.swap(world, &town);
+            }
             hw_client::hitch::mark("doors");
             door_view.update(
                 world,

@@ -242,6 +242,9 @@ const STANDSTILL: f64 = 2.0;
 /// Further behind than this (s), the cars are put where they would be
 /// without junctions instead of being driven there.
 const CATCH_UP: f64 = 120.0;
+/// Cars taking over another machine's traffic ([`Traffic::sync_in`]) are
+/// driven up to its time only when this close behind (s).
+const SYNC_CATCH_UP: f64 = 1.0;
 /// A step is shared out over at most this many threads, and only with
 /// this many cars or more for each (below that starting a thread costs
 /// more than it saves).
@@ -1660,7 +1663,15 @@ impl Traffic {
     /// Takes over street cars from [`Self::sync_out`] on another machine.
     pub fn sync_in(&mut self, chunk: &TrafficChunk) {
         if (chunk.time - self.time).abs() > 1e-6 {
-            self.advance_to(chunk.time);
+            // Far behind (the fresh cars of a square just swapped in, which
+            // start at time nothing): put there, not driven there. The
+            // chunks say where every car is anyway, and driving two minutes
+            // of traffic held the frame up for 300 ms.
+            if chunk.time - self.time > SYNC_CATCH_UP {
+                self.reset_at(chunk.time);
+            } else {
+                self.advance_to(chunk.time);
+            }
             self.time = chunk.time;
         }
         let Some(cars) = self.cars.get_mut(chunk.lane as usize) else {

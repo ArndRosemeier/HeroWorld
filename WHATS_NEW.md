@@ -3,6 +3,12 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.365 (2026-12-25)
+
+- Flying across town no longer stops for a third of a second when the traffic around you moves along with you.
+- The first blow against a building no longer makes the game stutter.
+- Flying into the dystopian quarter is smoother: the Tesla tower and the robot works are built in the background.
+
 ## 0.364 (2026-12-25)
 
 - Ray Burst can be seen at last: a spray of green ray streaks from your hand. The version before drew next to nothing, and used up so many effects at once that others fired in the same moment did not show.

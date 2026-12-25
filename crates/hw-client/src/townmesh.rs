@@ -302,6 +302,11 @@ pub struct TownView {
     /// late (the cut moved again meanwhile) is thrown away.
     stamps: BTreeMap<CellKey, u64>,
     next_stamp: u64,
+    /// The buildings each cell's drawing in the world leaves out.
+    left_out: BTreeMap<CellKey, Vec<u64>>,
+    /// Buildings whose broken copy is still being made: a drawing that
+    /// leaves one out waits for it (see [`TownView::hold_for`]).
+    held: BTreeSet<u64>,
     /// A finished cell going into the world a few meshes per frame (see
     /// [`Placing`]).
     placing: Option<Placing>,
@@ -392,6 +397,7 @@ struct Placing {
     plans: Vec<(u64, Arc<BuildingPlan>)>,
     spots: Vec<IndoorSpots>,
     doors: CellDoors,
+    hidden: Vec<u64>,
 }
 
 /// The doors and fixed entrance glass of one cell.
@@ -438,6 +444,8 @@ struct CellMeshes {
     /// Places to stand on the floors drawn open: building, floor, places.
     spots: Vec<IndoorSpots>,
     doors: CellDoors,
+    /// The buildings this drawing leaves out (drawn broken instead).
+    hidden: Vec<u64>,
 }
 
 /// One block's drawings, made on a worker.
@@ -562,6 +570,7 @@ fn make_cell(job: CellJob) -> CellMeshes {
         buildings,
     } = job;
     let (lo, hi) = cell_box(k);
+    let hidden: Vec<u64> = (buildings.iter().filter(|b| b.hidden).map(|b| b.id)).collect();
     let mut solid = Vec::new();
     let mut plans = Vec::new();
     let mut spots = Vec::new();
@@ -778,6 +787,7 @@ fn make_cell(job: CellJob) -> CellMeshes {
         plans,
         spots,
         doors,
+        hidden,
     }
 }
 
@@ -803,6 +813,8 @@ impl TownView {
             green,
             workers: None,
             stamps: BTreeMap::new(),
+            left_out: BTreeMap::new(),
+            held: BTreeSet::new(),
             placing: None,
             next_stamp: 0,
             blocks: BTreeMap::new(),
@@ -1029,28 +1041,83 @@ impl TownView {
         self.centre_of(i).map(cell_of)
     }
 
-    /// Is building `i` left out of its cell (drawn broken instead)?
+    /// Does the town's drawing in the world leave building `i` out (drawn
+    /// broken instead)? It follows [`Self::set_hidden`] once the cell is
+    /// drawn anew.
     pub fn is_hidden(&self, i: u64) -> bool {
-        self.hidden.contains(&i)
+        self.cell_of_building(i)
+            .and_then(|k| self.left_out.get(&k))
+            .is_some_and(|l| l.contains(&i))
     }
 
-    /// Leaves building `i` out of its cell (`true`) or draws it again, and
-    /// redraws the cell.
+    /// Leaves building `i` out of its cell (`true`) or draws it again. The
+    /// cell is drawn anew on a worker (drawing it in the frame took 150 ms,
+    /// every time a building was first hit); the old drawing stays until
+    /// the new one is in, and [`Self::drawing_settled`] says when that is.
+    /// Whoever draws the building broken swaps its own copy in or out in
+    /// that frame, so the two never stand there together and never both
+    /// are missing.
     pub fn set_hidden(&mut self, world: &mut World, i: u64, hidden: bool) {
         let changed = if hidden {
             self.hidden.insert(i)
         } else {
             self.hidden.remove(&i)
         };
-        // Now, not on the workers: Engine's breakable copy appears this
-        // frame, and both must not stand there together.
-        if changed {
-            if let Some(k) = self.cell_of_building(i) {
-                if let Some(&d) = self.built.get(&k) {
-                    self.build_cell(world, k, d);
+        if !changed {
+            return;
+        }
+        let Some(k) = self.cell_of_building(i) else {
+            return;
+        };
+        // Also a cell on its way (being drawn or placed) was drawn before
+        // the change: a newer drawing replaces it.
+        let on_its_way = self.workers.as_ref().is_some_and(|w| w.busy.contains(&k))
+            || self.placing.as_ref().is_some_and(|p| p.key == k);
+        let detail = (self.built.get(&k).copied()).or(self
+            .placing
+            .as_ref()
+            .filter(|p| p.key == k)
+            .map(|p| p.detail));
+        match (detail, self.workers.is_some()) {
+            (Some(d), true) => {
+                let job = self.cell_job(k, d);
+                if let Some(w) = self.workers.as_mut() {
+                    w.send(job, true);
                 }
             }
+            // No workers (tools and checks): now.
+            (Some(d), false) => self.build_cell(world, k, d),
+            // Not drawn at all: a job on its way is asked for again by the
+            // stream, since its stamp is no longer the newest.
+            (None, _) if on_its_way => {
+                self.next_stamp += 1;
+                self.stamps.insert(k, self.next_stamp);
+            }
+            (None, _) => {}
         }
+    }
+
+    /// While `held`, a finished drawing without building `i` is kept back:
+    /// its broken copy is not made yet, and there would be a gap.
+    pub fn hold_for(&mut self, i: u64, held: bool) {
+        if held {
+            self.held.insert(i);
+        } else {
+            self.held.remove(&i);
+        }
+    }
+
+    /// Does the town's drawing show building `i` as [`Self::set_hidden`]
+    /// last asked (left out, or drawn)? True too where its cell is not
+    /// drawn at all.
+    pub fn drawing_settled(&self, i: u64) -> bool {
+        let Some(k) = self.cell_of_building(i) else {
+            return true;
+        };
+        if !self.built.contains_key(&k) {
+            return self.placing.as_ref().is_none_or(|p| p.key != k);
+        }
+        self.is_hidden(i) == self.hidden.contains(&i)
     }
 
     /// Every cell built now (to redraw them all).
@@ -1300,6 +1367,7 @@ impl TownView {
     /// Takes every built cell out of the world (before switching towns).
     pub fn clear(&mut self, world: &mut World) {
         self.workers = None;
+        self.held.clear();
         self.skyline.clear(world);
         let keys: Vec<CellKey> = self.built.keys().copied().collect();
         for k in keys {
@@ -1309,6 +1377,7 @@ impl TownView {
 
     fn drop_cell(&mut self, world: &mut World, k: CellKey) {
         self.abandon_placing(world, k);
+        self.left_out.remove(&k);
         for e in self.entities.remove(&k).unwrap_or_default() {
             world.despawn(e);
         }
@@ -1423,6 +1492,7 @@ impl TownView {
             plans: m.plans,
             spots: m.spots,
             doors: m.doors,
+            hidden: m.hidden,
         });
     }
 
@@ -1440,6 +1510,9 @@ impl TownView {
             return 0;
         }
         if p.meshes.is_empty() {
+            if p.hidden.iter().any(|i| self.held.contains(i)) {
+                return 0;
+            }
             // Every mesh had a frame to upload: show the cell.
             let p = self.placing.take().expect("checked above");
             self.finish_placing(world, p);
@@ -1479,6 +1552,7 @@ impl TownView {
             self.spots.insert(k, p.spots);
         }
         self.set_doors(k, p.doors);
+        self.left_out.insert(k, p.hidden);
         crate::hitch::count("town cells placed", 1);
         crate::hitch::count("town meshes spawned", ids.len() as u64);
         self.entities.insert(k, ids);
@@ -1512,6 +1586,7 @@ impl TownView {
             self.spots.insert(k, m.spots);
         }
         self.set_doors(k, m.doors);
+        self.left_out.insert(k, m.hidden);
         let (meshes, blocks) = cell_parts(m.solid, m.blocks, m.lawns);
         let spawned = meshes
             .into_iter()

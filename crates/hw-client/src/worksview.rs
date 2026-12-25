@@ -29,6 +29,7 @@
 use crate::carmesh::{lathe, tube};
 use crate::citymesh::{MeshBuilder, Surf};
 use crate::landmarkview::strut;
+use engine::parallel::Job;
 use engine::prelude::*;
 use glam::{DVec2, DVec3, EulerRot, Mat3, Mat4, Quat, Vec3};
 use hw_gen::urban::landmarks::{Landmark, LandmarkKind};
@@ -2281,6 +2282,9 @@ enum Piece {
     Sign,
 }
 
+/// Every piece of the line with its meshes.
+type Pieces = Vec<(Piece, Vec<Mesh>)>;
+
 const PIECES: [Piece; 11] = [
     Piece::Pallet,
     Piece::Bridge,
@@ -2619,6 +2623,8 @@ struct Live {
 pub struct WorksView {
     works: Option<Landmark>,
     live: Option<Live>,
+    /// The line's own pieces on their way from a worker thread.
+    making: Option<Job<Pieces>>,
     loading: Option<Receiver<Option<Loaded>>>,
     /// Loading failed (no parts on disk): do not try again.
     no_parts: bool,
@@ -2644,6 +2650,7 @@ impl WorksView {
         Self {
             works,
             live: None,
+            making: None,
             loading: None,
             no_parts: false,
             clock: 3.0,
@@ -2677,12 +2684,12 @@ impl WorksView {
         (*x >> 40) as f32 / (1u64 << 24) as f32
     }
 
-    fn spawn(world: &mut World, l: &Landmark) -> EngineResult<Live> {
+    fn spawn(world: &mut World, l: &Landmark, made: Pieces) -> EngineResult<Live> {
         let origin = Vec3::new(l.pos.x as f32, l.base as f32, l.pos.y as f32);
         let yaw = l.dir.x.atan2(l.dir.y).to_degrees() as f32;
         let mut pieces = HashMap::new();
-        for p in PIECES {
-            let ids = piece_meshes(p)
+        for (p, meshes) in made {
+            let ids = meshes
                 .into_iter()
                 .map(|m| {
                     let id = world.spawn_instanced(m);
@@ -2741,6 +2748,7 @@ impl WorksView {
     }
 
     pub fn clear(&mut self, world: &mut World) {
+        self.making = None;
         if let Some(live) = self.live.take() {
             for id in live.pieces.values().flatten() {
                 world.despawn(*id);
@@ -2777,7 +2785,28 @@ impl WorksView {
             if far > LOAD {
                 return Ok(());
             }
-            self.live = Some(Self::spawn(world, &l)?);
+            // The pieces' meshes are made on a worker; a screenshot waits.
+            let job = match self.making.take() {
+                Some(job) => job,
+                None => Job::start("works pieces", || {
+                    (PIECES.into_iter().map(|p| (p, piece_meshes(p)))).collect()
+                })
+                .map_err(|e| EngineError::InvalidValue(format!("works thread: {e}")))?,
+            };
+            let made = if std::env::var_os("ENGINE_SCREENSHOT").is_some() {
+                Some(job.wait())
+            } else {
+                let made = job.poll();
+                if made.is_none() {
+                    self.making = Some(job);
+                }
+                made
+            };
+            match made {
+                Some(Ok(made)) => self.live = Some(Self::spawn(world, &l, made)?),
+                Some(Err(e)) => return Err(EngineError::InvalidValue(e)),
+                None => return Ok(()),
+            }
             if !self.no_parts {
                 let (tx, rx) = channel();
                 std::thread::Builder::new()

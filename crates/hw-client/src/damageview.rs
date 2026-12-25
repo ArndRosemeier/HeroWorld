@@ -38,6 +38,12 @@ pub struct DamageView {
     shown: BTreeMap<u64, (EntityId, Arc<Breakable>)>,
     /// Breakable looks being made on worker threads, by building.
     making: BTreeMap<u64, Making>,
+    /// Looks that are made and wait for the town to draw their cell
+    /// without the building: look, frame, play the breaking.
+    landed: BTreeMap<u64, (Arc<Breakable>, Frame, bool)>,
+    /// Broken copies of mended buildings, until the town has drawn them
+    /// again.
+    leaving: Vec<(u64, EntityId)>,
     /// A joined client's copy of the damage, for collision (None in single
     /// player, where the server's is shared).
     mirror: Option<Damage>,
@@ -72,6 +78,8 @@ impl DamageView {
             broken: BTreeMap::new(),
             shown: BTreeMap::new(),
             making: BTreeMap::new(),
+            landed: BTreeMap::new(),
+            leaving: Vec::new(),
             mirror: joined.then(Damage::default),
             frames: BTreeMap::new(),
             furniture: Vec::new(),
@@ -130,7 +138,7 @@ impl DamageView {
                         m.apply(solids, i, &broken, 0);
                     }
                     self.broken.entry(i).or_default().extend(broken);
-                    if let Err(e) = self.show(world, solids, i, live) {
+                    if let Err(e) = self.show(world, town, solids, i, live) {
                         println!("Could not show the damage of building {i}: {e}");
                     }
                 }
@@ -144,8 +152,12 @@ impl DamageView {
                     self.making.remove(&i);
                     self.frames.remove(&i);
                     self.furniture.push(News::Repaired(i));
+                    // The broken copy stays until the town has drawn the
+                    // building again ([`Self::land`]).
+                    self.landed.remove(&i);
+                    town.hold_for(i, false);
                     if let Some((e, _)) = self.shown.remove(&i) {
-                        world.despawn(e);
+                        self.leaving.push((i, e));
                     }
                     town.set_hidden(world, i, false);
                 }
@@ -178,6 +190,7 @@ impl DamageView {
     fn show(
         &mut self,
         world: &mut World,
+        town: &mut TownView,
         solids: &Obstacles,
         i: u64,
         animate: bool,
@@ -185,6 +198,10 @@ impl DamageView {
         let Some((id, bp)) = self.shown.get(&i) else {
             if let Some(m) = self.making.get_mut(&i) {
                 m.animate |= animate;
+                return Ok(());
+            }
+            if let Some(l) = self.landed.get_mut(&i) {
+                l.2 |= animate;
                 return Ok(());
             }
             let Some((plan, base)) = solids.building(i) else {
@@ -211,6 +228,10 @@ impl DamageView {
                     animate,
                 },
             );
+            // The town draws the cell without the building meanwhile, and
+            // holds that drawing back until the look is here.
+            town.hold_for(i, true);
+            town.set_hidden(world, i, true);
             return Ok(());
         };
         let mut bits = ElementBits::new(bp.len());
@@ -230,6 +251,7 @@ impl DamageView {
     fn land(&mut self, world: &mut World, town: &mut TownView) {
         use std::sync::mpsc::TryRecvError;
         let mut landed = Vec::new();
+        let mut lost = Vec::new();
         self.making.retain(|&i, m| match m.look.try_recv() {
             Ok(made) => {
                 landed.push((i, made, m.frame, m.animate));
@@ -238,37 +260,75 @@ impl DamageView {
             Err(TryRecvError::Empty) => true,
             Err(TryRecvError::Disconnected) => {
                 println!("Making the damage of building {i} stopped");
+                lost.push(i);
                 false
             }
         });
+        // A look that landed goes in in the frame the town's drawing without
+        // the building does ([`Self::swap`]), so the two never stand
+        // together and nothing is missing in between.
         for (i, made, frame, animate) in landed {
-            let put = made.map_err(EngineError::InvalidValue).and_then(|bp| {
-                let place = Place::new(
-                    frame.origin.x as f32,
-                    frame.base as f32,
-                    frame.origin.y as f32,
-                )
-                .with_yaw_deg(frame.yaw().to_degrees() as f32);
-                let id = world.spawn_building(bp.clone(), place)?;
+            town.hold_for(i, false);
+            match made {
+                Ok(bp) => {
+                    self.landed.insert(i, (bp, frame, animate));
+                }
+                Err(e) => {
+                    println!("Could not show the damage of building {i}: {e}");
+                    town.set_hidden(world, i, false);
+                }
+            }
+        }
+        // No look will come: the whole building stays.
+        for i in lost {
+            town.hold_for(i, false);
+            town.set_hidden(world, i, false);
+        }
+    }
+
+    /// Call right after the town's update each frame: swaps broken copies
+    /// in and out in the very frame the town's new drawing goes in.
+    pub fn swap(&mut self, world: &mut World, town: &TownView) {
+        let ready: Vec<u64> = (self.landed.keys().copied())
+            .filter(|&i| town.is_hidden(i) && town.drawing_settled(i))
+            .collect();
+        for i in ready {
+            let Some((bp, frame, animate)) = self.landed.remove(&i) else {
+                continue;
+            };
+            let place = Place::new(
+                frame.origin.x as f32,
+                frame.base as f32,
+                frame.origin.y as f32,
+            )
+            .with_yaw_deg(frame.yaw().to_degrees() as f32);
+            let put = world.spawn_building(bp.clone(), place).and_then(|id| {
                 world.set_name(id, format!("broken building {i}"));
-                self.shown.insert(i, (id, bp));
-                self.frames.insert(i, frame);
-                town.set_hidden(world, i, true);
-                // (No obstacles needed: the building is shown now.)
-                let (id, bp) = &self.shown[&i];
                 let mut bits = ElementBits::new(bp.len());
                 for &k in self.broken.get(&i).into_iter().flatten() {
                     if (k as usize) < bits.len() {
                         bits.set(k as usize, true);
                     }
                 }
-                world.apply_building_state(*id, &bits, animate)
+                self.shown.insert(i, (id, bp));
+                self.frames.insert(i, frame);
+                world.apply_building_state(id, &bits, animate)
             });
             match put {
                 Ok(_) => self.note_furniture(world, i, animate),
                 Err(e) => println!("Could not show the damage of building {i}: {e}"),
             }
         }
+        // Mended buildings the town has drawn again: their broken copies
+        // go. One hit again meanwhile keeps its old copy until the new one
+        // stands.
+        self.leaving.retain(|&(i, e)| {
+            let stays = town.is_hidden(i) && !self.shown.contains_key(&i);
+            if !stays {
+                world.despawn(e);
+            }
+            stays
+        });
     }
 
     /// Forgets everything (before switching towns).
@@ -277,6 +337,10 @@ impl DamageView {
             world.despawn(e);
         }
         self.making.clear();
+        self.landed.clear();
+        for (_, e) in std::mem::take(&mut self.leaving) {
+            world.despawn(e);
+        }
         self.frames.clear();
         self.furniture.clear();
         self.broken.clear();
@@ -706,5 +770,65 @@ mod tests {
             bare.remove("Glass");
             assert!(bare.is_empty(), "{k}: pieces with no faces: {bare:?}");
         }
+    }
+
+    /// Broken, mended and broken again: in every frame either the town
+    /// draws the building or its broken copy stands there, never both and
+    /// never neither, and no cell is drawn inside a frame.
+    #[test]
+    #[ignore = "daily (gameplay): makes a town and draws its cells"]
+    fn a_broken_building_takes_the_place_of_the_whole_one_in_one_frame() {
+        let g = hw_sim::GeneratedTown::generate(hw_core::Seed(1), 3000.0);
+        let mut world = World::new();
+        let mut town = TownView::new(g.world.clone());
+        let mut view = DamageView::new(false);
+        let (eye, _) = g.world.spawn_line();
+        let i = (g
+            .world
+            .quarters_in(eye - DVec2::splat(80.0), eye + DVec2::splat(80.0))
+            .iter())
+        .flat_map(|q| {
+            q.buildings_with_ids()
+                .map(|(id, _)| id.0)
+                .collect::<Vec<_>>()
+        })
+        .find(|&i| town.has_building(i) && g.obstacles.building(i).is_some())
+        .expect("a building near the start");
+        let k = town.cell_of_building(i).expect("its cell");
+        // One frame of the game: news, the town, the swap.
+        let mut frame = |world: &mut World, news: Vec<ToClient>| {
+            view.news(world, &mut town, &g.obstacles, news);
+            town.update_background(world, eye, 1000.0);
+            view.swap(world, &town);
+            let copy = view.shown.contains_key(&i) || view.leaving.iter().any(|&(b, _)| b == i);
+            let built = town.built_cells().contains(&k);
+            assert!(!built || copy == town.is_hidden(i), "copy {copy}");
+            std::thread::sleep(std::time::Duration::from_millis(2));
+            (built, copy)
+        };
+        let mut until = |world: &mut World, first: Vec<ToClient>, want: bool| {
+            let mut news = first;
+            for _ in 0..30_000 {
+                if frame(world, std::mem::take(&mut news)) == (true, want) {
+                    return;
+                }
+            }
+            panic!("the building never came to copy {want}");
+        };
+        let blow = |bit| ToClient::Damage {
+            building: i,
+            broken: vec![bit],
+            live: true,
+        };
+        until(&mut world, vec![], false);
+        until(&mut world, vec![blow(0)], true);
+        until(&mut world, vec![ToClient::Repaired { building: i }], false);
+        until(&mut world, vec![blow(1)], true);
+        // Mended and hit again before the town has drawn it.
+        until(
+            &mut world,
+            vec![ToClient::Repaired { building: i }, blow(2)],
+            true,
+        );
     }
 }
