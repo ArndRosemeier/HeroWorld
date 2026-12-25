@@ -265,7 +265,11 @@ impl Writer {
         let spawned = std::thread::Builder::new()
             .name("hero-saver".into())
             .spawn(move || {
-                engine::parallel::background_thread();
+                // At normal priority, unlike the threads that build things:
+                // quitting waits for this one (`flush`) for a few seconds
+                // only, and on a machine whose cores are all busy a
+                // low-priority thread may not run in that time, so the last
+                // save was lost. It writes a few small files, then sleeps.
                 work(&theirs, &base);
             });
         if let Err(e) = spawned {

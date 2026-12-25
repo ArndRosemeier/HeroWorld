@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.368 (2026-12-25)
+
+- Quitting on a very busy PC no longer risks losing the last moments of your hero: saving now gets its turn at once.
+
 ## 0.367 (2026-12-25)
 
 - At dusk and at night the whole street no longer turns green when the beam of one of the Doctor's patrol drones or searchlights passes over you.

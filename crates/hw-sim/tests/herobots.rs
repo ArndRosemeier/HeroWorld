@@ -54,6 +54,10 @@ fn go_to_the_bot(host: &mut Host, me: PlayerId, slot: u8) {
     );
 }
 
+/// How long a Herobot may take to join (s). Its thread runs at low priority,
+/// so on a busy machine it waits; an idle one joins within a second or two.
+const JOINS_WITHIN: f64 = 60.0;
+
 fn run_for(host: &mut Host, seconds: f64, until: impl Fn(&mut Host) -> bool) -> bool {
     for _ in 0..(seconds * TICK_HZ as f64) as u64 {
         host.tick();
@@ -84,7 +88,7 @@ fn a_herobot_is_woken_plays_as_a_player_and_goes_home() {
     );
     // It joins over UDP, even though this host had no socket.
     assert!(
-        run_for(&mut host, 15.0, |h| h.players().len() == 2),
+        run_for(&mut host, JOINS_WITHIN, |h| h.players().len() == 2),
         "the Herobot never joined"
     );
     let bot = *host
@@ -98,7 +102,7 @@ fn a_herobot_is_woken_plays_as_a_player_and_goes_home() {
         "a remote player, not a local one"
     );
     // Its hero file shows once the first Sheet is in.
-    assert!(run_for(&mut host, 5.0, |h| {
+    assert!(run_for(&mut host, JOINS_WITHIN, |h| {
         h.sim
             .sheet(bot)
             .is_some_and(|s| s.lifetime == mine.lifetime)
@@ -164,11 +168,24 @@ fn a_herobot_takes_one_of_the_ten_places() {
     assert_eq!(host.players().len(), MAX_PLAYERS - 1);
     go_to_the_bot(&mut host, me, 0);
     host.herobot(me, 0);
-    assert!(run_for(&mut host, 15.0, |h| h.players().len() == MAX_PLAYERS));
+    // The friends keep talking all the while, or the host drops them.
+    let fillers = std::cell::RefCell::new(fillers);
+    let talk = || {
+        for f in fillers.borrow_mut().iter_mut() {
+            f.update(InputState::default());
+        }
+    };
+    assert!(run_for(&mut host, JOINS_WITHIN, |h| {
+        talk();
+        h.players().len() == MAX_PLAYERS
+    }));
     // The tenth place is taken: the second Herobot is refused.
     go_to_the_bot(&mut host, me, 1);
     host.herobot(me, 1);
-    run_for(&mut host, 3.0, |_| false);
+    run_for(&mut host, 3.0, |_| {
+        talk();
+        false
+    });
     assert_eq!(host.players().len(), MAX_PLAYERS);
     assert!(idle_bots(&mut host).contains(&1), "it stays on the plaza");
 }

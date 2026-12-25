@@ -746,8 +746,9 @@ mod tests {
         let map = TownMap::new(w.clone());
         let q = Arc::downgrade(&map.queue);
         drop(map);
-        // Both workers let go of the queue once they see the stop.
-        for _ in 0..200 {
+        // Both workers let go of the queue once they see the stop. (They run
+        // at low priority: a busy machine may keep them waiting a while.)
+        for _ in 0..3000 {
             if q.strong_count() == 0 {
                 return;
             }
