@@ -5426,7 +5426,7 @@ fn main() -> EngineResult<()> {
             // `HW_VIEW=mothership|borer|event` (with `HW_EVENT=<kind>`): the
             // city event's set piece from `HW_VIEW_D` metres (the event from
             // far off over the roofs, as a hero on patrol first sees it).
-            if matches!(view.as_str(), "mothership" | "borer" | "event") {
+            if matches!(view.as_str(), "mothership" | "borer" | "event" | "flyin") {
                 let now = session.time(tick_clock.frac());
                 let far = env_num("HW_VIEW_D").map(|d| d as f32);
                 let aim = match view.as_str() {
@@ -5446,6 +5446,11 @@ fn main() -> EngineResult<()> {
                             mid + side * (d * 0.55) + f * (d * 0.75) + Vec3::Y * (d * 0.6),
                             mid,
                         )
+                    }),
+                    // A raider on its way in, from the street it makes for.
+                    "flyin" => city_events.craft_at().map(|at| {
+                        let d = far.unwrap_or(70.0);
+                        (at + Vec3::new(0.5, 0.0, 0.86) * d - Vec3::Y * (d * 0.3), at)
                     }),
                     _ => city_events.current().map(|t| {
                         let d = far.unwrap_or(420.0);

@@ -236,6 +236,36 @@ pub fn raid_departure(from: DVec3, yaw: f64, clear: f64, age: f64) -> Option<DVe
     ))
 }
 
+/// Where a raider that comes with a city event is `left` seconds before it
+/// hangs at `moor` heading `yaw`: it sails in from astern at `clear` (over
+/// everything on its way, see [`raid_sail_height`] for the way behind it),
+/// slower and slower, then sinks straight down to its place.
+pub fn raid_arrival(moor: DVec3, yaw: f64, clear: f64, left: f64) -> DVec3 {
+    let left = left.max(0.0);
+    // Down in twelve seconds at the most, however high it came in: the
+    // rest of its time it is seen sailing in.
+    let high = (clear - moor.y).max(0.0);
+    let rise = (high / RAID_RISE).min(12.0);
+    if left < rise {
+        return moor + DVec3::Y * (high * left / rise);
+    }
+    let along = hw_core::det::dir2(std::f64::consts::FRAC_PI_2 - yaw);
+    let t = left - rise;
+    let s = (t * t * 0.8).min(t * 22.0);
+    DVec3::new(
+        moor.x - along.x * s,
+        clear.max(moor.y) + t * 1.2,
+        moor.z - along.y * s,
+    )
+}
+
+/// Where a saucer that comes with a city event is `left` seconds before it
+/// hangs at `hover`: its departure run backwards (down out of the sky
+/// along `dir`, a last hop down). `None` while it is not in sight yet.
+pub fn saucer_arrival(hover: DVec3, dir: DVec2, left: f64) -> Option<DVec3> {
+    saucer_departure(hover, dir, left.max(0.0))
+}
+
 /// A Zorrak flying saucer, as it is drawn (the client's `factionview`)
 /// and as it is solid ([`crate::airships`]): its profile from the middle
 /// out, `(radius, height)` about its rim's plane, under side from the

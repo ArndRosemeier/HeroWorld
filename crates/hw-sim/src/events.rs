@@ -194,6 +194,8 @@ pub struct CityEvent {
     pub level: u8,
     /// The sites to open when the alarm is over.
     planned: Vec<(IncidentKind, DVec2, DVec2)>,
+    /// The raiders' craft, flying in during the alarm.
+    pub craft: Vec<Craft>,
     /// Its open sites (incident numbers).
     pub sites: Vec<u32>,
     pub total: u8,
@@ -216,6 +218,20 @@ impl CityEvent {
             won: self.won,
             lost: self.lost,
             level: self.level,
+            craft: if self.phase == Phase::Alarm {
+                self.craft
+                    .iter()
+                    .take(hw_net::protocol::MAX_EVENT_CRAFT)
+                    .map(|c| hw_net::protocol::EventCraft {
+                        saucer: c.saucer,
+                        at: c.at.as_vec3().to_array(),
+                        yaw: c.yaw as f32,
+                        clear: c.clear as f32,
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            },
         }
     }
 
@@ -223,6 +239,73 @@ impl CityEvent {
     fn age(&self, tick: u64) -> f64 {
         tick.saturating_sub(self.since) as f64 * DT
     }
+}
+
+/// A raider's craft that comes with an event: a sky pirates' airship or a
+/// Zorrak saucer, where it will hang over its site (as the raid itself
+/// has it: [`crate::roosts::raid_mooring`], [`crate::roosts::saucer_hover`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Craft {
+    pub saucer: bool,
+    pub at: DVec3,
+    /// An airship's heading (radians, 0 = +z, towards +x); the way a
+    /// saucer comes down out of the sky.
+    pub yaw: f64,
+    /// The height an airship sails in at before it sinks to its place.
+    pub clear: f64,
+}
+
+impl Craft {
+    /// Where it is `left` seconds before the alarm ends; `None` while it
+    /// is not in sight yet.
+    pub fn arriving(&self, left: f64) -> Option<DVec3> {
+        if self.saucer {
+            crate::roosts::saucer_arrival(self.at, det::dir2(self.yaw), left)
+        } else {
+            Some(crate::roosts::raid_arrival(
+                self.at, self.yaw, self.clear, left,
+            ))
+        }
+    }
+}
+
+/// The craft the raids at `sites` will hang under, worked out as the raids
+/// themselves will (a fight's spot is moved onto open ground the same way).
+fn craft_for(
+    w: &TownWorld,
+    solids: &crate::collision::Obstacles,
+    sites: &[(IncidentKind, DVec2, DVec2)],
+) -> Vec<Craft> {
+    use crate::roosts::{raid_mooring, raid_sail_height, saucer_hover};
+    sites
+        .iter()
+        .enumerate()
+        .filter_map(|(k, &(kind, p, _))| {
+            let y = solids.ground_at(p).max(GROUND_Y);
+            let p = combat::open_stand(solids, DVec3::new(p.x, y, p.y), p, &[]);
+            let street = DVec3::new(p.x, solids.ground_at(p).max(GROUND_Y), p.y);
+            match kind {
+                IncidentKind::PirateRaid => {
+                    let (at, yaw) = raid_mooring(w, street);
+                    // What stands astern, on its way in.
+                    let clear = raid_sail_height(w, at, yaw + std::f64::consts::PI);
+                    Some(Craft {
+                        saucer: false,
+                        at,
+                        yaw,
+                        clear,
+                    })
+                }
+                IncidentKind::SaucerRaid => Some(Craft {
+                    saucer: true,
+                    at: saucer_hover(w, street),
+                    yaw: k as f64 * 2.1 + 0.6,
+                    clear: 0.0,
+                }),
+                _ => None,
+            }
+        })
+        .collect()
 }
 
 /// The town's city events.
@@ -503,6 +586,10 @@ impl CityEvents {
             phase: Phase::Alarm,
             since: tick,
             level,
+            craft: incidents
+                .town()
+                .map(|w| craft_for(w, &solids, &plan.sites))
+                .unwrap_or_default(),
             planned: plan.sites,
             sites: Vec::new(),
             total: 0,
@@ -521,6 +608,27 @@ impl CityEvents {
         let mut out = Vec::new();
         for ev in self.current.iter().chain(self.remains.iter()) {
             let age = ev.age(tick);
+            if ev.phase == Phase::Alarm {
+                // The raiders' craft on their way in are as solid as the
+                // ones that hang there afterwards.
+                for c in &ev.craft {
+                    let Some(at) = c.arriving(ALARM_SECONDS - age) else {
+                        continue;
+                    };
+                    let reach = if c.saucer {
+                        SAUCER_RADIUS
+                    } else {
+                        AIRSHIP_LENGTH
+                    } + 40.0;
+                    if heroes.iter().any(|h| h.distance(at) < reach) {
+                        if c.saucer {
+                            out.extend(crate::airships::saucer_solids(at));
+                        } else {
+                            out.extend(crate::airships::pirate_solids(at, c.yaw));
+                        }
+                    }
+                }
+            }
             match ev.kind {
                 EventKind::Invasion => {
                     let hover = mothership_hover(w, ev.at);

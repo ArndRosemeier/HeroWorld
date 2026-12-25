@@ -50,8 +50,8 @@ seam.
 | `atom_steam.ogg` | loop | The sound of a giant cooling tower venting steam continuously, a soft steady roaring rush of steam and falling water, broad and airy |
 | `atom_vent_1.ogg` | shot | The sound of a high pressure steam relief valve blowing off, a sudden loud hissing blast of steam that roars for a few seconds and then dies away |
 | `atom_vent_2.ogg` | shot | (the same prompt, another take) |
-| `air_raid_siren.ogg` | loop | The sound of a 1950s civil defense air raid siren on a rooftop, a slow mechanical wail rising and falling over a city, continuous (city events; `bytedance-seed/seed-audio-1-5`, 2026-12-25, take 1 of 3, the steadiest: not picked by ear) |
-| `mothership_hum.ogg` | loop | The sound of a huge flying saucer hovering overhead, a deep throbbing electronic hum with a slow eerie theremin-like warble, continuous (city events; same model and day, take 1 of 3) |
+| `air_raid_siren.ogg` | loop | The sound of a 1950s civil defense air raid siren on a rooftop, a slow mechanical wail rising and falling over a city, continuous (city events; `bytedance-seed/seed-audio-1-5`, 2026-12-25, take 3 of 3: a `google/gemini-3.8-flash` blind listen scored it 10 of 10, take 1 wound down to silence; looped by `heroworld/sounds/process.py`) |
+| `mothership_hum.ogg` | loop | The sound of a huge flying saucer hovering overhead, a deep throbbing electronic hum with a slow eerie theremin-like warble, continuous (city events; same model and day, take 1 of 3, blind listen 10 of 10) |
 | `drill_grind.ogg` | loop | The sound of a giant steam-powered rock drill boring deep into the earth, a heavy grinding rumble of steel on stone, a big steam engine chuffing rhythmically and gears clanking, steady and continuous |
 | `geyser_rumble.ogg` | shot | The sound of a deep underground earthquake rumble building up, low growling earth tremor rising in intensity with metal rattling and a hiss of pressure |
 | `geyser_blast.ogg` | shot | The sound of a massive jet of steam bursting out of the ground with a whoosh and a thunderous roaring hiss, then slowly fading |

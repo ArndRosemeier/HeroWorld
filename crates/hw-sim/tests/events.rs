@@ -188,6 +188,50 @@ fn the_borer_breaks_through_with_its_crew_and_drives_mole_folk_up() {
 
 #[test]
 #[ignore = "daily (gameplay): scripts/check.sh --daily, and CI's first run of the day"]
+fn raiders_fly_in_during_the_alarm_and_end_where_their_raids_hang() {
+    for (kind, site) in [
+        (EventKind::SkyRaid, IncidentKind::PirateRaid),
+        (EventKind::Invasion, IncidentKind::SaucerRaid),
+    ] {
+        let (mut sim, _, mut news) = start(kind);
+        let town = sim.incidents.town().cloned().unwrap();
+        let ev = sim.events.current.clone().unwrap();
+        assert!(ev.craft.len() >= 2, "{kind:?}: no craft on their way");
+        for c in &ev.craft {
+            // Far off (or out of sight) when the siren starts, nearer all
+            // the time, and at its place when the alarm ends.
+            let far = c.arriving(events::ALARM_SECONDS);
+            let mid = c.arriving(3.0).unwrap();
+            assert!(far.is_none_or(|p| p.distance(c.at) > 100.0), "{far:?}");
+            assert!(mid.distance(c.at) > 1.0 && mid.y > c.at.y);
+            assert!(c.arriving(0.0).unwrap().distance(c.at) < 1e-6);
+        }
+        run(&mut sim, events::ALARM_SECONDS + 1.0, &mut news);
+        // Each raid's craft hangs where one flew in to.
+        let raids: Vec<DVec3> = sim
+            .incidents
+            .open
+            .iter()
+            .filter(|i| i.kind == site)
+            .map(|i| i.at)
+            .collect();
+        assert_eq!(raids.len(), ev.craft.len());
+        for at in raids {
+            let hang = if site == IncidentKind::PirateRaid {
+                hw_sim::roosts::raid_mooring(&town, at).0
+            } else {
+                hw_sim::roosts::saucer_hover(&town, at)
+            };
+            assert!(
+                ev.craft.iter().any(|c| c.at.distance(hang) < 0.01),
+                "{kind:?}: no craft flew in to {hang}"
+            );
+        }
+    }
+}
+
+#[test]
+#[ignore = "daily (gameplay): scripts/check.sh --daily, and CI's first run of the day"]
 fn the_borer_comes_up_clear_of_every_house() {
     let (sim, _, _) = start(EventKind::Breach);
     let ev = sim.events.current.clone().unwrap();

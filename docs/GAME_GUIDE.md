@@ -1283,7 +1283,11 @@ wrist radio shows it in red above everything else with distance and clock direct
 compass and the map carry a red burst, and star shells in the event's colour (green for the mothership, teal for the pirates, red
 for the colossus, amber for the borer) climb 210 m over the place every
 7 s and hang there for 26 s, so it shows from across town by day and night. The mothership
-is sinking, the borer breaks through in the alarm's last 9 s. *Underway*: each site is an
+is sinking, the borer breaks through in the alarm's last 9 s. The raiders **fly in** during
+the alarm: each pirate airship sails in from astern over the roofs and sinks to its place
+over its shop in the last 12 s at most; each raid saucer drops out of the sky in the last
+7 s. They are solid on the way, and they are at their places when the alarm ends and their
+crews hit the street. *Underway*: each site is an
 ordinary incident (same villains, same rules, same karma) that waits 5 minutes for a hero;
 the town's own heroes leave them to the players. The radio counts sites won. *Won* (at least
 one site won and none left) or *Lost* (none won): the banner says which, the mothership
@@ -1296,7 +1300,7 @@ stays as a wreck in its broken ground, and a driven-off one leaves the hole; bot
 off camera (no hero within 260 m, 40 s at the least), like anything else broken.
 
 Debug: `HW_EVENT=invasion|skyraid|march|breach` starts one at once; the debug menu's Events
-tab has a button for each; `HW_VIEW=mothership|borer|event` looks at it (`HW_VIEW_D=<m>` sets
+tab has a button for each; `HW_VIEW=mothership|borer|event|flyin` looks at it (`flyin`: the first raider on its way in; `HW_VIEW_D=<m>` sets
 the camera's distance). Tests: `hw-sim/tests/events.rs` (daily).
 
 ---

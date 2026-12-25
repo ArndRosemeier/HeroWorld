@@ -1012,6 +1012,20 @@ pub struct GateView {
     pub opened: u64,
 }
 
+/// A raider's craft flying in for a city event: an airship or a saucer,
+/// where it will hang (`at`), its heading (radians) and the height it
+/// comes in at before it sinks to its place.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct EventCraft {
+    pub saucer: bool,
+    pub at: [f32; 3],
+    pub yaw: f32,
+    pub clear: f32,
+}
+
+/// The most craft one city event brings.
+pub const MAX_EVENT_CRAFT: usize = 4;
+
 /// Bytes a [`GateView`] takes.
 const GATE_BYTES: usize = 2 + 24 + 4 + 24 + 4 + 4 + 8;
 
@@ -2096,6 +2110,8 @@ pub enum ToClient {
         won: u8,
         lost: u8,
         level: u8,
+        /// The raiders' craft on their way in (during the alarm only).
+        craft: Vec<EventCraft>,
     },
     /// The hurt person of a rescue (incident `id`): where the medic waits
     /// (and which way the ambulance faces, a yaw byte), and where the
@@ -2376,7 +2392,9 @@ impl ToClient {
             ToClient::AreaMoved { .. } => 16,
             ToClient::Story { .. } => 1 + 1 + 12 + 1 + 1,
             ToClient::Crime { .. } => 8 + 8 + 1,
-            ToClient::CityEvent { .. } => 4 + 1 + 12 + 1 + 1 + 4 + 1 + 1 + 1 + 1,
+            ToClient::CityEvent { craft, .. } => {
+                4 + 1 + 12 + 1 + 1 + 4 + 1 + 1 + 1 + 1 + 1 + 21 * craft.len().min(MAX_EVENT_CRAFT)
+            }
             ToClient::Gates { gates } => 1 + GATE_BYTES * gates.len().min(MAX_GATES),
             ToClient::Case { clues, steps, .. } => {
                 1 + 2
@@ -2647,6 +2665,7 @@ impl ToClient {
                 won,
                 lost,
                 level,
+                craft,
             } => {
                 w.u8(30).u32(*id).u8(*kind);
                 for v in at {
@@ -2654,6 +2673,15 @@ impl ToClient {
                 }
                 w.u8(*yaw).u8(*phase).u32(*since);
                 w.u8(*sites).u8(*won).u8(*lost).u8(*level);
+                let n = craft.len().min(MAX_EVENT_CRAFT);
+                w.u8(n as u8);
+                for c in &craft[..n] {
+                    w.bool(c.saucer);
+                    for v in c.at {
+                        w.f32(v);
+                    }
+                    w.f32(c.yaw).f32(c.clear);
+                }
             }
             ToClient::Gates { gates } => {
                 let n = gates.len().min(MAX_GATES);
@@ -2962,6 +2990,22 @@ impl ToClient {
                 won: r.u8()?,
                 lost: r.u8()?,
                 level: r.u8()?,
+                craft: {
+                    let n = r.u8()? as usize;
+                    if n > MAX_EVENT_CRAFT {
+                        return Err(WireError);
+                    }
+                    let mut craft = Vec::with_capacity(n);
+                    for _ in 0..n {
+                        craft.push(EventCraft {
+                            saucer: r.bool()?,
+                            at: [r.f32()?, r.f32()?, r.f32()?],
+                            yaw: r.f32()?,
+                            clear: r.f32()?,
+                        });
+                    }
+                    craft
+                },
             },
             23 => {
                 let n = r.u8()? as usize;
@@ -4070,6 +4114,12 @@ mod tests {
                         won: 1,
                         lost: 0,
                         level: 7,
+                        craft: vec![EventCraft {
+                            saucer: true,
+                            at: [1.5, 80.0, -2.25],
+                            yaw: 0.75,
+                            clear: 96.5,
+                        }],
                     },
                 ),
                 (

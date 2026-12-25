@@ -3,6 +3,11 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.344 (2026-12-25)
+
+- City events: the raiders now fly in while the siren wails. Pirate airships sail in over the roofs and sink to their shops, raid saucers drop out of the sky; nothing simply appears any more.
+- The town's siren keeps wailing for as long as the alarm lasts (it used to wind down too early).
+
 ## 0.343 (2026-12-25)
 
 - Heroes get a nemesis. Once the town knows your name (local hero, level 6), one of the villains you beat takes it personally: a masked rival with a name, a cape and a colour of their own, risen from the Chrome Jackets, the Velvet Syndicate, the Doctor's lab or the sky pirates.

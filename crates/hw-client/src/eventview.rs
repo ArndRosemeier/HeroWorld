@@ -17,6 +17,7 @@ use engine::prelude::*;
 use engine::ui::egui;
 use glam::{DVec2, Vec3};
 use hw_gen::urban::world::TownWorld;
+use hw_net::protocol::EventCraft;
 use hw_net::ToClient;
 use hw_sim::events::{self, EventKind, Phase};
 use std::collections::BTreeMap;
@@ -64,6 +65,7 @@ impl Told {
             won,
             lost,
             level,
+            ..
         } = m
         else {
             return None;
@@ -99,6 +101,11 @@ struct Live {
     emitters: Vec<EmitterId>,
     /// Its own noise: the mothership's hum, the drill's grind.
     voice: Option<SoundId>,
+    /// The raiders' airships and saucers flying in during the alarm (the
+    /// raids draw their own once they are there).
+    craft: Vec<(EventCraft, Option<LodId>)>,
+    /// Where the first of them is now (screenshots).
+    craft_at: Option<Vec3>,
 }
 
 impl Live {
@@ -114,6 +121,64 @@ impl Live {
             turn: 0.0,
             emitters: Vec::new(),
             voice: None,
+            craft: Vec::new(),
+            craft_at: None,
+        }
+    }
+
+    /// The raiders' craft where the game clock has them, `age` seconds
+    /// into the event's phase.
+    fn fly_in(&mut self, world: &mut World, age: f64, clock: f32) {
+        self.craft_at = None;
+        if self.told.phase != Phase::Alarm {
+            for (_, l) in self.craft.drain(..) {
+                if let Some(l) = l {
+                    world.despawn_lod(l);
+                }
+            }
+            return;
+        }
+        let left = events::ALARM_SECONDS - age;
+        for (c, lod) in self.craft.iter_mut() {
+            let moor = Vec3::from_array(c.at).as_dvec3();
+            let at = if c.saucer {
+                hw_sim::roosts::saucer_arrival(moor, hw_core::det::dir2(c.yaw as f64), left)
+            } else {
+                Some(hw_sim::roosts::raid_arrival(
+                    moor,
+                    c.yaw as f64,
+                    c.clear as f64,
+                    left,
+                ))
+            };
+            let Some(at) = at.map(|p| p.as_vec3()) else {
+                continue;
+            };
+            self.craft_at.get_or_insert(at);
+            let place = if c.saucer {
+                Place::new(at.x, at.y, at.z)
+                    .with_yaw_deg(clock * 24.0 + (left * left) as f32 * 60.0)
+                    .with_roll_deg(8.0 * (left as f32 - 1.8).clamp(0.0, 1.0))
+            } else {
+                // Nose a little down while it still comes on.
+                let coming = ((at - moor.as_vec3()).length() / 30.0).min(1.0);
+                Place::new(at.x, at.y, at.z)
+                    .with_yaw_deg(c.yaw.to_degrees())
+                    .with_pitch_deg(3.0 * coming)
+            };
+            match lod {
+                Some(l) => {
+                    let _ = world.set_lod_places(*l, &[place]);
+                }
+                None => {
+                    let levels = if c.saucer {
+                        crate::factionview::saucer_levels()
+                    } else {
+                        crate::factionview::airship_levels()
+                    };
+                    *lod = world.spawn_lod_at(levels, &[place]).ok();
+                }
+            }
         }
     }
 
@@ -141,6 +206,11 @@ impl Live {
         }
         if let Some(v) = self.voice.take() {
             world.stop_sound(v, 1.5);
+        }
+        for (_, l) in self.craft.drain(..) {
+            if let Some(l) = l {
+                world.despawn_lod(l);
+            }
         }
     }
 }
@@ -270,6 +340,11 @@ impl EventView {
             .find(|t| t.phase != Phase::Aftermath)
     }
 
+    /// Where the first raider flying in is now, for screenshots.
+    pub fn craft_at(&self) -> Option<Vec3> {
+        self.live.values().find_map(|l| l.craft_at)
+    }
+
     /// Where the mothership is now, for screenshots.
     pub fn ship_at(&self, now: f64) -> Option<Vec3> {
         let w = self.town.as_ref()?;
@@ -295,6 +370,12 @@ impl EventView {
         let before = self.live.get(&told.id).map(|l| l.told);
         let live = self.live.entry(told.id).or_insert_with(|| Live::new(told));
         live.told = told;
+        if let ToClient::CityEvent { craft, .. } = m {
+            // Told once, with the alarm (a late joiner hears it again).
+            if told.phase == Phase::Alarm && live.craft.is_empty() {
+                live.craft = craft.iter().map(|c| (*c, None)).collect();
+            }
+        }
         let name = told.kind.name();
         let turned = before.map(|b| b.phase) != Some(told.phase);
         match told.phase {
@@ -437,6 +518,7 @@ impl EventView {
         let sounds = self.sounds.clone();
         for live in self.live.values_mut() {
             let age = now - live.told.since;
+            live.fly_in(world, age, self.clock);
             match live.told.kind {
                 EventKind::Invasion => {
                     if let Some(w) = &town {
@@ -1016,6 +1098,7 @@ mod tests {
             won,
             lost: 0,
             level: 4,
+            craft: Vec::new(),
         }
     }
 
