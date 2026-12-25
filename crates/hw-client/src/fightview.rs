@@ -1304,35 +1304,44 @@ impl FightView {
                     if e.from == e.to {
                         // The cone, out to where it stopped.
                         self.act(e.from, "spell cast", 0.6);
-                        crate::powerfx::frost_cone(
-                            world,
-                            origin,
-                            at,
-                            core,
-                            edge,
-                            fx_def(e).fields.radius as f32,
-                        );
-                        self.vfx.frost_burst(
-                            world,
-                            origin.lerp(at, 0.55),
-                            (origin.distance(at) * 0.22).clamp(0.7, 2.0),
-                            0.9,
-                        );
-                        self.play(
-                            world,
-                            |s| &s.freeze,
-                            origin,
-                            1.0,
-                            if alt_look(e) { 0.85 } else { 1.0 },
-                        );
+                        // Each cone is drawn as what it is made of: rays,
+                        // frost, or the dark of a siphon.
+                        let widen = fx_def(e).fields.radius as f32;
+                        let pitch = if alt_look(e) { 0.85 } else { 1.0 };
+                        match fx_def(e).noun {
+                            "frost" => {
+                                crate::powerfx::frost_cone(world, origin, at, core, edge, widen);
+                                self.vfx.frost_burst(
+                                    world,
+                                    origin.lerp(at, 0.55),
+                                    (origin.distance(at) * 0.22).clamp(0.7, 2.0),
+                                    0.9,
+                                );
+                                self.play(world, |s| &s.freeze, origin, 1.0, pitch);
+                            }
+                            "void" | "gravity" | "curse" | "spirit" => {
+                                crate::powerfx::siphon_cone(world, origin, at, core, edge, widen);
+                                self.play(world, |s| &s.whoosh, origin, 0.9, 0.55 * pitch);
+                                self.play(world, |s| &s.hum, origin, 0.7, 0.7);
+                            }
+                            _ => {
+                                crate::powerfx::ray_cone(world, origin, at, core, edge, widen);
+                                self.play(world, |s| &s.ray, origin, 1.0, 1.25 * pitch);
+                            }
+                        }
                         if mine {
                             self.recharging(PowerId(e.theme));
                         }
                     } else {
-                        crate::powerfx::chill(world, at);
+                        let frost = fx_def(e).noun == "frost";
+                        if frost {
+                            crate::powerfx::chill(world, at);
+                        } else {
+                            impact(world, at, core, 0.7);
+                        }
                         let ui = fx_ui_colour(e);
                         self.blow(e, at, mine, on_me, ui, flinched);
-                        if e.knock {
+                        if e.knock && frost {
                             self.float(at + Vec3::Y * 0.9, "Frozen!".into(), ui, false);
                         }
                     }

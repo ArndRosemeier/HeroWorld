@@ -505,6 +505,130 @@ pub fn frost_cone(world: &mut World, from: Vec3, to: Vec3, core: Color, edge: Co
     );
 }
 
+/// A burst of rays: a fan of thin bright rays from `from`, spread over the
+/// cone that ends at `to`, each ending in a spray of sparks, with a flash
+/// at the hand. Nothing of frost in it: no crystals, no mist.
+pub fn ray_cone(world: &mut World, from: Vec3, to: Vec3, core: Color, edge: Color, widen: f32) {
+    let len = from.distance(to);
+    if !len.is_finite() || len < 0.1 {
+        return;
+    }
+    let dir = (to - from) / len;
+    let (u, v) = dir.any_orthonormal_pair();
+    let p = world.particles_mut();
+    // The rays, laid out on a sunflower's spiral so they fill the cone evenly.
+    const RAYS: usize = 11;
+    let steps = ((len / 0.3) as usize).clamp(4, 48);
+    for k in 0..RAYS {
+        let out = ((k as f32 + 0.5) / RAYS as f32).sqrt() * len * widen;
+        let turn = k as f32 * 2.399_963;
+        let end = to + (u * turn.cos() + v * turn.sin()) * out;
+        let along = (end - from).normalize_or_zero();
+        for i in 0..=steps {
+            let f = i as f32 / steps as f32;
+            let _ = p.burst(
+                ParticleEmitter::new(from.lerp(end, f))
+                    .with_mode(ParticleMode::Burst)
+                    .with_burst_count(2)
+                    .with_size(0.05 + 0.05 * (1.0 - f))
+                    .with_lifetime(0.2 + 0.12 * f)
+                    .with_spread(Vec3::splat(0.015))
+                    .with_velocity(along * 9.0)
+                    .with_drag(1.5)
+                    .with_color(core)
+                    .with_secondary_color(edge)
+                    .with_silhouette(ParticleSilhouette::SparkStreak)
+                    .with_size_over_life(SizeOverLife::Shrink)
+                    .with_seed((k * 64 + i) as u32)
+                    .with_emissive_intensity(8.0),
+            );
+        }
+        // Where a ray ends: sparks thrown on along it.
+        let _ = p.burst(
+            ParticleEmitter::new(end)
+                .with_mode(ParticleMode::Burst)
+                .with_burst_count(7)
+                .with_size(0.045)
+                .with_lifetime(0.4)
+                .with_velocity(along * 3.0)
+                .with_velocity_jitter(Vec3::splat(2.2))
+                .with_drag(2.0)
+                .with_color(edge)
+                .with_secondary_color(core)
+                .with_silhouette(ParticleSilhouette::SparkStreak)
+                .with_seed(k as u32 * 31 + 9)
+                .with_emissive_intensity(6.0),
+        );
+    }
+    // The flash at the hand.
+    let _ = p.burst(
+        ParticleEmitter::new(from + dir * 0.15)
+            .with_mode(ParticleMode::Burst)
+            .with_shape(ParticleShape::Sphere)
+            .with_burst_count(14)
+            .with_size(0.3)
+            .with_lifetime(0.16)
+            .with_spread(Vec3::splat(0.06))
+            .with_color(core)
+            .with_secondary_color(edge)
+            .with_silhouette(ParticleSilhouette::SoftOrb)
+            .with_size_over_life(SizeOverLife::Shrink)
+            .with_emissive_intensity(9.0),
+    );
+}
+
+/// A siphon: dark mist filling the cone from `from` to `to`, and bright
+/// motes of what it takes streaming back to the hand.
+pub fn siphon_cone(world: &mut World, from: Vec3, to: Vec3, core: Color, edge: Color, widen: f32) {
+    let len = from.distance(to);
+    if !len.is_finite() || len < 0.1 {
+        return;
+    }
+    let dir = (to - from) / len;
+    let n = ((len / 0.6) as usize).clamp(4, 40);
+    let dark = lerp(edge, rgb(20, 8, 40), 0.7);
+    let p = world.particles_mut();
+    for i in 0..=n {
+        let f = i as f32 / n as f32;
+        let at = from + dir * (len * f);
+        let wide = 0.12 + len * f * widen;
+        // The dark, drawn slowly back.
+        let _ = p.burst(
+            ParticleEmitter::smoke(at, 0.3 + 0.5 * f)
+                .with_mode(ParticleMode::Burst)
+                .with_burst_count(3)
+                .with_lifetime(0.9)
+                .with_spread(Vec3::splat(wide))
+                .with_velocity(dir * -1.2)
+                .with_color(Color { a: 0.55, ..dark })
+                .with_secondary_color(Color { a: 0.0, ..edge })
+                .with_seed(i as u32 * 5 + 2),
+        );
+        // What is taken: lights that fall into the hand, faster and faster.
+        let _ = p.burst(
+            ParticleEmitter::new(at)
+                .with_mode(ParticleMode::Burst)
+                .with_shape(ParticleShape::Sphere)
+                .with_burst_count(4)
+                .with_size(0.07)
+                .with_size_variation(0.5)
+                .with_lifetime(0.55 + 0.35 * f)
+                .with_spread(Vec3::splat(wide))
+                .with_velocity(dir * (-len * f / (0.55 + 0.35 * f)))
+                .with_force(ParticleForce::Radial {
+                    center: from,
+                    strength: -6.0,
+                })
+                .with_color(core)
+                .with_secondary_color(edge)
+                .with_silhouette(ParticleSilhouette::SoftOrb)
+                .with_size_over_life(SizeOverLife::Shrink)
+                .with_seed(i as u32 * 11 + 3)
+                .with_emissive_intensity(7.0),
+        );
+    }
+}
+
 /// Ice breaking: shards flying out, glittering dust, a puff of cold.
 pub fn shatter(world: &mut World, at: Vec3) {
     let p = world.particles_mut();

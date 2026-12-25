@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.356 (2026-12-25)
+
+- Cone powers no longer all look like frost. Ray Burst is a fan of green rays that end in sparks, Soul Siphon a dark mist with lights streaming back into your hand, and only Cryo Ray and Frost Sigil spray frost. Each has a sound of its own, and only frost says "Frozen!".
+
 ## 0.355 (2026-12-25)
 
 - Destruction is a toy now. Lifting powers (Mighty Heave, Tractor Beam, Telekinesis, Car Slam) tear real things off the street: the lamp post, the bench, the phone booth, the tree, the parked car next to you. It is gone from where it stood, and you carry the real thing overhead.
