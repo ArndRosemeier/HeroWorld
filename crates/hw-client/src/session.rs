@@ -1238,13 +1238,25 @@ impl Session {
     }
 }
 
-impl Drop for Session {
-    fn drop(&mut self) {
+impl Session {
+    /// The game is ending: the host or the friends who joined are told, the
+    /// server thread stops and the router gets its port back. All that the
+    /// world outside has to hear; the process may end right after.
+    pub fn leave(&mut self) {
         match self {
             Session::Remote { conn, .. } => conn.close(),
             // Friends who joined are told the world is closing.
-            Session::Local { host, .. } => host.end(Duration::from_millis(500)),
+            Session::Local { host, ports, .. } => {
+                host.end(Duration::from_millis(500));
+                **ports = Ports::default();
+            }
         }
+    }
+}
+
+impl Drop for Session {
+    fn drop(&mut self) {
+        self.leave();
     }
 }
 

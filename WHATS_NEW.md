@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.354 (2026-12-25)
+
+- Quit really is at once now: the game ends as soon as your hero is saved and the other players are told, instead of spending seven or eight seconds clearing the town away first.
+
 ## 0.353 (2026-12-25)
 
 - For screenshots only: `HW_TROPHIES` with `HW_PLINTH` shows that plinth's name plate in the hero's base. Nothing changes in play.

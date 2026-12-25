@@ -3259,8 +3259,16 @@ fn main() -> EngineResult<()> {
                     if demo_trophies.is_none() {
                         save_trophies(&base.shelf);
                     }
+                    // Nothing else is worth waiting for: leaving the
+                    // frame loop takes a whole town apart piece by piece,
+                    // and quitting took 7 to 8 s that way (measured on
+                    // 0.341, the watchdog's 5 s among them). The others are
+                    // told, the hero is on disk, and the system takes back
+                    // the rest at once.
                     hw_client::heroslots::exit_watchdog();
-                    world.request_exit();
+                    session.leave();
+                    Profile::flush();
+                    hw_client::heroslots::hard_exit(0);
                 }
                 hw_client::settings::MenuExit::Title => {
                     // Everything the hero owns goes to disk first. The
