@@ -917,19 +917,7 @@ fn club_sign(b: &mut MeshBuilder, lod: Lod) {
 
 /// A ball of radius `r` round `at`.
 fn orb(b: &mut MeshBuilder, at: DVec3, r: f64, n: usize, surf: Surf, c: Color) {
-    let rows = (n / 2).max(3);
-    let profile: Vec<(f64, f64)> = (0..=rows)
-        .map(|k| {
-            let a = PI * k as f64 / rows as f64;
-            let rad = if k == 0 || k == rows {
-                0.0
-            } else {
-                r * a.sin()
-            };
-            (rad, -r * a.cos())
-        })
-        .collect();
-    lathe(b, at, DVec3::Y, &profile, n, |_| Some((surf, c)));
+    crate::carmesh::ball(b, at, DVec3::Y, (r, 1.0), n, Some((surf, c)));
 }
 
 /// The Vael trader's hover disc: a little saucer to stand on, pearl white

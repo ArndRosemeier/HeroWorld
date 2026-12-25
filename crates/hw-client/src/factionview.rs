@@ -631,11 +631,7 @@ pub fn rope_ladder(top: DVec3, foot: DVec3) -> Mesh {
 
 /// The airship in three levels: close, down the street, across the town.
 pub fn airship_levels() -> Vec<LodLevel> {
-    vec![
-        LodLevel::new(airship(Lod::Near), 90.0),
-        LodLevel::new(airship(Lod::Mid), 400.0),
-        LodLevel::new(airship(Lod::Far), 4000.0),
-    ]
+    Lod::levels(airship, [90.0, 400.0, 4000.0])
 }
 
 /// The sky pirates' airship moored over the harbour, a rope ladder down to
@@ -828,11 +824,7 @@ pub fn iron_capsule(lod: Lod) -> Mesh {
 }
 
 pub fn iron_capsule_levels() -> Vec<LodLevel> {
-    vec![
-        LodLevel::new(iron_capsule(Lod::Near), 60.0),
-        LodLevel::new(iron_capsule(Lod::Mid), 220.0),
-        LodLevel::new(iron_capsule(Lod::Far), 1200.0),
-    ]
+    Lod::levels(iron_capsule, [60.0, 220.0, 1200.0])
 }
 
 // ----------------------------------------------------------------- saucer
@@ -983,27 +975,11 @@ fn top_at(r: f64) -> f64 {
 
 /// A ball of radius `r` round `at`.
 fn ball(b: &mut MeshBuilder, at: DVec3, r: f64, seg: usize, paint: Paint) {
-    let rows = (seg / 2).max(3);
-    let profile: Vec<(f64, f64)> = (0..=rows)
-        .map(|i| {
-            let a = PI * i as f64 / rows as f64;
-            let rad = if i == 0 || i == rows {
-                0.0
-            } else {
-                r * a.sin()
-            };
-            (rad, -r * a.cos())
-        })
-        .collect();
-    lathe(b, at, DVec3::Y, &profile, seg, move |_| paint);
+    crate::carmesh::ball(b, at, DVec3::Y, (r, 1.0), seg, paint);
 }
 
 pub fn saucer_levels() -> Vec<LodLevel> {
-    vec![
-        LodLevel::new(saucer(Lod::Near), 70.0),
-        LodLevel::new(saucer(Lod::Mid), 260.0),
-        LodLevel::new(saucer(Lod::Far), 1500.0),
-    ]
+    Lod::levels(saucer, [70.0, 260.0, 1500.0])
 }
 
 /// The tractor beam from a saucer's lens down to the street, `len` metres

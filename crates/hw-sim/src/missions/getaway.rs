@@ -23,6 +23,7 @@
 //! anywhere near for a while, it is gone and the case is lost.
 
 use super::*;
+use crate::combat::ticks;
 use crate::police::{Landing, LandingSearch};
 use crate::streets::Streets;
 use crate::Orientation;
@@ -79,10 +80,6 @@ pub const ARRIVE_SECONDS: f64 = 120.0;
 pub const ARRIVE_SPEED: f64 = 7.0;
 /// The crew that gets out of a car brought down: at least this many.
 pub const CREW_SIZE: u32 = 3;
-
-fn ticks(s: f64) -> u64 {
-    (s * TICK_HZ as f64).round() as u64
-}
 
 fn flat2(p: DVec3) -> DVec2 {
     DVec2::new(p.x, p.z)

@@ -21,6 +21,7 @@
 //! quickly a thread ran.
 
 use crate::alarms::{AlarmKind, Alarms};
+use crate::combat::ticks;
 use crate::combat::{self, EnemyKind, Fighter, Fights, Spot};
 use crate::incidents;
 use crate::progress;
@@ -115,10 +116,6 @@ impl Default for Crimes {
             news: Vec::new(),
         }
     }
-}
-
-fn ticks(seconds: f64) -> u64 {
-    (seconds * TICK_HZ as f64).round() as u64
 }
 
 fn loot_code(l: Loot) -> u16 {

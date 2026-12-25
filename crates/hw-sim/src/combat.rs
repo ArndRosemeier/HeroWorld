@@ -1723,6 +1723,36 @@ pub fn clear_line(solids: &Obstacles, a: DVec3, b: DVec3) -> bool {
     !solids.line_blocked(a + step, b - step)
 }
 
+/// Takes the standing members of `spot` out of the world, each for whom
+/// `goes` (the enemy, where it stands) says so: its path and its place in
+/// the spot go with it. How many stay. In the order of their ids, so every
+/// run takes the same ones.
+pub(crate) fn take_away(
+    world: &mut World,
+    spot: usize,
+    goes: &dyn Fn(&Enemy, DVec3) -> Option<bool>,
+) -> usize {
+    let mut there: Vec<(NetId, Entity, bool)> = world
+        .query::<(Entity, &Net, &Enemy, &Motion, &Fighter)>()
+        .iter(world)
+        .filter(|(_, _, en, _, f)| en.spot == spot && f.fighting())
+        .filter_map(|(e, n, en, m, _)| goes(en, m.0.pos).map(|g| (n.0, e, g)))
+        .collect();
+    there.sort_by_key(|t| t.0);
+    let mut stay = 0;
+    for (id, e, goes) in there {
+        if !goes {
+            stay += 1;
+            continue;
+        }
+        let mut f = world.resource_mut::<Fights>();
+        f.paths.remove(&id);
+        f.spots[spot].members = f.spots[spot].members.saturating_sub(1);
+        world.despawn(e);
+    }
+    stay
+}
+
 pub(crate) fn ticks(seconds: f64) -> u64 {
     (seconds * TICK_HZ as f64).round() as u64
 }

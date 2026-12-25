@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.348 (2026-12-25)
+
+- Nothing to see: tidying under the bonnet (code that existed several times now exists once).
+
 ## 0.347 (2026-12-25)
 
 - Behind the scenes: the nightly download says exactly what is missing when it is built without the MetaHuman heroes, and is published either way.

@@ -27,6 +27,7 @@
 
 use crate::alarms::{AlarmKind, Alarms};
 use crate::collision::Solid;
+use crate::combat::ticks;
 use crate::combat::{self, EnemyKind, Fighter, Fights};
 use crate::incidents::{self, IncidentKind, Incidents};
 use crate::progress;
@@ -330,10 +331,6 @@ pub struct CityEvents {
     /// Seconds a site waits for heroes (default [`SITE_WAIT`]).
     pub site_wait: f64,
     news: Vec<ToClient>,
-}
-
-fn ticks(seconds: f64) -> u64 {
-    (seconds * TICK_HZ as f64).round() as u64
 }
 
 /// A hero as events see them: who, where, their level, on foot or not.

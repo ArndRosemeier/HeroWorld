@@ -18,6 +18,7 @@
 //! world's seed and a running count, so a host restarted from the same
 //! save sees the same sequence.
 
+use crate::combat::ticks;
 use crate::combat::{self, EnemyKind, Fighter, Fights, Spot};
 use crate::progress;
 use crate::{Control, Hero, Motion, Net, Solids, DT, GROUND_Y, TICK_HZ};
@@ -904,10 +905,6 @@ type Seen = (NetId, DVec3, u8, bool, PlayerId);
 pub const CAREFUL_COST: f64 = 2_000.0;
 /// The bonus: this share of the fight's karma on top.
 pub const CAREFUL_BONUS: f32 = 0.15;
-
-fn ticks(seconds: f64) -> u64 {
-    (seconds * TICK_HZ as f64).round() as u64
-}
 
 impl Incidents {
     pub fn new(town: Arc<Area>) -> Self {
@@ -2277,25 +2274,10 @@ pub(crate) fn colossus_gate(town: &Area, world: &World) -> Option<(DVec2, DVec2)
 /// Mole folk on their way home (spot `spot`, hole at `hole`): whoever has
 /// reached the hole climbs down and is gone. How many are still up.
 fn climb_down(world: &mut World, spot: usize, hole: DVec3) -> usize {
-    let mut mine: Vec<(NetId, Entity, DVec3)> = world
-        .query::<(Entity, &Net, &combat::Enemy, &Motion, &Fighter)>()
-        .iter(world)
-        .filter(|(_, _, en, _, f)| en.spot == spot && en.leaving && f.fighting())
-        .map(|(e, n, _, m, _)| (n.0, e, m.0.pos))
-        .collect();
-    mine.sort_by_key(|m| m.0);
-    let mut up = 0;
-    for (id, e, pos) in mine {
-        if DVec2::new(pos.x - hole.x, pos.z - hole.z).length() > HOME_REACH {
-            up += 1;
-            continue;
-        }
-        let mut f = world.resource_mut::<Fights>();
-        f.paths.remove(&id);
-        f.spots[spot].members = f.spots[spot].members.saturating_sub(1);
-        world.despawn(e);
-    }
-    up
+    combat::take_away(world, spot, &|en, pos| {
+        en.leaving
+            .then(|| DVec2::new(pos.x - hole.x, pos.z - hole.z).length() <= HOME_REACH)
+    })
 }
 
 /// Where crooks making off from `from` run to: about [`FLEE_FAR`] along

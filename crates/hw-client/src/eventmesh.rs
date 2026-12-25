@@ -17,7 +17,7 @@ use engine::prelude::*;
 use glam::DVec3;
 use hw_sim::events::{BORER_HULL, BORER_NOSE, BORER_R, MOTHERSHIP_SCALE};
 use hw_sim::roosts::{SAUCER_TOP, SAUCER_UNDER};
-use std::f64::consts::{FRAC_PI_2, PI, TAU};
+use std::f64::consts::{FRAC_PI_2, TAU};
 
 fn plain(c: Color) -> Paint {
     Some((Surf::Plain, c))
@@ -34,19 +34,7 @@ fn glow(c: Color) -> Paint {
 /// A ball of radius `r` round `at`, squashed to `flat` of its height along
 /// `axis`.
 fn ball(b: &mut MeshBuilder, at: DVec3, axis: DVec3, r: f64, flat: f64, seg: usize, paint: Paint) {
-    let rows = (seg / 2).max(3);
-    let profile: Vec<(f64, f64)> = (0..=rows)
-        .map(|i| {
-            let a = PI * i as f64 / rows as f64;
-            let rad = if i == 0 || i == rows {
-                0.0
-            } else {
-                r * a.sin()
-            };
-            (rad, -r * flat * a.cos())
-        })
-        .collect();
-    lathe(b, at, axis, &profile, seg, move |_| paint);
+    crate::carmesh::ball(b, at, axis, (r, flat), seg, paint);
 }
 
 /// A ring (a torus) of radius `big` round `axis` through `at`, its section
@@ -385,11 +373,7 @@ pub fn mothership(lod: Lod) -> Mesh {
 }
 
 pub fn mothership_levels() -> Vec<LodLevel> {
-    vec![
-        LodLevel::new(mothership(Lod::Near), 260.0),
-        LodLevel::new(mothership(Lod::Mid), 900.0),
-        LodLevel::new(mothership(Lod::Far), 6000.0),
-    ]
+    Lod::levels(mothership, [260.0, 900.0, 6000.0])
 }
 
 /// A cone of light: from radius `r0` at the origin widening to `r1`
@@ -786,11 +770,7 @@ pub fn borer_drill(lod: Lod) -> Mesh {
 }
 
 pub fn borer_hull_levels() -> Vec<LodLevel> {
-    vec![
-        LodLevel::new(borer_hull(Lod::Near), 45.0),
-        LodLevel::new(borer_hull(Lod::Mid), 170.0),
-        LodLevel::new(borer_hull(Lod::Far), 1500.0),
-    ]
+    Lod::levels(borer_hull, [45.0, 170.0, 1500.0])
 }
 
 // ----------------------------------------------------------------- flare

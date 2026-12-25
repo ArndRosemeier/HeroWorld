@@ -46,6 +46,42 @@ impl Lod {
     }
 }
 
+/// A ball of radius `r` round `at`, squashed to `flat` of its height along
+/// `axis` (1: round).
+pub(crate) fn ball(
+    b: &mut MeshBuilder,
+    at: DVec3,
+    axis: DVec3,
+    (r, flat): (f64, f64),
+    seg: usize,
+    paint: Paint,
+) {
+    let rows = (seg / 2).max(3);
+    let profile: Vec<(f64, f64)> = (0..=rows)
+        .map(|i| {
+            let a = std::f64::consts::PI * i as f64 / rows as f64;
+            let rad = if i == 0 || i == rows {
+                0.0
+            } else {
+                r * a.sin()
+            };
+            (rad, -r * flat * a.cos())
+        })
+        .collect();
+    lathe(b, at, axis, &profile, seg, move |_| paint);
+}
+
+impl Lod {
+    /// A model's three levels, each drawn out to its distance (m).
+    pub(crate) fn levels(make: impl Fn(Lod) -> Mesh, reach: [f32; 3]) -> Vec<LodLevel> {
+        [Lod::Near, Lod::Mid, Lod::Far]
+            .into_iter()
+            .zip(reach)
+            .map(|(lod, d)| LodLevel::new(make(lod), d))
+            .collect()
+    }
+}
+
 /// Two-tone paints: body, then roof and trim.
 pub const PAINTS: [[(u8, u8, u8); 2]; 9] = [
     [(196, 36, 48), (244, 238, 228)],

@@ -1327,11 +1327,7 @@ fn lights(b: &mut MeshBuilder) {
 
 /// The ship's three levels.
 pub fn ship_levels() -> Vec<LodLevel> {
-    vec![
-        LodLevel::new(ship(Lod::Near), 170.0),
-        LodLevel::new(ship(Lod::Mid), 900.0),
-        LodLevel::new(ship(Lod::Far), 9000.0),
-    ]
+    Lod::levels(ship, [170.0, 900.0, 9000.0])
 }
 
 /// The head's levels.

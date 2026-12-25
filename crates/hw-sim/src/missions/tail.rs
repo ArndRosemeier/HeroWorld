@@ -13,7 +13,8 @@
 
 use super::running::{flat, Running};
 use super::*;
-use crate::{DT, TICK_HZ};
+use crate::combat::ticks;
+use crate::DT;
 use glam::DVec2;
 
 /// He sees a hero this near while walking (m).
@@ -40,10 +41,6 @@ pub const RUN_SECONDS: f64 = 25.0;
 pub const AWAY_RUNNING: f64 = 90.0;
 /// At a point of his way within this (m).
 const AT_POINT: f64 = 2.5;
-
-fn ticks(s: f64) -> u64 {
-    (s * TICK_HZ as f64).round() as u64
-}
 
 /// How the walk is going.
 #[derive(Clone, Copy, Debug, PartialEq)]

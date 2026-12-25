@@ -30,9 +30,10 @@
 //! say the same.
 
 use crate::collision::Obstacles;
+use crate::combat::ticks;
 use crate::combat::{self, EnemyKind, Fighter, Fights, Spot};
 use crate::fame::Fame;
-use crate::{progress, Hero, Motion, Net, Progress, Solids, GROUND_Y, TICK_HZ};
+use crate::{progress, Hero, Motion, Net, Progress, Solids, GROUND_Y};
 use bevy_ecs::prelude::*;
 use glam::{DVec2, DVec3};
 use hw_core::{det, NetId, Seed};
@@ -319,10 +320,6 @@ fn born(world_seed: Seed, sheet: &Sheet, gang: Faction, tick: u64) -> Feud {
         won: 0,
         ..sheet.nemesis
     }
-}
-
-fn ticks(seconds: f64) -> u64 {
-    (seconds * TICK_HZ as f64).round() as u64
 }
 
 /// Where one hero's feud is.
@@ -1112,23 +1109,7 @@ fn send_off(world: &mut World, spot: usize, from: Option<(DVec3, u64)>) {
 /// Takes away the leaving villains of `spot` no hero can see any more
 /// (all of them, `now`). True once none is left on their feet.
 fn gone_out_of_sight(world: &mut World, spot: usize, heroes: &[DVec3], now: bool) -> bool {
-    let mut there: Vec<(NetId, Entity, DVec3)> = world
-        .query::<(Entity, &Net, &combat::Enemy, &Motion, &Fighter)>()
-        .iter(world)
-        .filter(|(_, _, en, _, f)| en.spot == spot && f.fighting())
-        .map(|(e, n, _, m, _)| (n.0, e, m.0.pos))
-        .collect();
-    there.sort_by_key(|t| t.0);
-    let mut left = 0;
-    for (id, e, pos) in there {
-        if !now && heroes.iter().any(|h| h.distance(pos) < UNSEEN) {
-            left += 1;
-            continue;
-        }
-        let mut f = world.resource_mut::<Fights>();
-        f.paths.remove(&id);
-        f.spots[spot].members = f.spots[spot].members.saturating_sub(1);
-        world.despawn(e);
-    }
-    left == 0
+    combat::take_away(world, spot, &|_, pos| {
+        Some(now || !heroes.iter().any(|h| h.distance(pos) < UNSEEN))
+    }) == 0
 }

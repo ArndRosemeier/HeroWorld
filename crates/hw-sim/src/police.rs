@@ -18,6 +18,7 @@
 //! every player alike.
 
 use crate::collision::{Obstacles, Solid};
+use crate::combat::ticks;
 use crate::{LastChange, Motion, Net, Orientation, DT, TICK_HZ};
 use bevy_ecs::prelude::*;
 use glam::{DVec2, DVec3};
@@ -195,10 +196,6 @@ fn fly(legs: &[Leg], t: f64) -> (DVec3, DVec3) {
 fn yaw_quat(yaw: f64) -> [f32; 4] {
     let (s, c) = det::sin_cos(yaw * 0.5);
     [0.0, s as f32, 0.0, c as f32]
-}
-
-fn ticks(seconds: f64) -> u64 {
-    (seconds * TICK_HZ as f64).round() as u64
 }
 
 /// A carriageway's middle line near a call: from, to, half width.
