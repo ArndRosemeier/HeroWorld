@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.387 (2026-12-30)
+
+- Very big fights cost the game a quarter less again: a thousand villains round a hero take 8 ms of a step instead of 10.6. Someone beside a tower used to be tested against every wall and desk on every storey of it; now each big building knows where its walls lie, and only those at hand are looked at. Nothing behaves differently.
+
 ## 0.386 (2026-12-30)
 
 - Under the hood: the game's start-up switches (`HW_VIEW=street` and the like, 185 of them) are read in one place with one meaning. A mistyped switch no longer does nothing in silence: the start names it and the one probably meant, and a switch that wants a number stops the game when it gets something else. Normal play does not change.

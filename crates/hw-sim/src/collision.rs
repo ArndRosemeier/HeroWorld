@@ -15,7 +15,7 @@ use hw_gen::urban::greenery::Greenery;
 use hw_gen::urban::quarter::{DetailId, Quarter, UnitKind, PIECE_ROADS};
 use hw_gen::urban::underground::Underground;
 use hw_gen::urban::world::{TownWorld, WATER_LEVEL};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock, Weak};
 
@@ -183,6 +183,191 @@ impl std::ops::Deref for SolidSet<'_> {
             SolidSet::Plain(s) => s,
             SolidSet::Shared(s) => s,
         }
+    }
+}
+
+/// A set with at least this many solids gets a [`SetIndex`].
+const INDEX_FROM: usize = 48;
+/// The side of an index's cells (m) on the map, for a set no wider than
+/// [`INDEX_SIDE`] of them, and their height (a storey), up to
+/// [`INDEX_HIGH`] of them.
+const INDEX_CELL: f64 = 4.0;
+const INDEX_SIDE: usize = 32;
+const INDEX_HIGH: usize = 48;
+/// So many sets keep their index (a set is a building as it stands now:
+/// one with other doors open, or damaged, is another set).
+const INDEXES_KEPT: usize = 512;
+
+/// Where a big set's solids lie, by cell: a building's set holds every wall
+/// and desk of every storey, and a body beside it asks about the few at its
+/// feet many times a tick.
+struct SetIndex {
+    lo: DVec3,
+    /// A cell's side on the map, and its height.
+    cell: DVec2,
+    n: [usize; 3],
+    /// Cell `c`'s solids are `numbers[from[c]..from[c + 1]]`, ascending.
+    from: Vec<u32>,
+    numbers: Vec<u32>,
+}
+
+impl SetIndex {
+    /// The box round a solid, a millimetre wider (the tests against a solid
+    /// are made in its own frame, and round differently).
+    fn span(s: &Solid) -> (DVec3, DVec3) {
+        let c = s.corners();
+        let (a, b) = (lo_of(&c), hi_of(&c));
+        (
+            DVec3::new(a.x, s.y0, a.y) - DVec3::splat(1e-3),
+            DVec3::new(b.x, s.y1, b.y) + DVec3::splat(1e-3),
+        )
+    }
+
+    fn new(set: &[Solid]) -> Option<Self> {
+        let (mut lo, mut hi) = (DVec3::MAX, DVec3::MIN);
+        for s in set {
+            let (a, b) = Self::span(s);
+            lo = lo.min(a);
+            hi = hi.max(b);
+        }
+        let size = hi - lo;
+        if !(size.x.is_finite() && size.z.is_finite()) {
+            return None;
+        }
+        // Heights without end: one layer.
+        let layered = size.y.is_finite();
+        if !layered {
+            lo.y = 0.0;
+        }
+        let cell = DVec2::new(
+            INDEX_CELL.max(size.x.max(size.z) / INDEX_SIDE as f64),
+            if layered {
+                INDEX_CELL.max(size.y / INDEX_HIGH as f64)
+            } else {
+                f64::INFINITY
+            },
+        );
+        let count = |v: f64, c: f64| (v / c).floor().max(0.0) as usize + 1;
+        let n = [
+            count(size.x, cell.x),
+            if layered { count(size.y, cell.y) } else { 1 },
+            count(size.z, cell.x),
+        ];
+        let mut index = Self {
+            lo,
+            cell,
+            n,
+            from: vec![0; n[0] * n[1] * n[2] + 1],
+            numbers: Vec::new(),
+        };
+        // How many in each cell, then where each cell begins, then the
+        // numbers, in the solids' order.
+        let spans: Vec<([usize; 3], [usize; 3])> = set
+            .iter()
+            .map(|s| {
+                let (a, b) = Self::span(s);
+                (index.at(a), index.at(b))
+            })
+            .collect();
+        for (a, b) in &spans {
+            index.each_cell(*a, *b, |c, from| from[c + 1] += 1);
+        }
+        for c in 1..index.from.len() {
+            index.from[c] += index.from[c - 1];
+        }
+        let mut next = index.from.clone();
+        let mut numbers = vec![0u32; *index.from.last().expect("a cell") as usize];
+        for (i, (a, b)) in spans.iter().enumerate() {
+            index.each_cell(*a, *b, |c, _| {
+                numbers[next[c] as usize] = i as u32;
+                next[c] += 1;
+            });
+        }
+        index.numbers = numbers;
+        Some(index)
+    }
+
+    /// The cell holding `p`, or the nearest one.
+    fn at(&self, p: DVec3) -> [usize; 3] {
+        let l = p - self.lo;
+        let at = |v: f64, c: f64, n: usize| ((v / c).max(0.0) as usize).min(n - 1);
+        [
+            at(l.x, self.cell.x, self.n[0]),
+            at(l.y, self.cell.y, self.n[1]),
+            at(l.z, self.cell.x, self.n[2]),
+        ]
+    }
+
+    /// Calls `f` with the number of every cell from `a` to `b` (and the
+    /// cells' starts).
+    fn each_cell(&mut self, a: [usize; 3], b: [usize; 3], mut f: impl FnMut(usize, &mut [u32])) {
+        for y in a[1]..=b[1] {
+            for z in a[2]..=b[2] {
+                for x in a[0]..=b[0] {
+                    f((y * self.n[2] + z) * self.n[0] + x, &mut self.from);
+                }
+            }
+        }
+    }
+
+    /// The numbers of every solid that reaches into the box from `lo` to
+    /// `hi` (and of some that do not), ascending, into `out`.
+    fn within(&self, lo: DVec3, hi: DVec3, out: &mut Vec<u32>) {
+        out.clear();
+        let (a, b) = (self.at(lo), self.at(hi));
+        for y in a[1]..=b[1] {
+            for z in a[2]..=b[2] {
+                for x in a[0]..=b[0] {
+                    let c = (y * self.n[2] + z) * self.n[0] + x;
+                    let (from, to) = (self.from[c] as usize, self.from[c + 1] as usize);
+                    out.extend_from_slice(&self.numbers[from..to]);
+                }
+            }
+        }
+        if a != b {
+            out.sort_unstable();
+            out.dedup();
+        }
+    }
+}
+
+/// A set and its index (none for a set without bounds).
+type Indexed = (Arc<[Solid]>, Option<Arc<SetIndex>>);
+
+/// The indexes of the big sets met lately, each with its set (kept, so its
+/// address stays its own).
+#[derive(Default)]
+struct SetIndexes {
+    by_set: RwLock<HashMap<(usize, usize), Indexed>>,
+    /// For tests that compare: go through every solid, as without indexes.
+    off: std::sync::atomic::AtomicBool,
+}
+
+impl std::fmt::Debug for SetIndexes {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SetIndexes").finish_non_exhaustive()
+    }
+}
+
+impl SetIndexes {
+    fn of(&self, set: &SolidSet<'_>) -> Option<Arc<SetIndex>> {
+        let SolidSet::Shared(set) = set else {
+            return None;
+        };
+        if set.len() < INDEX_FROM || self.off.load(Ordering::Relaxed) {
+            return None;
+        }
+        let key = (set.as_ptr() as usize, set.len());
+        if let Some((_, index)) = self.by_set.read().expect("indexes lock").get(&key) {
+            return index.clone();
+        }
+        let index = SetIndex::new(set).map(Arc::new);
+        let mut by_set = self.by_set.write().expect("indexes lock");
+        if by_set.len() >= INDEXES_KEPT {
+            by_set.clear();
+        }
+        by_set.insert(key, (set.clone(), index.clone()));
+        index
     }
 }
 
@@ -378,6 +563,8 @@ pub struct Obstacles {
     doors: RwLock<BTreeMap<ColliderId, (BTreeSet<u32>, u64)>>,
     /// Door versions come from this counter, so they never repeat.
     door_tick: AtomicU64,
+    /// Where the solids of big sets lie, so a body looks at those by it.
+    indexes: SetIndexes,
 }
 
 /// The deep underground's fixtures as solids, made for a tile the first
@@ -1433,19 +1620,24 @@ impl Obstacles {
             .fold((f64::INFINITY, f64::NEG_INFINITY), |(lo, hi), q| {
                 (lo.min(q.y), hi.max(q.y))
             });
-        let close: Vec<&Solid> = sets
-            .iter()
-            .flat_map(|x| x.iter())
-            .filter(|s| {
-                let l = s.to_local(centre);
-                hi > s.y0
-                    && lo < s.y1
-                    && l.x > s.min.x - r
-                    && l.x < s.max.x + r
-                    && l.y > s.min.y - r
-                    && l.y < s.max.y + r
-            })
-            .collect();
+        let mut close: Vec<&Solid> = Vec::new();
+        // (A solid within `r` of the centre along both of its own sides
+        // lies within `r` times the square root of two of it on the map.)
+        let reach = r * 1.5;
+        let low = DVec3::new(centre.x - reach, lo, centre.y - reach);
+        let high = DVec3::new(centre.x + reach, hi, centre.y + reach);
+        self.each_near(&sets, low, high, |s| {
+            let l = s.to_local(centre);
+            if hi > s.y0
+                && lo < s.y1
+                && l.x > s.min.x - r
+                && l.x < s.max.x + r
+                && l.y > s.min.y - r
+                && l.y < s.max.y + r
+            {
+                close.push(s);
+            }
+        });
         !points.iter().any(|&q| {
             close.iter().any(|s| {
                 let l = s.to_local(DVec2::new(q.x, q.z));
@@ -1525,10 +1717,12 @@ impl Obstacles {
             let p1 = a + d * ((k + 1) as f64 / pieces as f64);
             let mid = (p0 + p1) * 0.5;
             let r = DVec2::new(p1.x - p0.x, p1.z - p0.z).length() * 0.5 + 0.01;
-            self.near_at(DVec2::new(mid.x, mid.z), r, mid.y)
-                .iter()
-                .flat_map(|x| x.iter())
-                .any(|s| s.crosses(p0, p1))
+            let sets = self.near_at(DVec2::new(mid.x, mid.z), r, mid.y);
+            let mut crossed = false;
+            self.each_near(&sets, p0.min(p1), p0.max(p1), |s| {
+                crossed = crossed || s.crosses(p0, p1);
+            });
+            crossed
         })
     }
 
@@ -1632,6 +1826,34 @@ impl Obstacles {
         self.under.as_deref()
     }
 
+    /// Calls `f` with every solid of `sets` that reaches into the box from
+    /// `lo` to `hi` (and with some that do not), set by set and in each
+    /// set's order.
+    fn each_near<'s>(
+        &self,
+        sets: &'s [SolidSet<'_>],
+        lo: DVec3,
+        hi: DVec3,
+        mut f: impl FnMut(&'s Solid),
+    ) {
+        let mut some = Vec::new();
+        for set in sets {
+            match self.indexes.of(set) {
+                Some(index) => {
+                    index.within(lo, hi, &mut some);
+                    some.iter().for_each(|&i| f(&set[i as usize]));
+                }
+                None => set.iter().for_each(&mut f),
+            }
+        }
+    }
+
+    /// For tests that compare: with `on`, every query goes through every
+    /// solid of the sets near it, as it did before big sets had an index.
+    pub fn scan_every_solid(&self, on: bool) {
+        self.indexes.off.store(on, Ordering::Relaxed);
+    }
+
     /// Height of whatever is under `p` (x, z) no higher than `max_y`.
     pub fn floor_under(&self, p: DVec2, max_y: f64) -> f64 {
         self.floor_under_by(p, max_y, STEP)
@@ -1672,30 +1894,35 @@ impl Obstacles {
         if let Some(d) = deep {
             sets.extend(d.near(p, 0.0).into_iter().map(SolidSet::Shared));
         }
-        for s in sets.iter().flat_map(|x| x.iter()) {
-            // Heights first: next to a tower most of its walls and desks
-            // are above, and one that is no higher than what was found
-            // changes nothing.
+        // A floor is a top above the open ground and no higher than `max_y`.
+        let low = DVec3::new(p.x, ground.min(max_y), p.y);
+        self.each_near(&sets, low, DVec3::new(p.x, max_y, p.y), |s| {
+            // Heights first: one that is above, or no higher than what
+            // was found, changes nothing.
             if s.y1 > max_y || s.y1 <= best {
-                continue;
+                return;
             }
             let l = s.to_local(p);
             if l.x >= s.min.x && l.x <= s.max.x && l.y >= s.min.y && l.y <= s.max.y {
                 best = s.y1;
             }
-        }
+        });
         best
     }
 
     /// Pushes a body standing at `pos` out of every wall it overlaps; returns
     /// the corrected position and the outward normals of walls it touched.
     fn push_out(&self, mut pos: DVec3, step: f64) -> (DVec3, Vec<DVec2>) {
+        /// A pass looks at the solids within the body's radius and this far
+        /// of where it began (m); pushed further, it looks at all of them.
+        const SLACK: f64 = 1.0;
         let mut normals = Vec::new();
         // A few passes settle corners between neighbouring boxes.
         for _ in 0..3 {
             let mut moved = false;
-            let sets = self.near_at(DVec2::new(pos.x, pos.z), BODY_RADIUS, pos.y);
-            for s in sets.iter().flat_map(|x| x.iter()) {
+            let start = DVec2::new(pos.x, pos.z);
+            let sets = self.near_at(start, BODY_RADIUS, pos.y);
+            let mut push = |s: &Solid, pos: &mut DVec3| {
                 // Only walls: the body overlaps the box vertically, is not
                 // standing on top of it (or stepping up onto it), and it is not a
                 // ceiling just above the head (handled in move_body).
@@ -1703,7 +1930,7 @@ impl Obstacles {
                     || pos.y >= s.y1 - step
                     || s.y0 > pos.y + BODY_HEIGHT - 0.6
                 {
-                    continue;
+                    return;
                 }
                 let l = s.to_local(DVec2::new(pos.x, pos.z));
                 let closest = l.clamp(s.min, s.max);
@@ -1711,7 +1938,7 @@ impl Obstacles {
                 let dist = d.length();
                 let push_local = if dist > 1e-9 {
                     if dist >= BODY_RADIUS {
-                        continue;
+                        return;
                     }
                     d / dist * (BODY_RADIUS - dist)
                 } else {
@@ -1734,6 +1961,31 @@ impl Obstacles {
                 pos.z += push.y;
                 normals.push(push.normalize_or_zero());
                 moved = true;
+            };
+            // The solids are met in their order, as each push moves the
+            // body for the next. A big set's index gives those by where
+            // the pass began; once the body is pushed out of that reach,
+            // the rest are gone through one by one.
+            let reach = BODY_RADIUS + SLACK;
+            let low = DVec3::new(start.x - reach, pos.y, start.y - reach);
+            let high = DVec3::new(start.x + reach, pos.y + BODY_HEIGHT, start.y + reach);
+            let mut near = Vec::new();
+            let mut far = false;
+            for set in &sets {
+                let Some(index) = (!far).then(|| self.indexes.of(set)).flatten() else {
+                    set.iter().for_each(|s| push(s, &mut pos));
+                    continue;
+                };
+                index.within(low, high, &mut near);
+                for &i in &near {
+                    push(&set[i as usize], &mut pos);
+                    let gone = (DVec2::new(pos.x, pos.z) - start).abs().max_element();
+                    if gone > SLACK {
+                        far = true;
+                        set[i as usize + 1..].iter().for_each(|s| push(s, &mut pos));
+                        break;
+                    }
+                }
             }
             if !moved {
                 break;
