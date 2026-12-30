@@ -798,47 +798,14 @@ fn main() -> EngineResult<()> {
         .unwrap_or(profile.people);
     let mut builds = CityBuilds::default();
     let mut stand_in = false;
-    let (mut session, generated, world_seed, world_people) = match hw_core::switch::text("HW_JOIN")
-    {
-        Some(addr) if !title_mode => {
-            let (mut session, seed, people) = Session::join(&addr, &name).map_err(io)?;
-            let generated = GeneratedTown::generate_on_planet(Seed(seed), people);
-            session.attach_town(&generated);
-            (Some(session), generated, seed, people)
-        }
-        _ => {
-            let seed = Seed(env_num("HW_SEED").unwrap_or(profile.seed));
-            if title_mode && people > hw_sim::DEFAULT_POPULATION {
-                let small = hw_client::citybuild::SIZES[0].people;
-                let generated = GeneratedTown::generate_on_planet(seed, small);
-                let live = City {
-                    seed: seed.0,
-                    people: small,
-                };
-                builds.want(
-                    City {
-                        seed: seed.0,
-                        people,
-                    },
-                    live,
-                );
-                stand_in = true;
-                (None, generated, seed.0, small)
-            } else {
-                let generated = GeneratedTown::generate_on_planet(seed, people);
-                let open = hw_core::switch::set("HW_HOST");
-                let session = if title_mode {
-                    None
-                } else {
-                    Some(
-                        Session::single(seed, &generated, &name, open, profile.karma_rate)
-                            .map_err(io)?,
-                    )
-                };
-                (session, generated, seed.0, people)
-            }
-        }
-    };
+    let (generated, mut session, world_seed, world_people) = setup::world::first_world(
+        title_mode,
+        &name,
+        &profile,
+        people,
+        &mut builds,
+        &mut stand_in,
+    )?;
     let solids = generated.obstacles.clone();
     let traffic = hw_sim::traffic::Traffic::new(generated.area.clone());
     let airships = hw_sim::airships::Airships::new(&generated.world);
@@ -880,55 +847,7 @@ fn main() -> EngineResult<()> {
     let heave_demo = env_num("HW_HEAVE");
     let heave_throw = env_num("HW_HEAVE_THROW");
     let fell_demo = env_num("HW_FELL");
-    let actors = match people::packs_dir() {
-        Some(dir) => {
-            let p = People::start(dir);
-            // Our own hero first: in the looks from the creator, or (a
-            // hero from before it) dressed by name until the catalog is in.
-            match &profile.look {
-                Some(l) => p.request_look_with(
-                    looks::key_with(l, profile.metahuman.as_ref()),
-                    l.clone(),
-                    profile.metahuman.clone(),
-                    false,
-                ),
-                None => p.request(Who::Hero(name.clone()), 0),
-            }
-            for kind in VillainKind::ALL {
-                for look in 0..people::VILLAIN_LOOKS {
-                    p.request(Who::Villain(kind, look), 0);
-                }
-            }
-            for look in 0..hw_sim::citizens::LOOKS + hw_sim::citizens::MOLE_LOOKS {
-                p.request(Who::Citizen(look), generated.world.seed.0);
-            }
-            // The ambulance medic at rescues.
-            p.request(Who::Medic, 0);
-            // The police's officers.
-            for k in 0..hw_sim::police::LOOKS {
-                p.request(Who::Officer(k), 0);
-            }
-            // `HW_VIEW=act`: the street acts' people at once (in play they
-            // are asked for when an act first comes near).
-            if view == "act" {
-                for act in hw_sim::streetlife::Act::ALL {
-                    for k in 0..act.performers() {
-                        p.request(Who::Street(act, k), 0);
-                    }
-                }
-                for k in 0..hw_sim::streetlife::GUEST_LOOKS {
-                    p.request(Who::Guest(k), 0);
-                }
-            }
-            Some(p)
-        }
-        None => {
-            eprintln!(
-                "No Actors packs found: heroes are drawn as placeholders and the streets stay empty. Run scripts/fetch-packs (start.bat does it)."
-            );
-            None
-        }
-    };
+    let actors = setup::people::start_people(&profile, &name, &generated, &view)?;
     let models: BTreeMap<Who, std::sync::Arc<AnimatedModel>> = BTreeMap::new();
     let model_morphs: BTreeMap<Who, Vec<(String, f32)>> = BTreeMap::new();
     let mut asked: BTreeSet<Who> = [match &profile.look {
@@ -1033,52 +952,8 @@ fn main() -> EngineResult<()> {
         _ => {}
     }
     powers.tray = profile.tray.clone();
-    let mut hero_file: Option<hw_net::Sheet> = profile.hero.clone();
-    let cheat_level = hw_core::switch::number::<u8>("HW_LEVEL");
-    if let Some(level) = cheat_level {
-        let mut s = hero_file.clone().unwrap_or_else(hw_sim::progress::starter);
-        s.lifetime = s
-            .lifetime
-            .max(hw_sim::progress::karma_for_level(level.clamp(1, 20)));
-        s.karma = s.karma.max(20_000);
-        // HW_ORIGIN and HW_ELEMENT pick those; HW_POWERS=1 buys the whole
-        // tree (the first of each fork).
-        if let Some(o) = env_num("HW_ORIGIN") {
-            let element = hw_sim::powers::Element::from_code(s.element);
-            let karma = s.karma;
-            s = hw_sim::progress::sanitize(hw_net::Sheet {
-                origin: o.min(4) as u8,
-                ..s
-            });
-            hw_sim::progress::refund_all(&mut s);
-            s.element = element.code();
-            s.karma = s.karma.max(karma);
-        }
-        if let Some(e) = env_num("HW_ELEMENT") {
-            s.element = hw_sim::powers::Element::from_code(e.min(6) as u8).code();
-        }
-        if hw_core::switch::set("HW_POWERS") {
-            s = hw_client::debugmenu::buy_all(s);
-        }
-        // HW_AUGMENTS=1: a bag of augments of every grade, and a few set
-        // into the hero's powers (screenshots, trying them out).
-        if hw_core::switch::set("HW_AUGMENTS") {
-            hw_client::debugmenu::give_augments(&mut s, level.clamp(1, 20));
-        }
-        hero_file = Some(s);
-    }
-    let cheat_story =
-        env_num("HW_STORY").map(|n| n.min(hw_sim::story::CHAPTERS.len() as u64) as u8);
-    if let Some(n) = cheat_story {
-        let mut s = hero_file.clone().unwrap_or_else(hw_sim::progress::starter);
-        s.story = n;
-        s.briefed = hw_core::switch::set("HW_BRIEFED");
-        hero_file = Some(s);
-    }
-    if hero_file.is_none() && !title_mode && view != "origin" {
-        // Runs straight into the game (tools, screenshots): the starter hero.
-        hero_file = Some(hw_sim::progress::starter());
-    }
+    let (hero_file, cheat_level, cheat_story) =
+        setup::hero::starting_hero(&profile, title_mode, &view);
     let my_sheet = hero_file.clone().unwrap_or_else(hw_sim::progress::starter);
     let sheet_sent = false;
     let sheet_synced = false;
