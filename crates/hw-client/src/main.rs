@@ -1,5 +1,11 @@
 //! HeroWorld: the game client, with the server built in for single player.
 //!
+//! How this program is laid out: what the game remembers between frames is
+//! `Game`. `main` puts it together (the pieces are in `setup/`) and hands
+//! Engine one closure, `frame_step`: first frame, loading and the title,
+//! then `play` once a session is on. `play` names the steps of a frame in
+//! their order; each step is a function in `steps/`.
+//!
 //! The world is one generated town on its hills, rivers and coast: Engine
 //! streams the ground and water, the town's roads and buildings are built
 //! in cells around the camera. Buildings around a focus point can be cut

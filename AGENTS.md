@@ -91,6 +91,12 @@ file; when they change, re-export the snapshot here.
   unpacked model the game holds for later keeps megabytes per picture. Read a texture layer's
   texels with `.texels()`, never like a slice (`layer.albedo[..]`, `as_chunks`): that unpacks it
   for the rest of the program.
+- **The client's `main.rs` stays a table of contents.** What the game remembers between frames is
+  `Game` (one field per thing, with its doc). `main()` puts it together from the pieces in
+  `crates/hw-client/src/setup/`; a frame is `frame_step` and `play`, which name the steps in
+  `crates/hw-client/src/steps/` in their order. New work of a frame is a step there (or a part of
+  one), which takes the `Game` and says what else it needs of the frame (`Present`: who the server
+  sends; `Moment`: when and from where the frame is seen), never more lines in `play` or `main`.
 - Warnings are errors. Do not silence a lint or skip a test to get green.
 
 ## Visual quality bar
