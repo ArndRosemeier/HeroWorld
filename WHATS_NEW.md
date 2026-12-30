@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.379 (2026-12-30)
+
+- The game's own work each frame in town is about a third less: the far skyline went through some 28,000 empty map squares every frame to find the few with houses on them, and now looks only at the town's own.
+
 ## 0.378 (2026-12-30)
 
 - Under the hood: 22 functions that existed twice (taxi and police flight legs, riders' seats, the corner tower that is drawn and the one that is solid, landmark points, boxes, fonts and more) have one home now, and the check refuses a new copied function. Nothing in the game changes.

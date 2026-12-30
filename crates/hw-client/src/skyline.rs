@@ -70,6 +70,41 @@ fn nearest(eyes: &[DVec2], p: DVec2) -> f64 {
         .fold(f64::INFINITY, f64::min)
 }
 
+/// The tiles of a town reaching `half` metres from the middle whose centres
+/// are within [`REACH`] of any of `eyes`, each once, with that distance.
+///
+/// It goes through the town's own tiles only (and one more all round, for
+/// a tile that just touches its edge), not through every tile of the view:
+/// the view reaches tens of kilometres, a town a few, and the whole view's
+/// 28 000 tiles took milliseconds of every frame.
+fn town_tiles(eyes: &[DVec2], half: f64) -> Vec<(TileKey, f64)> {
+    let mut out = Vec::new();
+    let mut seen = BTreeSet::new();
+    let (first, last) = (tile_of(DVec2::splat(-half)), tile_of(DVec2::splat(half)));
+    for e in eyes {
+        let (a, b) = (
+            tile_of(*e - DVec2::splat(REACH)),
+            tile_of(*e + DVec2::splat(REACH)),
+        );
+        let a = (a.0.max(first.0 - 1), a.1.max(first.1 - 1));
+        let b = (b.0.min(last.0 + 1), b.1.min(last.1 + 1));
+        for y in a.1..=b.1 {
+            for x in a.0..=b.0 {
+                let k = (x, y);
+                let (lo, hi) = tile_box(k);
+                if lo.x > half || lo.y > half || hi.x < -half || hi.y < -half {
+                    continue;
+                }
+                let d = nearest(eyes, tile_centre(k));
+                if d <= REACH && seen.insert(k) {
+                    out.push((k, d));
+                }
+            }
+        }
+    }
+    out
+}
+
 /// The cells (of [`crate::townmesh`]) that tile `k` covers.
 pub fn tile_cells(k: TileKey) -> impl Iterator<Item = (i64, i64)> {
     let (x0, y0) = (k.0 * TILE_CELLS, k.1 * TILE_CELLS);
@@ -424,33 +459,12 @@ impl SkylineView {
         // Hand out the missing tiles and those to redraw, nearest first.
         let h = self.world.half();
         let mut want: Vec<(f64, Job)> = Vec::new();
-        let mut seen = BTreeSet::new();
-        for e in eyes {
-            let (a, b) = (
-                tile_of(*e - DVec2::splat(REACH)),
-                tile_of(*e + DVec2::splat(REACH)),
-            );
-            for y in a.1..=b.1 {
-                for x in a.0..=b.0 {
-                    let k = (x, y);
-                    if !seen.insert(k) {
-                        continue;
-                    }
-                    let (lo, hi) = tile_box(k);
-                    if lo.x > h || lo.y > h || hi.x < -h || hi.y < -h {
-                        continue;
-                    }
-                    let d = nearest(eyes, tile_centre(k));
-                    if d > REACH {
-                        continue;
-                    }
-                    let detail = self.wants(k, eyes);
-                    let has = self.tiles.get(&k).map(|t| t.detail);
-                    let waiting = self.ready.iter().any(|m| m.key == k && m.detail == detail);
-                    if has != Some(detail) && !waiting {
-                        want.push((d, (k, detail)));
-                    }
-                }
+        for (k, d) in town_tiles(eyes, h) {
+            let detail = self.wants(k, eyes);
+            let has = self.tiles.get(&k).map(|t| t.detail);
+            let waiting = self.ready.iter().any(|m| m.key == k && m.detail == detail);
+            if has != Some(detail) && !waiting {
+                want.push((d, (k, detail)));
             }
         }
         want.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
@@ -1043,6 +1057,41 @@ mod tests {
     /// Every mass stays inside its real building (its walls and what stands
     /// on its roof), so a building drawn in full hides it whole; and the
     /// tile's meshes come out the same every time.
+    /// Going through the town's tiles only finds what going through the
+    /// whole view found.
+    #[test]
+    fn the_towns_tiles_are_all_the_views_tiles_on_the_town() {
+        for half in [0.0, 300.0, 768.0, 2304.0, 5000.0, 23_040.0] {
+            for eyes in [
+                vec![DVec2::ZERO],
+                vec![DVec2::new(half, -half)],
+                vec![DVec2::new(-70_000.0, 10.0)],
+                vec![DVec2::new(1500.0, 900.0), DVec2::new(-40_000.0, 62_000.0)],
+            ] {
+                // Every tile of the view, as the loop went before.
+                let mut plain = BTreeSet::new();
+                for e in &eyes {
+                    let (a, b) = (
+                        tile_of(*e - DVec2::splat(REACH)),
+                        tile_of(*e + DVec2::splat(REACH)),
+                    );
+                    for y in a.1..=b.1 {
+                        for x in a.0..=b.0 {
+                            let (lo, hi) = tile_box((x, y));
+                            let off = lo.x > half || lo.y > half || hi.x < -half || hi.y < -half;
+                            if !off && nearest(&eyes, tile_centre((x, y))) <= REACH {
+                                plain.insert((x, y));
+                            }
+                        }
+                    }
+                }
+                let quick = town_tiles(&eyes, half);
+                assert_eq!(quick.len(), plain.len(), "half {half}, eyes {eyes:?}");
+                assert!(quick.iter().all(|(k, _)| plain.contains(k)));
+            }
+        }
+    }
+
     #[test]
     #[ignore = "daily (slow blocker): scripts/check.sh --daily, and CI's first run of the day"]
     fn masses_stay_inside_their_buildings() {
