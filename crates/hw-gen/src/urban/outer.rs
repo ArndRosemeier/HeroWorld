@@ -236,7 +236,7 @@ impl OuterRivers {
 
     /// Where `p` lies by the nearest river, if one is near.
     fn near(&self, p: DVec2) -> Option<Near> {
-        let key = ((p.x / CELL).floor() as i64, (p.y / CELL).floor() as i64);
+        let key = hw_core::grid::cell(p, CELL);
         let segs = self.index.get(&key)?;
         let mut best: Option<Near> = None;
         for &(ri, si) in segs {

@@ -591,10 +591,7 @@ fn inside(poly: &[DVec2; 4], p: DVec2) -> bool {
 }
 
 pub(super) fn tile_key(p: DVec2) -> (i64, i64) {
-    (
-        (p.x / SURFACE_TILE).floor() as i64,
-        (p.y / SURFACE_TILE).floor() as i64,
-    )
+    hw_core::grid::cell(p, SURFACE_TILE)
 }
 
 impl SurfaceTile {

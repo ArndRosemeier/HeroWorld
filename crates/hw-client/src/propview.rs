@@ -29,18 +29,11 @@ const PROP_UNLOAD: f64 = PROP_LOAD + 160.0;
 type TileKey = (i64, i64);
 
 fn tile_of(p: DVec2) -> TileKey {
-    ((p.x / TILE).floor() as i64, (p.y / TILE).floor() as i64)
-}
-
-fn tile_box(k: TileKey) -> (DVec2, DVec2) {
-    (
-        DVec2::new(k.0 as f64, k.1 as f64) * TILE,
-        DVec2::new(k.0 as f64 + 1.0, k.1 as f64 + 1.0) * TILE,
-    )
+    hw_core::grid::cell(p, TILE)
 }
 
 fn tile_centre(k: TileKey) -> DVec2 {
-    (tile_box(k).0 + tile_box(k).1) * 0.5
+    (hw_core::grid::cell_box(k, TILE).0 + hw_core::grid::cell_box(k, TILE).1) * 0.5
 }
 
 /// The props of one tile.
@@ -226,7 +219,7 @@ impl PropView {
         let start = std::time::Instant::now();
         let mut later = Vec::new();
         for (_, k) in todo {
-            let (lo, hi) = tile_box(k);
+            let (lo, hi) = hw_core::grid::cell_box(k, TILE);
             if wait && !self.world.quarters_ready(lo, hi) {
                 later.push(tile_centre(k));
                 continue;
@@ -272,7 +265,7 @@ impl PropView {
     }
 
     fn load(&mut self, k: TileKey) {
-        let (lo, hi) = tile_box(k);
+        let (lo, hi) = hw_core::grid::cell_box(k, TILE);
         let mut props: Vec<(DetailId, Prop)> = self
             .world
             .quarters_in(lo, hi)

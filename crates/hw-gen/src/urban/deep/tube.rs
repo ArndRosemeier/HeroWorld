@@ -158,7 +158,7 @@ type Join = ((usize, usize), (usize, usize));
 /// Line ends that land on other roads, as cut points on those roads.
 fn junction_cuts(roads: &[&[DVec2]]) -> Vec<Vec<DVec2>> {
     const CELL: f64 = 64.0;
-    let key = |p: DVec2| ((p.x / CELL).floor() as i64, (p.y / CELL).floor() as i64);
+    let key = |p: DVec2| hw_core::grid::cell(p, CELL);
     let mut grid: BTreeMap<(i64, i64), Vec<(usize, usize)>> = BTreeMap::new();
     for (ri, pts) in roads.iter().enumerate() {
         for i in 0..pts.len().saturating_sub(1) {
@@ -194,7 +194,7 @@ fn junction_cuts(roads: &[&[DVec2]]) -> Vec<Vec<DVec2>> {
 /// Pairs of points where lines meet.
 fn joins(lines: &[TubeLine]) -> Vec<Join> {
     const CELL: f64 = 64.0;
-    let key = |p: DVec2| ((p.x / CELL).floor() as i64, (p.y / CELL).floor() as i64);
+    let key = |p: DVec2| hw_core::grid::cell(p, CELL);
     let mut grid: BTreeMap<(i64, i64), Vec<(usize, usize)>> = BTreeMap::new();
     for (li, l) in lines.iter().enumerate() {
         for (i, p) in l.pts.iter().enumerate() {

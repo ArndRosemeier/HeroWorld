@@ -516,7 +516,7 @@ impl<K: Ord + Clone, V: Clone> Cache<K, V> {
 }
 
 fn cell(p: DVec2, size: f64) -> (i64, i64) {
-    ((p.x / size).floor() as i64, (p.y / size).floor() as i64)
+    hw_core::grid::cell(p, size)
 }
 
 fn around(p: DVec2, r: f64) -> impl Iterator<Item = (i64, i64)> {

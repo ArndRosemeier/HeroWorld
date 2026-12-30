@@ -186,7 +186,7 @@ fn bare_near(world: &hw_gen::urban::world::TownWorld, at: glam::DVec2) {
         }
     }
     let covered = |p: DVec2| {
-        let key = ((p.x / CELL).floor() as i64, (p.y / CELL).floor() as i64);
+        let key = hw_core::grid::cell(p, CELL);
         grid.get(&key).is_some_and(|v| {
             v.iter().any(|t| {
                 let s = [0, 1, 2].map(|i| (t[(i + 1) % 3] - t[i]).perp_dot(p - t[i]));

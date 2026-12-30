@@ -145,7 +145,7 @@ impl UndergroundView {
 }
 
 fn chunk_of(p: DVec2) -> (i64, i64) {
-    ((p.x / CHUNK).floor() as i64, (p.y / CHUNK).floor() as i64)
+    hw_core::grid::cell(p, CHUNK)
 }
 
 fn chunk_centre(k: (i64, i64)) -> DVec2 {

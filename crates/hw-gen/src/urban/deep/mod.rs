@@ -68,7 +68,7 @@ pub type TileKey = (i64, i64);
 
 /// The tile holding `p`.
 pub fn tile_of(p: DVec2) -> TileKey {
-    ((p.x / TILE).floor() as i64, (p.y / TILE).floor() as i64)
+    hw_core::grid::cell(p, TILE)
 }
 
 /// A tile's centre.
@@ -404,7 +404,7 @@ pub struct DeepTile {
 }
 
 fn cell(p: DVec2) -> (i64, i64) {
-    ((p.x / CELL).floor() as i64, (p.y / CELL).floor() as i64)
+    hw_core::grid::cell(p, CELL)
 }
 
 fn bounds(v: &Void) -> (DVec2, DVec2) {

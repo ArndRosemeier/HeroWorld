@@ -411,7 +411,7 @@ impl CityPlan {
         }
         // Buildings so far, by grid square of their centre.
         let mut grid: BTreeMap<(i64, i64), Vec<usize>> = BTreeMap::new();
-        let square = |p: DVec2| ((p.x / GRID).floor() as i64, (p.y / GRID).floor() as i64);
+        let square = |p: DVec2| hw_core::grid::cell(p, GRID);
         for l in 0..plan.lots.len() {
             if let Some(site) = plan.site_for(l) {
                 // Corner lots can bring buildings of two streets close; keep a

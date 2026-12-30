@@ -12,7 +12,7 @@ const GRID: f64 = 32.0;
 
 /// The cell holding `p`.
 pub(super) fn key(p: DVec2) -> Key {
-    ((p.x / GRID).floor() as i64, (p.y / GRID).floor() as i64)
+    hw_core::grid::cell(p, GRID)
 }
 
 /// The cells a square of half-size `r` around `p` touches.

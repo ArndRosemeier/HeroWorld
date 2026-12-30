@@ -51,14 +51,8 @@ impl SegHash {
     fn cells(&self, a: DVec2, b: DVec2, pad: f64) -> impl Iterator<Item = (i64, i64)> {
         let lo = a.min(b) - DVec2::splat(pad);
         let hi = a.max(b) + DVec2::splat(pad);
-        let (i0, j0) = (
-            (lo.x / self.cell).floor() as i64,
-            (lo.y / self.cell).floor() as i64,
-        );
-        let (i1, j1) = (
-            (hi.x / self.cell).floor() as i64,
-            (hi.y / self.cell).floor() as i64,
-        );
+        let (i0, j0) = hw_core::grid::cell(lo, self.cell);
+        let (i1, j1) = hw_core::grid::cell(hi, self.cell);
         (j0..=j1).flat_map(move |j| (i0..=i1).map(move |i| (i, j)))
     }
 }
@@ -161,7 +155,7 @@ impl Graph {
         let mut nodes: Vec<DVec2> = Vec::new();
         let mut node_hash: HashMap<(i64, i64), Vec<usize>> = HashMap::new();
         let mut node_of = |p: DVec2, nodes: &mut Vec<DVec2>| -> usize {
-            let key = |p: DVec2| ((p.x / tol).floor() as i64, (p.y / tol).floor() as i64);
+            let key = |p: DVec2| hw_core::grid::cell(p, tol);
             let (ki, kj) = key(p);
             for j in kj - 1..=kj + 1 {
                 for i in ki - 1..=ki + 1 {

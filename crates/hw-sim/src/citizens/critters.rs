@@ -157,12 +157,7 @@ struct PropGrid {
 impl PropGrid {
     fn new(world: &Area) -> Self {
         let mut cells: BTreeMap<(i64, i64), Vec<Footprint>> = BTreeMap::new();
-        let key = |p: DVec2| {
-            (
-                (p.x / PROP_CELL).floor() as i64,
-                (p.y / PROP_CELL).floor() as i64,
-            )
-        };
+        let key = |p: DVec2| hw_core::grid::cell(p, PROP_CELL);
         for p in &world.props {
             for f in p.footprints() {
                 let reach = DVec2::splat(f.reach() + PROP_REACH);
@@ -178,10 +173,7 @@ impl PropGrid {
     }
 
     fn at(&self, p: DVec2) -> &[Footprint] {
-        let k = (
-            (p.x / PROP_CELL).floor() as i64,
-            (p.y / PROP_CELL).floor() as i64,
-        );
+        let k = hw_core::grid::cell(p, PROP_CELL);
         self.cells.get(&k).map_or(&[], Vec::as_slice)
     }
 

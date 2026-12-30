@@ -20,14 +20,7 @@ const UNLOAD: f64 = LOAD + 300.0;
 type Key = (i64, i64);
 
 fn chunk(p: DVec2) -> Key {
-    ((p.x / CHUNK).floor() as i64, (p.y / CHUNK).floor() as i64)
-}
-
-fn chunk_box(k: Key) -> (DVec2, DVec2) {
-    (
-        DVec2::new(k.0 as f64, k.1 as f64) * CHUNK,
-        DVec2::new(k.0 as f64 + 1.0, k.1 as f64 + 1.0) * CHUNK,
-    )
+    hw_core::grid::cell(p, CHUNK)
 }
 
 /// The quay walls and steps around the camera, in square chunks.
@@ -52,7 +45,7 @@ impl WaterfrontView {
             .keys()
             .copied()
             .filter(|k| {
-                let (lo, hi) = chunk_box(*k);
+                let (lo, hi) = hw_core::grid::cell_box(*k, CHUNK);
                 ((lo + hi) * 0.5).distance(eye) > UNLOAD
             })
             .collect();
@@ -68,7 +61,7 @@ impl WaterfrontView {
         for x in a.0..=b.0 {
             for z in a.1..=b.1 {
                 let k = (x, z);
-                let (lo, hi) = chunk_box(k);
+                let (lo, hi) = hw_core::grid::cell_box(k, CHUNK);
                 if self.chunks.contains_key(&k) || ((lo + hi) * 0.5).distance(eye) > LOAD {
                     continue;
                 }
@@ -83,7 +76,7 @@ impl WaterfrontView {
     }
 
     fn build(&self, world: &mut World, k: Key) -> Vec<EntityId> {
-        let (lo, hi) = chunk_box(k);
+        let (lo, hi) = hw_core::grid::cell_box(k, CHUNK);
         let m = DVec2::splat(8.0);
         let quarters = self.world.quarters_in(lo - m, hi + m);
         let all_steps: Vec<WaterSteps> = quarters

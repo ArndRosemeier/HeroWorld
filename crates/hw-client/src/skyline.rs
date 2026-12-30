@@ -51,7 +51,7 @@ const SPAWNS_PER_FRAME: usize = 1;
 type TileKey = (i64, i64);
 
 fn tile_of(p: DVec2) -> TileKey {
-    ((p.x / TILE).floor() as i64, (p.y / TILE).floor() as i64)
+    hw_core::grid::cell(p, TILE)
 }
 
 fn tile_box(k: TileKey) -> (DVec2, DVec2) {

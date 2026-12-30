@@ -514,7 +514,7 @@ struct Tile {
 }
 
 fn tile_of(p: DVec2) -> (i64, i64) {
-    ((p.x / TILE).floor() as i64, (p.y / TILE).floor() as i64)
+    hw_core::grid::cell(p, TILE)
 }
 
 impl TownSolids {
@@ -679,8 +679,8 @@ impl TownSolids {
 
 /// The grid cells a box covers.
 fn cells_of(lo: DVec2, hi: DVec2) -> impl Iterator<Item = (i64, i64)> {
-    let (x0, z0) = ((lo.x / CELL).floor() as i64, (lo.y / CELL).floor() as i64);
-    let (x1, z1) = ((hi.x / CELL).floor() as i64, (hi.y / CELL).floor() as i64);
+    let (x0, z0) = hw_core::grid::cell(lo, CELL);
+    let (x1, z1) = hw_core::grid::cell(hi, CELL);
     (x0..=x1).flat_map(move |x| (z0..=z1).map(move |z| (x, z)))
 }
 
@@ -874,7 +874,7 @@ impl Obstacles {
             let mut cells: BTreeMap<(i64, i64), Vec<Solid>> = BTreeMap::new();
             for f in &parts {
                 let c = f.at();
-                let key = ((c.x / 12.0).floor() as i64, (c.y / 12.0).floor() as i64);
+                let key = hw_core::grid::cell(c, 12.0);
                 cells.entry(key).or_default().extend(solids_of(f));
             }
             for (_, solids) in cells {
@@ -903,7 +903,7 @@ impl Obstacles {
                 let mut cells: BTreeMap<(i64, i64), Vec<Solid>> = BTreeMap::new();
                 for f in &parts {
                     let c = f.at();
-                    let key = ((c.x / 12.0).floor() as i64, (c.y / 12.0).floor() as i64);
+                    let key = hw_core::grid::cell(c, 12.0);
                     cells.entry(key).or_default().extend(solids_of(f));
                 }
                 for (_, solids) in cells {
@@ -937,7 +937,7 @@ impl Obstacles {
             let mut cells: BTreeMap<(i64, i64), Vec<Solid>> = BTreeMap::new();
             for f in &h.footprints() {
                 let c = f.at();
-                let key = ((c.x / 12.0).floor() as i64, (c.y / 12.0).floor() as i64);
+                let key = hw_core::grid::cell(c, 12.0);
                 cells.entry(key).or_default().extend(solids_of(f));
             }
             for (_, solids) in cells {
@@ -993,14 +993,8 @@ impl Obstacles {
 
     fn insert(&mut self, c: Collider) {
         let idx = self.colliders.len() as u32;
-        let (x0, z0) = (
-            (c.lo.x / CELL).floor() as i64,
-            (c.lo.y / CELL).floor() as i64,
-        );
-        let (x1, z1) = (
-            (c.hi.x / CELL).floor() as i64,
-            (c.hi.y / CELL).floor() as i64,
-        );
+        let (x0, z0) = hw_core::grid::cell(c.lo, CELL);
+        let (x1, z1) = hw_core::grid::cell(c.hi, CELL);
         for x in x0..=x1 {
             for z in z0..=z1 {
                 self.grid.entry((x, z)).or_default().push(idx);

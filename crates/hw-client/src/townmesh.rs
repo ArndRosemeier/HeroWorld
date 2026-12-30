@@ -239,18 +239,11 @@ impl WorldGenerator for TownGround {
 type CellKey = (i64, i64);
 
 fn cell_of(p: DVec2) -> CellKey {
-    ((p.x / CELL).floor() as i64, (p.y / CELL).floor() as i64)
+    hw_core::grid::cell(p, CELL)
 }
 
 fn cell_centre(k: CellKey) -> DVec2 {
     DVec2::new((k.0 as f64 + 0.5) * CELL, (k.1 as f64 + 0.5) * CELL)
-}
-
-fn cell_box(k: CellKey) -> (DVec2, DVec2) {
-    (
-        DVec2::new(k.0 as f64, k.1 as f64) * CELL,
-        DVec2::new(k.0 as f64 + 1.0, k.1 as f64 + 1.0) * CELL,
-    )
 }
 
 /// How far a building's centre can lie from its district's box (m).
@@ -566,7 +559,7 @@ fn make_cell(job: CellJob) -> CellMeshes {
         roads,
         buildings,
     } = job;
-    let (lo, hi) = cell_box(k);
+    let (lo, hi) = hw_core::grid::cell_box(k, CELL);
     let hidden: Vec<u64> = (buildings.iter().filter(|b| b.hidden).map(|b| b.id)).collect();
     let mut solid = Vec::new();
     let mut plans = Vec::new();
@@ -1319,7 +1312,7 @@ impl TownView {
 
     /// Has the town planned what cell `k` shows?
     fn ready(&self, k: CellKey) -> bool {
-        let (lo, hi) = cell_box(k);
+        let (lo, hi) = hw_core::grid::cell_box(k, CELL);
         let m = DVec2::splat(BUILDING_MARGIN);
         self.world.quarters_ready(lo - m, hi + m)
     }
@@ -1406,7 +1399,7 @@ impl TownView {
 
     /// The buildings whose centres stand in cell `k`.
     fn buildings_of(&self, k: CellKey) -> Vec<(u64, WorldBuilding)> {
-        let (lo, hi) = cell_box(k);
+        let (lo, hi) = hw_core::grid::cell_box(k, CELL);
         let m = DVec2::splat(BUILDING_MARGIN);
         let mut out: Vec<(u64, WorldBuilding)> = self
             .world
@@ -1431,7 +1424,7 @@ impl TownView {
 
     /// Everything a worker needs to draw cell `k`.
     fn cell_job(&mut self, k: CellKey, detail: Detail) -> CellJob {
-        let (lo, hi) = cell_box(k);
+        let (lo, hi) = hw_core::grid::cell_box(k, CELL);
         self.next_stamp += 1;
         self.stamps.insert(k, self.next_stamp);
         if !self.buildings.contains_key(&k) {

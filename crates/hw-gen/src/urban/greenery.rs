@@ -64,7 +64,7 @@ const SAND_FADE: f64 = 1.0;
 type Key = (i64, i64);
 
 fn key(p: DVec2) -> Key {
-    ((p.x / CELL).floor() as i64, (p.y / CELL).floor() as i64)
+    hw_core::grid::cell(p, CELL)
 }
 
 fn keys_around(p: DVec2, r: f64) -> impl Iterator<Item = Key> {
@@ -168,7 +168,7 @@ struct GreenTile {
 }
 
 fn tile_key(p: DVec2) -> Key {
-    ((p.x / TILE).floor() as i64, (p.y / TILE).floor() as i64)
+    hw_core::grid::cell(p, TILE)
 }
 
 impl GreenTile {

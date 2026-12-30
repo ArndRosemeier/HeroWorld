@@ -949,7 +949,7 @@ impl Citizens {
 }
 
 fn cell_of(p: DVec2) -> (i64, i64) {
-    ((p.x / CELL).floor() as i64, (p.y / CELL).floor() as i64)
+    hw_core::grid::cell(p, CELL)
 }
 
 /// Streets meeting each street end: (end 0 or 1) -> (street, distance
@@ -1013,10 +1013,7 @@ impl Carriageways {
     const CELL: f64 = 16.0;
 
     fn key(p: DVec2) -> (i64, i64) {
-        (
-            (p.x / Self::CELL).floor() as i64,
-            (p.y / Self::CELL).floor() as i64,
-        )
+        hw_core::grid::cell(p, Self::CELL)
     }
 
     fn new(world: &Area) -> Self {

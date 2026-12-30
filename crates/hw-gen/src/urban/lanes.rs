@@ -69,7 +69,7 @@ impl LaneLoop {
     /// (cell, from, to) in distance along the loop.
     pub fn spans(&self, cell: f64) -> Vec<((i64, i64), f64, f64)> {
         let mut out: Vec<((i64, i64), f64, f64)> = Vec::new();
-        let key = |p: DVec2| ((p.x / cell).floor() as i64, (p.y / cell).floor() as i64);
+        let key = |p: DVec2| hw_core::grid::cell(p, cell);
         for k in 0..self.pts.len().saturating_sub(1) {
             let (a, b) = (self.pts[k], self.pts[k + 1]);
             let l = self.at[k + 1] - self.at[k];
@@ -111,7 +111,7 @@ pub fn plan_lanes(
     let lines: Vec<Polyline> = roads.iter().map(|&r| Polyline::new(&all[r].pts)).collect();
     let half = |i: usize| all[roads[i]].half;
     // Roads by grid cell.
-    let cell = |p: DVec2| ((p.x / CELL).floor() as i64, (p.y / CELL).floor() as i64);
+    let cell = |p: DVec2| hw_core::grid::cell(p, CELL);
     let mut grid: BTreeMap<(i64, i64), Vec<usize>> = BTreeMap::new();
     for (i, l) in lines.iter().enumerate() {
         let mut cells = Vec::new();
@@ -202,7 +202,7 @@ pub fn plan_lanes(
     }
     // Points close together are one junction.
     let mut jgrid: BTreeMap<(i64, i64), Vec<usize>> = BTreeMap::new();
-    let jcell = |p: DVec2| ((p.x / MERGE).floor() as i64, (p.y / MERGE).floor() as i64);
+    let jcell = |p: DVec2| hw_core::grid::cell(p, MERGE);
     for (k, j) in joints.iter().enumerate() {
         jgrid.entry(jcell(j.2)).or_default().push(k);
     }
@@ -529,7 +529,7 @@ mod tests {
         for s in [1u64, 3] {
             let w = TownWorld::generate(Seed(s), TownParams::sample(Seed(s), 40_000.0));
             let all = w.everything();
-            let key = |p: DVec2| ((p.x / 16.0).floor() as i64, (p.y / 16.0).floor() as i64);
+            let key = |p: DVec2| hw_core::grid::cell(p, 16.0);
             let mut solids: BTreeMap<(i64, i64), Vec<crate::urban::footprint::Footprint>> =
                 BTreeMap::new();
             for (_, p) in &all.props {

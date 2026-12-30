@@ -196,10 +196,7 @@ pub struct TownWorld {
 type StreetsMemo = BTreeMap<Unit, Option<Arc<Streets>>>;
 
 fn cell_of(p: DVec2) -> (i64, i64) {
-    (
-        (p.x / INDEX_CELL).floor() as i64,
-        (p.y / INDEX_CELL).floor() as i64,
-    )
+    hw_core::grid::cell(p, INDEX_CELL)
 }
 
 fn cells(lo: DVec2, hi: DVec2) -> impl Iterator<Item = (i64, i64)> {

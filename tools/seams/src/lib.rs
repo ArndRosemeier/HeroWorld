@@ -67,6 +67,17 @@ const SEAMS: &[Homed] = &[Homed {
         ],
         home: &["angle.rs"],
     },
+}, Homed {
+    krate: "hw-core",
+    seam: Seam {
+        what: "the grid cell of a point",
+        instead: "hw_core::grid::{cell, cell_box, cells}",
+        code: &[
+            "(_.x / _).floor() as i64, (_.y / _).floor() as i64",
+            "DVec2::new(_.0 as f64 + 1.0, _.1 as f64 + 1.0) *",
+        ],
+        home: &["grid.rs"],
+    },
 }];
 
 /// What the client takes from Engine (`engine::flat`): the heading along a

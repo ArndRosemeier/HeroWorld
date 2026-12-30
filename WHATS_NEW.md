@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.377 (2026-12-30)
+
+- Under the hood: working out which grid cell a point lies in is written once now (44 places did it by hand); the build refuses a new copy. Towns and the world are unchanged.
+
 ## 0.376 (2026-12-30)
 
 - Under the hood: the size of each network message now comes from the code that writes it, not from a second list kept by hand (one entry in that list was a byte off). Nothing changes in play.

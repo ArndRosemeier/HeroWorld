@@ -7,6 +7,7 @@ pub mod cancel;
 pub mod coords;
 pub mod det;
 pub mod ease;
+pub mod grid;
 pub mod ids;
 pub mod noise;
 pub mod seed;

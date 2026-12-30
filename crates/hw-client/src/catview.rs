@@ -238,10 +238,7 @@ impl CatView {
         // The next one to look at: the nearest not looked at yet.
         if self.asking.is_none() {
             let r = (NEAR / BLOCK).ceil() as i64;
-            let (i, j) = (
-                (here.x / BLOCK).floor() as i64,
-                (here.y / BLOCK).floor() as i64,
-            );
+            let (i, j) = hw_core::grid::cell(here, BLOCK);
             let next = (-r..=r)
                 .flat_map(|a| (-r..=r).map(move |b| (i + a, j + b)))
                 .filter(|k| !self.blocks.contains_key(k))

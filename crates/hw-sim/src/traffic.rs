@@ -596,7 +596,7 @@ impl Traffic {
     fn with_zones(mut self) -> Self {
         // Points every metre along every lane, in a grid.
         let mut grid: BTreeMap<(i64, i64), Vec<LanePoint>> = BTreeMap::new();
-        let key = |p: DVec2| ((p.x / 4.0).floor() as i64, (p.y / 4.0).floor() as i64);
+        let key = |p: DVec2| hw_core::grid::cell(p, 4.0);
         for (i, l) in self.ground.iter().enumerate() {
             if l.count == 0 {
                 continue;
@@ -877,12 +877,7 @@ impl Traffic {
             i
         }
         let mut grid: BTreeMap<(i64, i64), Vec<usize>> = BTreeMap::new();
-        let key = |p: DVec2| {
-            (
-                (p.x / JUNCTION).floor() as i64,
-                (p.y / JUNCTION).floor() as i64,
-            )
-        };
+        let key = |p: DVec2| hw_core::grid::cell(p, JUNCTION);
         for (i, a) in all.iter().enumerate() {
             grid.entry(key(a.2)).or_default().push(i);
         }
@@ -1953,7 +1948,7 @@ fn id_of(flies: bool, lane: u32, k: u64) -> u64 {
 }
 
 fn cell_of(p: DVec2) -> (i64, i64) {
-    ((p.x / CELL).floor() as i64, (p.y / CELL).floor() as i64)
+    hw_core::grid::cell(p, CELL)
 }
 
 #[cfg(test)]

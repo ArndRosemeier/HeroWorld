@@ -62,10 +62,7 @@ const GIVEN: u8 = 2;
 
 impl Hash {
     fn key(&self, p: DVec2) -> (i64, i64) {
-        (
-            (p.x / self.cell).floor() as i64,
-            (p.y / self.cell).floor() as i64,
-        )
+        hw_core::grid::cell(p, self.cell)
     }
 
     fn add(&mut self, p: DVec2, tag: u8) {

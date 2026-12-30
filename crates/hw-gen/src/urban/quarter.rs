@@ -86,10 +86,8 @@ impl Unit {
 
     /// The verge tile holding `p`.
     pub fn verge_at(p: DVec2) -> Unit {
-        Unit::verge(
-            (p.x / VERGE_TILE).floor() as i64,
-            (p.y / VERGE_TILE).floor() as i64,
-        )
+        let (x, y) = hw_core::grid::cell(p, VERGE_TILE);
+        Unit::verge(x, y)
     }
 }
 

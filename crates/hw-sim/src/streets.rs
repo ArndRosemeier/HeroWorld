@@ -24,7 +24,7 @@ const CELL: f64 = 16.0;
 type Key = (i64, i64);
 
 fn key(p: DVec2) -> Key {
-    ((p.x / CELL).floor() as i64, (p.y / CELL).floor() as i64)
+    hw_core::grid::cell(p, CELL)
 }
 
 /// The walkable street graph.
