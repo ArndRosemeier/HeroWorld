@@ -22,8 +22,8 @@ pub fn note(what: &str, value: impl ToString) {
 }
 
 fn folder() -> Option<PathBuf> {
-    if let Some(d) = std::env::var_os("HW_CRASH_DIR") {
-        return Some(PathBuf::from(d));
+    if let Some(d) = hw_core::switch::path("HW_CRASH_DIR") {
+        return Some(d);
     }
     crate::profile::Profile::dir().map(|d| d.join("crashes"))
 }

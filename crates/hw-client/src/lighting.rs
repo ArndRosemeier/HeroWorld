@@ -18,7 +18,9 @@ use glam::Vec3;
 /// True unless `HW_LOOK=plain`.
 fn styled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("HW_LOOK").map_or(true, |v| !v.eq_ignore_ascii_case("plain")))
+    *ON.get_or_init(|| {
+        hw_core::switch::text("HW_LOOK").is_none_or(|v| !v.eq_ignore_ascii_case("plain"))
+    })
 }
 
 /// Sun shadows for a town seen from street level and from the air. Three near

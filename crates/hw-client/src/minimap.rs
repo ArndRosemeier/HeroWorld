@@ -137,7 +137,7 @@ impl Minimap {
         })
         .expect("minimap painter thread");
         Self {
-            shown: std::env::var("HW_MINIMAP").map_or(true, |v| v != "0"),
+            shown: !hw_core::switch::is("HW_MINIMAP", "0"),
             marks: Vec::new(),
             tiles: BTreeMap::new(),
             asked: BTreeSet::new(),

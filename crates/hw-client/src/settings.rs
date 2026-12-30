@@ -304,7 +304,7 @@ enum Page {
 impl GameMenu {
     /// `HW_MENU=main|settings|controls` opens it at once (screenshots).
     pub fn new(p: &Profile) -> Self {
-        let shown = std::env::var("HW_MENU").ok();
+        let shown = hw_core::switch::text("HW_MENU");
         let page = match shown.as_deref() {
             Some("settings") => Page::Settings,
             Some("controls") => Page::Controls,

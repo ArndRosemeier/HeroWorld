@@ -302,14 +302,11 @@ impl ExploreView {
             let _ = tx.send(Parts::build(&t));
         });
         // `HW_RUN=<course>`: a run under way, for screenshots.
-        let run = std::env::var("HW_RUN")
-            .ok()
-            .and_then(|v| v.parse::<u8>().ok())
-            .map(|course| Run {
-                course,
-                next: 1,
-                started: 0.0,
-            });
+        let run = hw_core::switch::number::<u8>("HW_RUN").map(|course| Run {
+            course,
+            next: 1,
+            started: 0.0,
+        });
         Self {
             key,
             making: Some(rx),
@@ -1502,10 +1499,7 @@ fn gate_burst(world: &mut World, at: Vec3, colour: (u8, u8, u8)) {
 /// `spring`, `springclose`, `stones`, `stonesclose`, `wisp`, `race`,
 /// `ringclose`, `roofrun`, `hoopclose`. `HW_SIGHT=<n>` picks which one of its kind.
 pub fn view(town: &TownWorld, name: &str) -> Option<(Vec3, f32, f32)> {
-    let n: usize = std::env::var("HW_SIGHT")
-        .ok()
-        .and_then(|v| v.parse().ok())
-        .unwrap_or(0);
+    let n: usize = hw_core::switch::number("HW_SIGHT").unwrap_or(0);
     let look = |eye: DVec3, at: DVec3| {
         let d = at - eye;
         let yaw = engine::flat::yaw_of(d) as f32;

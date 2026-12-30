@@ -33,10 +33,7 @@ const PROPS_NEAR: f32 = 420.0;
 /// `HW_MAST_T`: seconds into the liner's cycle the views start at (0 just
 /// moored), if set.
 pub fn view_t() -> f64 {
-    std::env::var("HW_MAST_T")
-        .ok()
-        .and_then(|v| v.parse::<f64>().ok())
-        .unwrap_or(400.0)
+    hw_core::switch::number::<f64>("HW_MAST_T").unwrap_or(400.0)
 }
 
 /// What the soundscape hears of the airfield this frame.
@@ -248,8 +245,7 @@ impl MastView {
             .cloned();
         let route = mast.as_ref().map(|m| MastRoute::new(town, m));
         let held = route.as_ref().and_then(|r| {
-            let set = std::env::var("HW_MAST_T").is_ok()
-                || std::env::var("HW_VIEW").is_ok_and(|v| v == "liner");
+            let set = hw_core::switch::set("HW_MAST_T") || hw_core::switch::is("HW_VIEW", "liner");
             set.then(|| r.when(0.0, view_t()))
         });
         Self {

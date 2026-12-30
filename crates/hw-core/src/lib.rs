@@ -11,6 +11,7 @@ pub mod grid;
 pub mod ids;
 pub mod noise;
 pub mod seed;
+pub mod switch;
 pub mod worker;
 
 pub use act::Act;

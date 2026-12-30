@@ -22,14 +22,17 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 fn env<T: std::str::FromStr>(name: &str) -> Option<T> {
-    std::env::var(name).ok().and_then(|v| v.parse().ok())
+    hw_core::switch::number(name)
 }
 
 fn main() -> std::io::Result<()> {
+    for (name, nearest) in hw_core::switch::unknown() {
+        eprintln!("{name} is set, but no such switch is read. Nearest: {nearest}");
+    }
     let seed = env("HW_SEED").unwrap_or(1u64);
     let port = env("HW_PORT").unwrap_or(hw_net::DEFAULT_PORT);
     let ticks: Option<u64> = env("HW_TICKS");
-    let save: Option<PathBuf> = std::env::var_os("HW_SAVE").map(PathBuf::from);
+    let save: Option<PathBuf> = hw_core::switch::path("HW_SAVE");
     let people = env("HW_POP").unwrap_or(hw_sim::DEFAULT_POPULATION);
     let town = hw_sim::GeneratedTown::generate_on_planet(Seed(seed), people);
     let mut sim = hw_sim::Sim::for_town(Seed(seed), &town);
@@ -49,11 +52,11 @@ fn main() -> std::io::Result<()> {
     let addr = host.listen(("0.0.0.0", port))?;
     println!("hw-headless: world {seed} listening on {addr}");
     // Ask the router to forward the port (a home PC); `HW_NO_UPNP` skips it.
-    let upnp = (std::env::var_os("HW_NO_UPNP").is_none())
+    let upnp = (!hw_core::switch::set("HW_NO_UPNP"))
         .then(|| hw_net::upnp::map_udp_in_background(addr.port(), "HeroWorld server"));
     let mut mapping = None;
-    if std::env::var_os("HW_ONLINE").is_some() {
-        let name = std::env::var("HW_NAME").unwrap_or_else(|_| "A HeroWorld".into());
+    if hw_core::switch::set("HW_ONLINE") {
+        let name = hw_core::switch::text("HW_NAME").unwrap_or_else(|| "A HeroWorld".into());
         let meta = serde_json::json!({
             "seed": seed,
             "population": host.sim.town_population,

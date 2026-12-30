@@ -9,8 +9,8 @@ use std::path::Path;
 use std::process::ExitCode;
 
 fn key_from_env() -> Result<[u8; 32], String> {
-    let raw = std::env::var("HW_PACK_KEY")
-        .map_err(|_| "HW_PACK_KEY environment variable must be set (64 hex chars)".to_string())?;
+    let raw = hw_core::switch::text("HW_PACK_KEY")
+        .ok_or_else(|| "HW_PACK_KEY environment variable must be set (64 hex chars)".to_string())?;
     parse_hex_key(&raw)
 }
 

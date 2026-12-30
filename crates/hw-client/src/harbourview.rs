@@ -27,10 +27,7 @@ use std::sync::mpsc::{channel, Receiver};
 /// `HW_HARBOUR_T`: game seconds the views hold the harbour's clock at (0:
 /// the freighter just moored), if set.
 pub fn view_t() -> f64 {
-    std::env::var("HW_HARBOUR_T")
-        .ok()
-        .and_then(|v| v.parse::<f64>().ok())
-        .unwrap_or(120.0)
+    hw_core::switch::number::<f64>("HW_HARBOUR_T").unwrap_or(120.0)
 }
 
 /// The views that hold the harbour's clock.
@@ -173,8 +170,8 @@ impl HarbourView {
             rx
         });
         let held = harbour.as_ref().and_then(|_| {
-            let set = std::env::var("HW_HARBOUR_T").is_ok()
-                || std::env::var("HW_VIEW").is_ok_and(|v| VIEWS.contains(&v.as_str()));
+            let set = hw_core::switch::set("HW_HARBOUR_T")
+                || hw_core::switch::text("HW_VIEW").is_some_and(|v| VIEWS.contains(&v.as_str()));
             set.then(view_t)
         });
         Self {

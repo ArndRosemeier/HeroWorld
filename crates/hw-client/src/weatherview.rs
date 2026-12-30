@@ -285,12 +285,12 @@ pub struct WeatherView {
 /// point (screenshots of each stage; `storm` is the rain with lightning
 /// striking all the time, so any frame shows a flash and a bolt).
 fn shift_from_env() -> f64 {
-    match std::env::var("HW_WEATHER").as_deref() {
-        Ok("brew") => 75.0,
-        Ok("rain" | "storm") => 140.0,
-        Ok("clear") => 192.0,
-        Ok("bow") => 225.0,
-        Ok("fair") => 20.0,
+    match hw_core::switch::text("HW_WEATHER").as_deref() {
+        Some("brew") => 75.0,
+        Some("rain" | "storm") => 140.0,
+        Some("clear") => 192.0,
+        Some("bow") => 225.0,
+        Some("fair") => 20.0,
         _ => 0.0,
     }
 }
@@ -326,7 +326,7 @@ impl WeatherView {
             flash_in: 6.0,
             flash_at: Vec3::ZERO,
             flashes: 0,
-            strobe: std::env::var("HW_WEATHER").as_deref() == Ok("storm"),
+            strobe: hw_core::switch::is("HW_WEATHER", "storm"),
             bow_was: false,
             shift: 0.0,
             now: Shower::default(),

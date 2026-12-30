@@ -21,7 +21,7 @@ pub fn roots() -> Vec<PathBuf> {
 /// must hold the marker too).
 pub fn find(sub: &str, marker: &str, var: Option<&str>) -> Option<PathBuf> {
     let has = |p: &Path| p.join(marker).is_file();
-    if let Some(p) = var.and_then(|v| std::env::var(v).ok()) {
+    if let Some(p) = var.and_then(hw_core::switch::text) {
         let p = PathBuf::from(p);
         return has(&p).then_some(p);
     }

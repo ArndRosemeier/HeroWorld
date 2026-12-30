@@ -33,10 +33,7 @@ fn paint_tier() -> usize {
 }
 
 fn env_f(name: &str, default: f32) -> f32 {
-    std::env::var(name)
-        .ok()
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(default)
+    hw_core::switch::number(name).unwrap_or(default)
 }
 
 fn model(name: &str, lod: Lod, paint: u8) -> Mesh {
@@ -147,10 +144,10 @@ fn prop(name: &str, lod: Lod) -> Mesh {
 }
 
 fn main() -> EngineResult<()> {
-    let show = std::env::var("HW_SHOW").unwrap_or_else(|_| "cars".into());
-    let lod = match std::env::var("HW_LOD").as_deref() {
-        Ok("mid") => Lod::Mid,
-        Ok("far") => Lod::Far,
+    let show = hw_core::switch::text("HW_SHOW").unwrap_or_else(|| "cars".into());
+    let lod = match hw_core::switch::text("HW_LOD").as_deref() {
+        Some("mid") => Lod::Mid,
+        Some("far") => Lod::Far,
         _ => Lod::Near,
     };
     let paint = env_f("HW_PAINT", 0.0) as u8;
@@ -227,10 +224,12 @@ fn main() -> EngineResult<()> {
                     built.model,
                     Place::new(0.0, 0.0, 0.0).with_yaw_deg(env_f("HW_TURN", 0.0)),
                 )?;
-                world.play_animation(e, &std::env::var("HW_CLIP").unwrap_or("idle".into()))?;
+                world.play_animation(
+                    e,
+                    &hw_core::switch::text("HW_CLIP").unwrap_or("idle".into()),
+                )?;
                 let (x, y, z) = hw_client::policeview::CAP_AT;
-                let at: Vec<f32> = std::env::var("HW_CAP")
-                    .ok()
+                let at: Vec<f32> = hw_core::switch::text("HW_CAP")
                     .map(|v| v.split(',').filter_map(|n| n.parse().ok()).collect())
                     .filter(|v: &Vec<f32>| v.len() == 5)
                     .unwrap_or(vec![
@@ -270,8 +269,10 @@ fn main() -> EngineResult<()> {
                     built.model,
                     Place::new(0.0, 0.0, 0.0).with_yaw_deg(env_f("HW_TURN", 0.0)),
                 )?;
-                world
-                    .play_animation(e, &std::env::var("HW_CLIP").unwrap_or("heave idle".into()))?;
+                world.play_animation(
+                    e,
+                    &hw_core::switch::text("HW_CLIP").unwrap_or("heave idle".into()),
+                )?;
                 // The load, where the server holds it and as the game draws it.
                 let (raise, rot) = hw_sim::heave::held_over(kind, scale);
                 let middle = Vec3::Y * (hw_sim::combat::CARRY_HEIGHT + raise) as f32;
@@ -312,7 +313,10 @@ fn main() -> EngineResult<()> {
                         Place::new(0.0, 0.0, (i as f32 - (n - 1.0) * 0.5) * 1.3)
                             .with_yaw_deg(env_f("HW_TURN", 0.0)),
                     )?;
-                    world.play_animation(e, &std::env::var("HW_CLIP").unwrap_or("idle".into()))?;
+                    world.play_animation(
+                        e,
+                        &hw_core::switch::text("HW_CLIP").unwrap_or("idle".into()),
+                    )?;
                 }
             }
             // `HW_SHOW=wibbet|drakelet|driftbell`: the town's animals, their
@@ -331,7 +335,7 @@ fn main() -> EngineResult<()> {
                     Lod::Mid => 1,
                     Lod::Far => 2,
                 };
-                let clip = std::env::var("HW_CLIP").unwrap_or(clip.into());
+                let clip = hw_core::switch::text("HW_CLIP").unwrap_or(clip.into());
                 for (s, coat, levels) in hw_client::critterview::load_all(&dir)? {
                     if s != species {
                         continue;

@@ -74,7 +74,7 @@ const ROWS: usize = 6;
 pub struct PowersView {
     /// The powers window is open.
     pub open: bool,
-    /// The list of combos starts unfolded (`HW_POWERS_OPEN=combos`, for
+    /// The list of combos starts unfolded (`HW_POWERS_WINDOW=combos`, for
     /// screenshots).
     pub combos_open: bool,
     /// The tree shown: the hero's origin's (false) or travel (true).

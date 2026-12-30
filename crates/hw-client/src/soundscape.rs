@@ -1703,7 +1703,7 @@ impl Music {
             dir: music_dir(),
             last: None,
             mood: None,
-            on: std::env::var("HW_MUSIC").map_or(true, |v| v != "0"),
+            on: !hw_core::switch::is("HW_MUSIC", "0"),
             rng: 0x2545_f491_4f6c_dd1d,
         }
     }

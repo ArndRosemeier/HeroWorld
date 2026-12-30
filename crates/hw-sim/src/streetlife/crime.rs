@@ -1289,7 +1289,7 @@ impl StreetLife {
 pub fn forced() -> Option<CrimeKind> {
     static FORCED: std::sync::OnceLock<Option<CrimeKind>> = std::sync::OnceLock::new();
     *FORCED.get_or_init(|| {
-        let want = std::env::var("HW_CRIME").ok()?;
+        let want = hw_core::switch::text("HW_CRIME")?;
         CrimeKind::ALL
             .into_iter()
             .find(|k| format!("{k:?}").eq_ignore_ascii_case(&want))

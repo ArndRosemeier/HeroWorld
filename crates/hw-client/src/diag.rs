@@ -23,7 +23,7 @@ pub fn load_env_file() {
         }
         if let Some((k, v)) = line.split_once('=') {
             let (k, v) = (k.trim(), v.trim());
-            if !k.is_empty() && std::env::var_os(k).is_none() {
+            if !k.is_empty() && !hw_core::switch::set(k) {
                 // Still single-threaded: nothing else reads the environment yet.
                 std::env::set_var(k, v);
             }

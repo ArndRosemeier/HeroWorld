@@ -762,7 +762,7 @@ fn make_cell(job: CellJob) -> CellMeshes {
         Detail::Far => 5.0,
         Detail::Distant => 0.0,
     };
-    let lawns = if step == 0.0 || std::env::var("HW_LAWN").is_ok_and(|v| v == "0") {
+    let lawns = if step == 0.0 || hw_core::switch::is("HW_LAWN", "0") {
         Vec::new()
     } else {
         crate::lawnmesh::lawn(&world, &green, lo, hi, step)
@@ -1251,7 +1251,7 @@ impl TownView {
     pub fn update_skyline(&mut self, world: &mut World, eyes: &[DVec2]) {
         // `HW_SKYLINE=0` leaves it out (to compare).
         static OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-        if *OFF.get_or_init(|| std::env::var("HW_SKYLINE").is_ok_and(|v| v == "0")) {
+        if *OFF.get_or_init(|| hw_core::switch::is("HW_SKYLINE", "0")) {
             return;
         }
         let built = &self.built;

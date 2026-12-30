@@ -122,7 +122,7 @@ fn hex_nibble(b: u8) -> Option<u8> {
 /// environment variable first, then the compile-time `option_env!("HW_PACK_KEY")`
 /// baked into release builds. Never embeds a default or fallback key.
 pub fn runtime_key() -> Option<[u8; 32]> {
-    if let Ok(env_hex) = std::env::var("HW_PACK_KEY") {
+    if let Some(env_hex) = hw_core::switch::text("HW_PACK_KEY") {
         let trimmed = env_hex.trim();
         if !trimmed.is_empty() {
             match parse_hex_key(trimmed) {

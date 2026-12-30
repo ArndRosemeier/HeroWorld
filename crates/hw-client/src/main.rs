@@ -145,10 +145,7 @@ const GAME_HOUR: f32 = hw_sim::clock::START_HOUR as f32;
 fn fixed_hour() -> Option<f32> {
     static HOUR: std::sync::OnceLock<Option<f32>> = std::sync::OnceLock::new();
     *HOUR.get_or_init(|| {
-        std::env::var("HW_HOUR")
-            .ok()
-            .and_then(|h| h.parse::<f32>().ok())
-            .filter(|h| (0.0..=24.0).contains(h))
+        hw_core::switch::number::<f32>("HW_HOUR").filter(|h| (0.0..=24.0).contains(h))
     })
 }
 
@@ -283,10 +280,7 @@ struct PortalScript {
 
 impl PortalScript {
     fn walk_secs() -> f32 {
-        std::env::var("HW_PORTAL_WALK")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(1.2)
+        hw_core::switch::number("HW_PORTAL_WALK").unwrap_or(1.2)
     }
 
     fn walking(&self) -> bool {
@@ -316,7 +310,7 @@ impl PortalScript {
     /// from behind).
     fn orbit(&self) -> Option<f32> {
         let w = Self::walk_secs();
-        let deg = std::env::var("HW_PORTAL_ORBIT").ok()?.parse().ok()?;
+        let deg = hw_core::switch::number("HW_PORTAL_ORBIT")?;
         (w + 4.0..w + 5.8).contains(&self.clock).then_some(deg)
     }
 
@@ -324,7 +318,7 @@ impl PortalScript {
     /// `orbit.png` (with `HW_PORTAL_ORBIT`), `walking.png` (walking up to
     /// it) and `through.png` (just out at home).
     fn shot(&mut self) -> Option<std::path::PathBuf> {
-        let dir = std::path::PathBuf::from(std::env::var("HW_PORTAL_SHOT").ok()?);
+        let dir = std::path::PathBuf::from(hw_core::switch::text("HW_PORTAL_SHOT")?);
         let w = Self::walk_secs();
         const SHOTS: [(f32, &str); 4] = [
             (3.8, "open.png"),
@@ -337,7 +331,7 @@ impl PortalScript {
             return None;
         }
         self.shots += 1;
-        if name == "orbit.png" && std::env::var_os("HW_PORTAL_ORBIT").is_none() {
+        if name == "orbit.png" && !hw_core::switch::set("HW_PORTAL_ORBIT") {
             return None;
         }
         Some(dir.join(name))
@@ -437,37 +431,39 @@ fn save_tray(tray: &hw_client::tray::Tray) {
 fn main() -> EngineResult<()> {
     // A crash leaves a report beside the profile (see `crash.rs`).
     hw_client::crash::install();
-    let env_num = |name: &str| std::env::var(name).ok().and_then(|s| s.parse::<u64>().ok());
-    let view = std::env::var("HW_VIEW").unwrap_or_else(|_| "hero".into());
+    // A switch that is set and that nothing reads is a typo or one that has gone.
+    for (name, nearest) in hw_core::switch::unknown() {
+        eprintln!("{name} is set, but no such switch is read. Nearest: {nearest}");
+    }
+    let env_num = |name: &str| hw_core::switch::number::<u64>(name);
+    let view = hw_core::switch::text("HW_VIEW").unwrap_or_else(|| "hero".into());
     let profile = Profile::load();
     hw_client::diag::load_env_file();
     let mut quality_log = hw_client::diag::QualityLog::open();
-    let title_mode = std::env::var("HW_TITLE").map_or(true, |v| v != "0")
+    let title_mode = !hw_core::switch::is("HW_TITLE", "0")
         && (view == "title"
-            || (std::env::var_os("HW_VIEW").is_none()
-                && std::env::var_os("HW_JOIN").is_none()
-                && std::env::var_os("HW_AT").is_none()
-                && std::env::var_os("HW_BENCH").is_none()
-                && std::env::var_os("HW_HOST").is_none()));
-    let mut name = std::env::var("HW_NAME").unwrap_or_else(|_| profile.name.clone());
-    let auto_walk = std::env::var_os("HW_WALK").is_some();
+            || (!hw_core::switch::set("HW_VIEW")
+                && !hw_core::switch::set("HW_JOIN")
+                && !hw_core::switch::set("HW_AT")
+                && !hw_core::switch::set("HW_BENCH")
+                && !hw_core::switch::set("HW_HOST")));
+    let mut name = hw_core::switch::text("HW_NAME").unwrap_or_else(|| profile.name.clone());
+    let auto_walk = hw_core::switch::set("HW_WALK");
     // `HW_PORTAL=1` (screenshots): the hero marks a portal home, walks on,
     // opens a portal and walks through it (see `PortalScript`).
-    let mut portal_script = std::env::var_os("HW_PORTAL").map(|_| PortalScript::default());
+    let mut portal_script = hw_core::switch::set("HW_PORTAL").then(PortalScript::default);
     // R: the hero runs on by itself until S or R.
     let mut autorun = false;
-    let auto_fight = std::env::var_os("HW_AUTOFIGHT").is_some();
-    let carry_all = std::env::var_os("HW_CARRY").is_some();
+    let auto_fight = hw_core::switch::set("HW_AUTOFIGHT");
+    let carry_all = hw_core::switch::set("HW_CARRY");
     // `HW_CLING=<element 1-6>`: that element clings to every villain, so
     // our hero's blows set combos off (screenshots).
-    let cling_all: Option<u8> = std::env::var("HW_CLING").ok().and_then(|v| v.parse().ok());
-    let show_combo: Option<u8> = std::env::var("HW_COMBO_SHOW")
-        .ok()
-        .and_then(|v| v.parse().ok());
-    let swap_demo = std::env::var_os("HW_SWAP").is_some();
+    let cling_all: Option<u8> = hw_core::switch::number("HW_CLING");
+    let show_combo: Option<u8> = hw_core::switch::number("HW_COMBO_SHOW");
+    let swap_demo = hw_core::switch::set("HW_SWAP");
     // `HW_AUTOFIGHT=17,20` uses those powers in turn (codes, see `Power`;
     // `1` alone keeps the usual round of every power).
-    let auto_turn: Vec<u8> = std::env::var("HW_AUTOFIGHT")
+    let auto_turn: Vec<u8> = hw_core::switch::text("HW_AUTOFIGHT")
         .unwrap_or_default()
         .split(',')
         .filter_map(|c| c.trim().parse().ok())
@@ -487,8 +483,8 @@ fn main() -> EngineResult<()> {
     // its cover while the real one is planned on a worker.
     let mut stand_in = false;
     let (mut session, mut generated, mut world_seed, mut world_people) =
-        match std::env::var("HW_JOIN") {
-            Ok(addr) if !title_mode => {
+        match hw_core::switch::text("HW_JOIN") {
+            Some(addr) if !title_mode => {
                 let (mut session, seed, people) = Session::join(&addr, &name).map_err(io)?;
                 let generated = GeneratedTown::generate_on_planet(Seed(seed), people);
                 session.attach_town(&generated);
@@ -514,7 +510,7 @@ fn main() -> EngineResult<()> {
                     (None, generated, seed.0, small)
                 } else {
                     let generated = GeneratedTown::generate_on_planet(seed, people);
-                    let open = std::env::var_os("HW_HOST").is_some();
+                    let open = hw_core::switch::set("HW_HOST");
                     let session = if title_mode {
                         None
                     } else {
@@ -541,7 +537,7 @@ fn main() -> EngineResult<()> {
     let mut act_spot: Option<(Vec3, DVec2)> = None;
     let mut act_try = 0u64;
     // `HW_SPEECH=1`: speech bubbles round the hero to look at.
-    let speech_demo = std::env::var("HW_SPEECH").is_ok_and(|v| v == "1");
+    let speech_demo = hw_core::switch::is("HW_SPEECH", "1");
     let mut speech_demo_at: Option<Vec3> = None;
     // `HW_VIEW=act` jumps the street acts' clock on (`HW_ACT_SKIP` seconds,
     // 150 by default: the middle of a two-hour slot) so acts are set up
@@ -685,7 +681,7 @@ fn main() -> EngineResult<()> {
     // The police visor: marks the radio's calls in front of the hero's eyes.
     let mut visor = hw_client::visor::Visor::from_env();
     // `HW_HOLD=1` (screenshots): the help key is held down all along.
-    let hold_help = std::env::var_os("HW_HOLD").is_some();
+    let hold_help = hw_core::switch::set("HW_HOLD");
     let mut signal = hw_client::dispatchview::Signal::default();
     // City events: the mothership, the borer, the sirens and the star shells.
     let mut city_events = hw_client::eventview::EventView::default();
@@ -703,38 +699,38 @@ fn main() -> EngineResult<()> {
     // one who strikes at once and `HW_NEMESIS_UI=1` shows the radio and
     // the name card (screenshots).
     let mut nemesis = hw_client::nemesisview::NemesisView::default();
-    let mut force_nemesis: Option<(u8, u8)> = std::env::var("HW_NEMESIS").ok().map(|v| {
+    let mut force_nemesis: Option<(u8, u8)> = hw_core::switch::text("HW_NEMESIS").map(|v| {
         let mut n = v.split(',').map(|x| x.trim().parse::<u8>().unwrap_or(0));
         (n.next().unwrap_or(0), n.next().unwrap_or(0))
     });
-    let demo_nemesis = std::env::var_os("HW_NEMESIS_UI").is_some();
+    let demo_nemesis = hw_core::switch::set("HW_NEMESIS_UI");
     let mut cuttings_saved = fame.cuttings.clone();
     // The hero's base: the trophies under its glass bells live in the
     // hero's file. `HW_TROPHIES=all|<n>` fills the first n plinths (16
     // with `all`) for screenshots, and is never saved.
     let mut base = hw_client::baseview::BaseView::default();
     base.load(profile.trophies.clone());
-    let demo_trophies = std::env::var("HW_TROPHIES").ok().map(|v| {
+    let demo_trophies = hw_core::switch::text("HW_TROPHIES").map(|v| {
         v.parse::<usize>()
             .unwrap_or(hw_client::trophies::Trophy::ALL.len())
     });
     if let Some(n) = demo_trophies {
         base.load(hw_client::trophies::Shelf::sample(n));
         // With `HW_PLINTH=<slot>` that plinth's plate shows too.
-        base.demo_plate = std::env::var("HW_PLINTH").ok().and_then(|v| v.parse().ok());
+        base.demo_plate = hw_core::switch::number("HW_PLINTH");
     }
     let mut trophies_saved = base.shelf.clone();
     let mut base_sited = false;
     // `HW_SCRAPBOOK=1` opens the press cuttings at start, `HW_HEADLINE=1`
     // prints a front page (screenshots).
-    fame.scrapbook.open = std::env::var_os("HW_SCRAPBOOK").is_some();
-    let demo_headline = std::env::var_os("HW_HEADLINE").is_some();
+    fame.scrapbook.open = hw_core::switch::set("HW_SCRAPBOOK");
+    let demo_headline = hw_core::switch::set("HW_HEADLINE");
     // Where our hero stood last frame (the news comes before the heroes).
     let mut fame_hero: Option<Vec3> = None;
     let mut case_file = hw_client::casefile::CaseFile::default();
     // `HW_CASEFILE=case|doctor|closed`: the case file open on that tab
     // (screenshots).
-    if let Ok(tab) = std::env::var("HW_CASEFILE") {
+    if let Some(tab) = hw_core::switch::text("HW_CASEFILE") {
         case_file.toggle();
         case_file.tab = match tab.as_str() {
             "doctor" => hw_client::casefile::Tab::Doctor,
@@ -767,9 +763,9 @@ fn main() -> EngineResult<()> {
     // the powers window.
     let mut powers = PowersView::new();
     // `HW_POWERS_WINDOW=1` opens the powers window at start (screenshots).
-    powers.open = std::env::var_os("HW_POWERS_WINDOW").is_some();
+    powers.open = hw_core::switch::set("HW_POWERS_WINDOW");
     // `HW_POWERS_WINDOW=combos`: with its list of combos unfolded.
-    powers.combos_open = std::env::var("HW_POWERS_WINDOW").is_ok_and(|v| v == "combos");
+    powers.combos_open = hw_core::switch::is("HW_POWERS_WINDOW", "combos");
     // Until when our hero strikes the level-up power pose.
     let mut power_pose_until = f32::NEG_INFINITY;
     // The hand goes to the temple to switch the police visor until then.
@@ -779,18 +775,16 @@ fn main() -> EngineResult<()> {
     let mut police = hw_client::police::Police::default();
     let mut visor_asked = false;
     // `HW_POLICE=desktop|crimes`: the police computer open (screenshots).
-    match std::env::var("HW_POLICE").as_deref() {
-        Ok("desktop") => police.desktop = true,
-        Ok("crimes") => police.crimes = true,
+    match hw_core::switch::text("HW_POLICE").as_deref() {
+        Some("desktop") => police.desktop = true,
+        Some("crimes") => police.crimes = true,
         _ => {}
     }
     powers.tray = profile.tray.clone();
     let mut hero_file: Option<hw_net::Sheet> = profile.hero.clone();
     // HW_LEVEL=n starts a hero at level n with karma to spend (for trying
     // powers out); it is not saved.
-    let cheat_level = std::env::var("HW_LEVEL")
-        .ok()
-        .and_then(|v| v.parse::<u8>().ok());
+    let cheat_level = hw_core::switch::number::<u8>("HW_LEVEL");
     if let Some(level) = cheat_level {
         let mut s = hero_file.clone().unwrap_or_else(hw_sim::progress::starter);
         s.lifetime = s
@@ -813,12 +807,12 @@ fn main() -> EngineResult<()> {
         if let Some(e) = env_num("HW_ELEMENT") {
             s.element = hw_sim::powers::Element::from_code(e.min(6) as u8).code();
         }
-        if std::env::var_os("HW_POWERS").is_some() {
+        if hw_core::switch::set("HW_POWERS") {
             s = hw_client::debugmenu::buy_all(s);
         }
         // HW_AUGMENTS=1: a bag of augments of every grade, and a few set
         // into the hero's powers (screenshots, trying them out).
-        if std::env::var_os("HW_AUGMENTS").is_some() {
+        if hw_core::switch::set("HW_AUGMENTS") {
             hw_client::debugmenu::give_augments(&mut s, level.clamp(1, 20));
         }
         hero_file = Some(s);
@@ -830,7 +824,7 @@ fn main() -> EngineResult<()> {
     if let Some(n) = cheat_story {
         let mut s = hero_file.clone().unwrap_or_else(hw_sim::progress::starter);
         s.story = n;
-        s.briefed = std::env::var_os("HW_BRIEFED").is_some();
+        s.briefed = hw_core::switch::set("HW_BRIEFED");
         hero_file = Some(s);
     }
     if hero_file.is_none() && !title_mode && view != "origin" {
@@ -855,7 +849,7 @@ fn main() -> EngineResult<()> {
     // The town's animals (`HW_CRITTERS=0` leaves them out, to measure without).
     let mut critters = hw_client::critterview::CritterView::new();
     let mut cats = hw_client::catview::CatView::new();
-    let critters_on = std::env::var("HW_CRITTERS").map_or(true, |v| v != "0");
+    let critters_on = !hw_core::switch::is("HW_CRITTERS", "0");
     let mut ambient_critters: Option<Critters> = if critters_on {
         Critters::new(CritterSettings::default(), generated.world.seed.0).ok()
     } else {
@@ -864,7 +858,7 @@ fn main() -> EngineResult<()> {
     let mut anims: BTreeMap<hw_core::NetId, HeroAnim> = BTreeMap::new();
     // Sidekicks' little tricks while their heroes stand about.
     let mut tricks: BTreeMap<hw_core::NetId, hw_client::tricks::Tricks> = BTreeMap::new();
-    let force_trick: Option<&'static str> = std::env::var("HW_TRICK").ok().and_then(|t| {
+    let force_trick: Option<&'static str> = hw_core::switch::text("HW_TRICK").and_then(|t| {
         hw_client::tricks::TRICKS
             .iter()
             .find(|k| k.0 == t)
@@ -921,7 +915,7 @@ fn main() -> EngineResult<()> {
         "prop" => {
             // `HW_VIEW=prop HW_PROP=<kind>`: a close-up from in front of the
             // nearest prop of that kind (`HW_PROP_DIST` metres off).
-            let name = std::env::var("HW_PROP").unwrap_or_else(|_| "Car".into());
+            let name = hw_core::switch::text("HW_PROP").unwrap_or_else(|| "Car".into());
             let dist = env_num("HW_PROP_DIST").unwrap_or(5) as f64;
             let target = generated
                 .area
@@ -934,10 +928,7 @@ fn main() -> EngineResult<()> {
             let d = c - p;
             let yaw = engine::flat::yaw_of(d) as f32;
             // `HW_PROP_PITCH` (degrees, up is positive) for tall things.
-            let pitch = std::env::var("HW_PROP_PITCH")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(-12.0);
+            let pitch = hw_core::switch::number("HW_PROP_PITCH").unwrap_or(-12.0);
             FlyCamera::new((p.x as f32, ground(p) as f32 + 1.9, p.y as f32), yaw, pitch)
         }
         "props" | "park" | "lawn" => {
@@ -949,7 +940,7 @@ fn main() -> EngineResult<()> {
                     matches!(k, PropKind::Fountain)
                 } else {
                     // HW_PROP picks a kind by name ("Hover", "Atomic", ...).
-                    let name = std::env::var("HW_PROP").unwrap_or_else(|_| "Car".into());
+                    let name = hw_core::switch::text("HW_PROP").unwrap_or_else(|| "Car".into());
                     format!("{k:?}").contains(&name)
                 }
             };
@@ -1089,10 +1080,7 @@ fn main() -> EngineResult<()> {
             match l.and_then(|l| Some((l, herobase::base(l)?))) {
                 Some((l, b)) => {
                     let c = DVec2::new(b.middle.x, b.middle.z);
-                    let slot: usize = std::env::var("HW_PLINTH")
-                        .ok()
-                        .and_then(|v| v.parse().ok())
-                        .unwrap_or(3);
+                    let slot: usize = hw_core::switch::number("HW_PLINTH").unwrap_or(3);
                     let (p, eye, to, to_y) = match view.as_str() {
                         "base" => (
                             c + b.out * 24.0 + b.out.perp() * 9.0,
@@ -1166,10 +1154,7 @@ fn main() -> EngineResult<()> {
             // its entrance, on its highest gallery, at its grand stair, in
             // its biggest office hall.
             use hw_gen::urban::landmarks::LandmarkKind;
-            let want: usize = std::env::var("HW_COMET")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(0);
+            let want: usize = hw_core::switch::number("HW_COMET").unwrap_or(0);
             let all: Vec<_> = generated
                 .world
                 .landmarks
@@ -1194,10 +1179,7 @@ fn main() -> EngineResult<()> {
         "halls" | "hallslobby" | "hallsgallery" | "hallsstairs" | "hallshall" | "hallslift" => {
             // A town office building of halls, the `HW_HALLS`-th nearest
             // the start (0 by default): the same views as a Comet building.
-            let nth: usize = std::env::var("HW_HALLS")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(0);
+            let nth: usize = hw_core::switch::number("HW_HALLS").unwrap_or(0);
             let m = DVec2::splat(4000.0);
             let mut near: Vec<(f64, hw_gen::urban::world::WorldBuilding)> = generated
                 .world
@@ -1207,16 +1189,16 @@ fn main() -> EngineResult<()> {
                 .filter(|b| b.site.halls.is_some())
                 // (`HW_HALLS_USE=Lab`: only buildings of that use.)
                 .filter(|b| {
-                    std::env::var("HW_HALLS_USE")
-                        .map_or(true, |want| format!("{:?}", b.site.usage) == want)
+                    hw_core::switch::text("HW_HALLS_USE")
+                        .is_none_or(|want| format!("{:?}", b.site.usage) == want)
                 })
                 // (`HW_HALLS_HIDEOUT=1`: only gang hideouts.)
-                .filter(|b| std::env::var("HW_HALLS_HIDEOUT").is_err() || b.site.is_hideout())
+                .filter(|b| !hw_core::switch::set("HW_HALLS_HIDEOUT") || b.site.is_hideout())
                 // (`HW_HALLS_CLUB=1`: only night clubs.)
-                .filter(|b| std::env::var("HW_HALLS_CLUB").is_err() || b.site.is_club())
+                .filter(|b| !hw_core::switch::set("HW_HALLS_CLUB") || b.site.is_club())
                 // (`HW_HALLS_SCHEME=Block`: only buildings of that scheme.)
                 .filter(|b| {
-                    std::env::var("HW_HALLS_SCHEME").map_or(true, |want| {
+                    hw_core::switch::text("HW_HALLS_SCHEME").is_none_or(|want| {
                         b.site
                             .layout()
                             .is_some_and(|l| format!("{:?}", l.scheme) == want)
@@ -1260,8 +1242,7 @@ fn main() -> EngineResult<()> {
             }
             // `HW_HALLS_EYE=x,y,z,x,y,z`: the eye and what it looks at, in
             // the building's own (x, z) and height over its ground.
-            let own: Option<Vec<f64>> = std::env::var("HW_HALLS_EYE")
-                .ok()
+            let own: Option<Vec<f64>> = hw_core::switch::text("HW_HALLS_EYE")
                 .map(|v| v.split(',').filter_map(|t| t.trim().parse().ok()).collect());
             let chosen = near.get(nth.min(near.len().saturating_sub(1)));
             let pair = match (chosen, own.as_deref()) {
@@ -1287,11 +1268,8 @@ fn main() -> EngineResult<()> {
             // someone doing that, in the nearest building of halls with a place
             // for it (`HW_PLACE_N` takes the n-th nearest; `HW_PLACE_SIDE=1`
             // from the side).
-            let want = std::env::var("HW_PLACE").unwrap_or_else(|_| "Type".into());
-            let nth: usize = std::env::var("HW_PLACE_N")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(0);
+            let want = hw_core::switch::text("HW_PLACE").unwrap_or_else(|| "Type".into());
+            let nth: usize = hw_core::switch::number("HW_PLACE_N").unwrap_or(0);
             let m = DVec2::splat(4000.0);
             let mut near: Vec<hw_gen::urban::world::WorldBuilding> = generated
                 .world
@@ -1300,7 +1278,7 @@ fn main() -> EngineResult<()> {
                 .flat_map(|q| q.buildings.clone())
                 .filter(|b| b.site.halls.is_some() && !b.site.is_hideout())
                 // (`HW_HALLS_CLUB=1`: only night clubs.)
-                .filter(|b| std::env::var("HW_HALLS_CLUB").is_err() || b.site.is_club())
+                .filter(|b| !hw_core::switch::set("HW_HALLS_CLUB") || b.site.is_club())
                 .collect();
             near.sort_by(|a, b| {
                 a.site
@@ -1331,7 +1309,7 @@ fn main() -> EngineResult<()> {
                     let p = |v: DVec3| b.site.to_city(DVec3::new(v.x, b.base + v.y, v.z));
                     let face = DVec3::new(st.face.x, 0.0, st.face.y);
                     let side = DVec3::new(-st.face.y, 0.0, st.face.x);
-                    let side_on = std::env::var_os("HW_PLACE_SIDE").is_some();
+                    let side_on = hw_core::switch::set("HW_PLACE_SIDE");
                     let (eye, at) = if side_on {
                         (
                             st.at + side * 2.4 + DVec3::Y * 1.5,
@@ -1612,7 +1590,7 @@ fn main() -> EngineResult<()> {
                         }
                         "freighter" => near_ship(ShipKind::Freighter, h.freighter_pose(t).0),
                         _ => {
-                            let want = std::env::var("HW_SHIP").unwrap_or_default();
+                            let want = hw_core::switch::text("HW_SHIP").unwrap_or_default();
                             let mut ships = h.moored();
                             ships.extend(h.ships_at(t));
                             let pick = ships
@@ -1858,10 +1836,7 @@ fn main() -> EngineResult<()> {
             let w = &generated.area;
             match &w.town.dystopia {
                 Some(d) => {
-                    let out = std::env::var("HW_MENACE_D")
-                        .ok()
-                        .and_then(|v| v.parse::<f64>().ok())
-                        .unwrap_or(500.0);
+                    let out = hw_core::switch::number::<f64>("HW_MENACE_D").unwrap_or(500.0);
                     let dir = (spawn - d.centre).normalize_or(DVec2::X);
                     let edge = (0..400)
                         .map(|k| d.centre + dir * (k as f64 * 5.0))
@@ -2012,12 +1987,10 @@ fn main() -> EngineResult<()> {
                 ("moleroom", _, _, Some(c)) if c.chambers.len() > 1 => {
                     // Into a side chamber from the hall (`HW_ROOM=n`: the
                     // n-th, 1 by default; `HW_ROOM_HIGH=1` looks down on it).
-                    let n = std::env::var("HW_ROOM")
-                        .ok()
-                        .and_then(|s| s.parse::<usize>().ok())
+                    let n = hw_core::switch::number::<usize>("HW_ROOM")
                         .unwrap_or(1)
                         .clamp(1, c.chambers.len() - 1);
-                    let high = std::env::var_os("HW_ROOM_HIGH").is_some();
+                    let high = hw_core::switch::set("HW_ROOM_HIGH");
                     let hall = &u.voids[c.chambers[0]];
                     let ch = &u.voids[c.chambers[n]];
                     let mid = ch.world((ch.min + ch.max) * 0.5);
@@ -2135,7 +2108,8 @@ fn main() -> EngineResult<()> {
                     if view == "flora" {
                         // Towards the nearest tree in blossom (HW_PROP: any
                         // other wild thing by name, "Rock", "Bush", "Willow").
-                        let name = std::env::var("HW_PROP").unwrap_or_else(|_| "Bloom".into());
+                        let name =
+                            hw_core::switch::text("HW_PROP").unwrap_or_else(|| "Bloom".into());
                         let green = hw_gen::urban::greenery::Greenery::new(w);
                         let wild =
                             green.wild_trees(w, p - DVec2::splat(400.0), p + DVec2::splat(400.0));
@@ -2217,7 +2191,7 @@ fn main() -> EngineResult<()> {
     // the free camera looking into the nearest room of that kind, its
     // floor cut open (furniture close-ups).
     let room_view = (view == "room")
-        .then(|| std::env::var("HW_ROOM").ok())
+        .then(|| hw_core::switch::text("HW_ROOM"))
         .flatten()
         .and_then(|r| {
             use hw_gen::building::RoomKind as K;
@@ -2257,13 +2231,8 @@ fn main() -> EngineResult<()> {
             // The free camera over the front wall, looking down into the
             // room; the floor is cut open there (`HW_ROOM_YAW` turns it,
             // `HW_ROOM_UP` raises it).
-            let up = std::env::var("HW_ROOM_UP")
-                .ok()
-                .and_then(|v| v.parse::<f64>().ok())
-                .unwrap_or(5.5);
-            let turn = std::env::var("HW_ROOM_YAW")
-                .ok()
-                .and_then(|v| v.parse::<f64>().ok())
+            let up = hw_core::switch::number::<f64>("HW_ROOM_UP").unwrap_or(5.5);
+            let turn = hw_core::switch::number::<f64>("HW_ROOM_YAW")
                 .unwrap_or(0.0)
                 .to_radians();
             let back = DVec2::new(-turn.sin(), -turn.cos()) * (room.rect.size().y * 0.5 + 1.5);
@@ -2291,7 +2260,7 @@ fn main() -> EngineResult<()> {
         // of that kind (inner ones with their floor cut open).
         use hw_gen::building::RoomKind as K;
         use hw_gen::doors::DoorKind;
-        let want = std::env::var("HW_DOOR").unwrap_or_else(|_| "front".into());
+        let want = hw_core::switch::text("HW_DOOR").unwrap_or_else(|| "front".into());
         let (kind, rooms): (DoorKind, &[K]) = match want.as_str() {
             "glass" => (DoorKind::Glass, &[K::Shop, K::Lobby]),
             "inner" => (DoorKind::Inner, &[K::Office, K::Apartment, K::Living]),
@@ -2354,7 +2323,7 @@ fn main() -> EngineResult<()> {
                 town.cut_focus = DVec2::new(fc.x, fc.z);
                 town.cut_level = d.level;
             }
-            if std::env::var_os("HW_DOOR_OPEN").is_some() {
+            if hw_core::switch::set("HW_DOOR_OPEN") {
                 generated.obstacles.set_door(i, d.key, true);
             }
             println!("door view: building {i}, door {} ({:?})", d.key, d.kind);
@@ -2499,7 +2468,7 @@ fn main() -> EngineResult<()> {
     // HW_LEVEL) is not saved; weak points of the colossus it broke.
     let mut debug = hw_client::debugmenu::DebugMenu::new();
     // `HW_DEBUG=<tab>` opens it at start (screenshots).
-    if let Ok(tab) = std::env::var("HW_DEBUG") {
+    if let Some(tab) = hw_core::switch::text("HW_DEBUG") {
         debug.open_on(&tab);
     }
     let mut cheated = cheat_level.is_some() || cheat_story.is_some();
@@ -2520,7 +2489,7 @@ fn main() -> EngineResult<()> {
     };
     // `HW_CAM_DIST` and `HW_CAM_PITCH` set the hero camera (close-up screenshots),
     // `HW_CAM_TURN` turns it (degrees, to the left).
-    let cam_env = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<f32>().ok());
+    let cam_env = |k: &str| hw_core::switch::number::<f32>(k);
     if let Some(t) = cam_env("HW_CAM_TURN") {
         hero_cam.yaw += t;
     }
@@ -2542,10 +2511,10 @@ fn main() -> EngineResult<()> {
     let mut canopies: BTreeMap<hw_core::NetId, (EntityId, f32)> = BTreeMap::new();
     let mut tick_clock = hw_sim::hostthread::TickClock::default();
     // The hero's flight toggle (V); sent with every input.
-    let mut hero_flies = std::env::var_os("HW_FLY").is_some() || view == "sky" || view == "far";
+    let mut hero_flies = hw_core::switch::set("HW_FLY") || view == "sky" || view == "far";
 
     // HW_WHATS_NEW=1 opens the list at start (for screenshots).
-    let mut whats_new = std::env::var_os("HW_WHATS_NEW").is_some();
+    let mut whats_new = hw_core::switch::set("HW_WHATS_NEW");
     // A warning about a graphics driver known to draw wrongly, until closed.
     let mut driver_note = true;
     // A reflection probe over the street around the camera, moved along in
@@ -2587,7 +2556,7 @@ fn main() -> EngineResult<()> {
     let mut music_fade_at: Option<f32> = None;
     // Broken buildings, once a game is on.
     let mut damage: Option<DamageView> = None;
-    let shooting = std::env::var_os("ENGINE_SCREENSHOT").is_some();
+    let shooting = hw_core::switch::set("ENGINE_SCREENSHOT");
     // Dedicated-thread loading screen state:
     // `direct_load`: 0 = done, 1 = build town, 2 = spawn extras (direct launch without title).
     // `swap_loading`: true while waiting for a post-Play/Join city swap off the title.
@@ -2596,7 +2565,7 @@ fn main() -> EngineResult<()> {
     let mut hitch_noted = f32::NEG_INFINITY;
     // `HW_AT=x,y,z` (and `HW_YAW`): the hero starts there, as a hitch
     // report's `repro` line gives it.
-    let mut start_at = std::env::var("HW_AT").ok().and_then(|s| {
+    let mut start_at = hw_core::switch::text("HW_AT").and_then(|s| {
         let v: Vec<f64> = s.split(',').filter_map(|p| p.trim().parse().ok()).collect();
         (v.len() == 3).then(|| DVec3::new(v[0], v[1], v[2]))
     });
@@ -2617,9 +2586,9 @@ fn main() -> EngineResult<()> {
     let startup = hw_client::settings::startup(&startup);
     // `HW_HUD=0`: no HUD, menus or labels on screen (clean shots for the
     // website and the press; the game runs as usual underneath).
-    let hide_hud = std::env::var("HW_HUD").is_ok_and(|v| v == "0");
+    let hide_hud = hw_core::switch::is("HW_HUD", "0");
     // `HW_ARRANGE=1` starts with the screen arrangement showing (screenshots).
-    if std::env::var_os("HW_ARRANGE").is_some() {
+    if hw_core::switch::set("HW_ARRANGE") {
         hw_client::layout::set_editing(true);
     }
     let run = Engine::run_with_settings(
@@ -2651,7 +2620,7 @@ fn main() -> EngineResult<()> {
                 // its RAM copy once uploaded (feet still stand on them).
                 // Robot parts are shattered the frame they are made, before
                 // that. `HW_KEEP_MESHES=1` keeps the copies (to compare).
-                if std::env::var_os("HW_KEEP_MESHES").is_none() {
+                if !hw_core::switch::set("HW_KEEP_MESHES") {
                     world.set_cpu_meshes(engine::CpuMeshes::Release);
                 }
                 // The player's settings (screenshots keep full detail).
@@ -2662,14 +2631,11 @@ fn main() -> EngineResult<()> {
                 // Escape frees a pinned mouse and closes open panels; never quit.
                 world.set_escape_quits(false);
                 // `HW_SHADING=<flags>`: Engine's drawing checks from the start.
-                if let Some(f) = std::env::var("HW_SHADING")
-                    .ok()
-                    .and_then(|v| v.parse().ok())
-                {
+                if let Some(f) = hw_core::switch::number("HW_SHADING") {
                     world.set_debug_shading(f);
                 }
                 // `HW_CRASH_TEST=1`: crash at once (tries the crash reporter).
-                if std::env::var_os("HW_CRASH_TEST").is_some() {
+                if hw_core::switch::set("HW_CRASH_TEST") {
                     panic!("HW_CRASH_TEST asked for a crash");
                 }
                 hw_client::lighting::set_sky(world, game_hour());
@@ -3004,7 +2970,7 @@ fn main() -> EngineResult<()> {
                     Some(Choice::Continue | Choice::Host | Choice::Join(_))
                 ) {
                     t.profile.ensure_hero();
-                    if std::env::var_os("HW_NAME").is_none() {
+                    if !hw_core::switch::set("HW_NAME") {
                         name = t.profile.name.clone();
                     }
                     if cheat_level.is_none() && cheat_story.is_none() {
@@ -3194,12 +3160,7 @@ fn main() -> EngineResult<()> {
             // `HW_FAME_DEMO=<seconds>` (screenshots): the hero starts where
             // the most townsfolk walk past at that time of the town's clock,
             // looking their way.
-            if let (true, Some(t)) = (
-                frame.first,
-                std::env::var("HW_FAME_DEMO")
-                    .ok()
-                    .and_then(|v| v.parse::<f64>().ok()),
-            ) {
+            if let (true, Some(t)) = (frame.first, hw_core::switch::number::<f64>("HW_FAME_DEMO")) {
                 let folk = citizens.near(DVec2::new(spawn.x, spawn.y), 500.0, t, 4000);
                 let flat = |c: &hw_sim::citizens::Citizen| DVec2::new(c.pos.x, c.pos.z);
                 let best = folk
@@ -3226,12 +3187,7 @@ fn main() -> EngineResult<()> {
                 if let Some(c) = best {
                     // `HW_FAME_AHEAD` (m in front of them, default 3) and
                     // `HW_FAME_TURN` (camera, degrees) frame the shot.
-                    let num = |k: &str, d: f64| {
-                        std::env::var(k)
-                            .ok()
-                            .and_then(|v| v.parse().ok())
-                            .unwrap_or(d)
-                    };
+                    let num = |k: &str, d: f64| hw_core::switch::number(k).unwrap_or(d);
                     let ahead = num("HW_FAME_AHEAD", 3.0);
                     let at = c.pos + DVec3::new(c.facing.x, 0.0, c.facing.y) * ahead;
                     start_at = Some(at + DVec3::Y * 0.3);
@@ -3242,7 +3198,7 @@ fn main() -> EngineResult<()> {
             if let Some(p) = start_at.take() {
                 session.teleport(p);
                 world.reset_eye_adaptation();
-                if let Some(yaw) = std::env::var("HW_YAW").ok().and_then(|y| y.parse().ok()) {
+                if let Some(yaw) = hw_core::switch::number("HW_YAW") {
                     hero_cam.yaw = yaw;
                 }
                 hw_client::hitch::event(format!("started at {:.0}, {:.0}, {:.0}", p.x, p.y, p.z));
@@ -3564,7 +3520,7 @@ fn main() -> EngineResult<()> {
             if my_look.is_none() && title_screen.is_none() {
                 if let Some(cat) = &hero_catalog {
                     let l = hw_client::creator::Creator::random_look(cat, people::name_seed(&name));
-                    if std::env::var_os("HW_NAME").is_none() {
+                    if !hw_core::switch::set("HW_NAME") {
                         save_look(&l);
                     }
                     my_look = Some(l);
@@ -3729,7 +3685,7 @@ fn main() -> EngineResult<()> {
             }
             if let Some(n) = heave_demo.as_mut() {
                 if *n == 0 {
-                    let posts = std::env::var("HW_HEAVE_WHAT").is_ok_and(|w| w == "post");
+                    let posts = hw_core::switch::is("HW_HEAVE_WHAT", "post");
                     let lifted = session.heave_demo(posts);
                     eprintln!("lifted {lifted:?}");
                     if let Some((_, aim)) = lifted {
@@ -4217,7 +4173,7 @@ fn main() -> EngineResult<()> {
                             ),
                             (
                                 "timings",
-                                if std::env::var_os("ENGINE_GPU_PROFILE_EVERY").is_some() {
+                                if hw_core::switch::set("ENGINE_GPU_PROFILE_EVERY") {
                                     "Engine's GPU timings on: frames are slower than in play".into()
                                 } else {
                                     "plain".into()
@@ -4702,7 +4658,7 @@ fn main() -> EngineResult<()> {
             if let Some(p) = &actors {
                 let mut done = std::mem::take(&mut held);
                 done.extend(p.finished());
-                if frame.first && std::env::var_os("HW_WAIT_PEOPLE").is_some() {
+                if frame.first && hw_core::switch::set("HW_WAIT_PEOPLE") {
                     let all = (hw_sim::citizens::LOOKS + hw_sim::citizens::MOLE_LOOKS) as usize
                         + 1
                         + 2 * people::VILLAIN_LOOKS as usize;
@@ -5520,8 +5476,7 @@ fn main() -> EngineResult<()> {
             // (`HW_GETAWAY_CAM="side,up,ahead"` in metres moves the camera).
             if view == "getaway" {
                 if let Some((at, yaw)) = getaways.first(&heroes) {
-                    let cam: Vec<f32> = std::env::var("HW_GETAWAY_CAM")
-                        .ok()
+                    let cam: Vec<f32> = hw_core::switch::text("HW_GETAWAY_CAM")
                         .map(|v| v.split(',').filter_map(|k| k.trim().parse().ok()).collect())
                         .unwrap_or_default();
                     let (side_m, up_m, ahead_m) = (
@@ -5550,10 +5505,9 @@ fn main() -> EngineResult<()> {
                 let officer = heroes
                     .iter()
                     .find(|e| e.kind == hw_net::EntityKind::Officer)
-                    .filter(|_| std::env::var("HW_POLICE_AT").as_deref() == Ok("officer"));
+                    .filter(|_| hw_core::switch::is("HW_POLICE_AT", "officer"));
                 if let Some(c) = car {
-                    let cam: Vec<f32> = std::env::var("HW_POLICE_CAM")
-                        .ok()
+                    let cam: Vec<f32> = hw_core::switch::text("HW_POLICE_CAM")
                         .map(|v| v.split(',').filter_map(|n| n.parse().ok()).collect())
                         .filter(|v: &Vec<f32>| v.len() == 3)
                         .unwrap_or(vec![4.6, 1.9, 6.4]);
@@ -5632,7 +5586,7 @@ fn main() -> EngineResult<()> {
             // a close-up of the first villain of that kind ("legionary",
             // "captain", "delver"...).
             if view == "villain" {
-                let want = std::env::var("HW_VILLAIN").unwrap_or_default();
+                let want = hw_core::switch::text("HW_VILLAIN").unwrap_or_default();
                 if let Some(a) = heroes
                     .iter()
                     .find(|e| format!("{:?}", e.kind).eq_ignore_ascii_case(&want))
@@ -6038,7 +5992,7 @@ fn main() -> EngineResult<()> {
             }
             // Street performers, odd folk and the night club round the camera.
             // (`HW_STREETLIFE=0` turns it off, to measure without it.)
-            if std::env::var("HW_STREETLIFE").map_or(true, |v| v != "0") {
+            if !hw_core::switch::is("HW_STREETLIFE", "0") {
                 let hero_at = session.my_position(&heroes).map(|p| p.as_vec3());
                 // Villains carrying something off: their bodies.
                 fight.loot.retain(|id, _| {
@@ -6073,7 +6027,7 @@ fn main() -> EngineResult<()> {
             if view == "act" {
                 act_try += 1;
                 if act_spot.is_none() && act_try % 60 == 1 {
-                    let want = std::env::var("HW_ACT").unwrap_or_else(|_| "juggler".into());
+                    let want = hw_core::switch::text("HW_ACT").unwrap_or_else(|| "juggler".into());
                     let act = hw_sim::streetlife::Act::ALL
                         .into_iter()
                         .find(|a| format!("{a:?}").eq_ignore_ascii_case(&want));
@@ -6083,7 +6037,7 @@ fn main() -> EngineResult<()> {
                     println!("act view: {want} at {act_spot:?} (game time {game_time:.0} s)");
                 }
                 if let Some((at, face)) = act_spot {
-                    let far = if std::env::var_os("HW_ACT_FAR").is_some() {
+                    let far = if hw_core::switch::set("HW_ACT_FAR") {
                         2.0
                     } else {
                         1.0
@@ -6109,10 +6063,7 @@ fn main() -> EngineResult<()> {
                     let life = street.crime.life().clone();
                     let near = life.crimes_near(spawn, 400.0, game_time, 2.0 * 150.0);
                     if let Some(c) = near.first() {
-                        let at: f64 = std::env::var("HW_CRIME_AT")
-                            .ok()
-                            .and_then(|v| v.parse().ok())
-                            .unwrap_or(0.6);
+                        let at: f64 = hw_core::switch::number("HW_CRIME_AT").unwrap_or(0.6);
                         let when = if at <= 1.0 {
                             c.on + (c.done - c.on) * at
                         } else {
@@ -6183,7 +6134,7 @@ fn main() -> EngineResult<()> {
             // HW_RAT=1`: of the nearest rat.
             let pet = match view.as_str() {
                 "cat" => cats.nearest(eye).map(|(at, yaw)| (at, yaw, 1.5)),
-                "tunnel" if std::env::var("HW_RAT").is_ok_and(|v| v == "1") => {
+                "tunnel" if hw_core::switch::is("HW_RAT", "1") => {
                     extras.rats.nearest().map(|(at, yaw)| (at, yaw, 0.7))
                 }
                 _ => None,
@@ -6199,7 +6150,7 @@ fn main() -> EngineResult<()> {
                 fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(look), pitch);
             }
             // (`HW_WIBBET=cling`: one up a lamp post.)
-            let cling = std::env::var("HW_WIBBET").is_ok_and(|v| v == "cling");
+            let cling = hw_core::switch::is("HW_WIBBET", "cling");
             if let Some((at, yaw, _)) = species.and_then(|s| critters.nearest(s, eye, cling)) {
                 let [x, z] = engine::flat::toward(yaw);
                 let ahead = Vec3::new(x, 0.0, z);
@@ -6274,7 +6225,7 @@ fn main() -> EngineResult<()> {
             // `HW_VIEW=riders`: beside the driver of the nearest car (of
             // `HW_RIDER=cruiser|bubble|hover|taxi`, if given), looking in.
             if view == "riders" {
-                let want = std::env::var("HW_RIDER").unwrap_or_default();
+                let want = hw_core::switch::text("HW_RIDER").unwrap_or_default();
                 let near = cars.iter().find(|v| {
                     let name = match v.kind {
                         hw_sim::traffic::VehicleKind::Car(m, _) => format!("{m:?}"),
@@ -6289,7 +6240,7 @@ fn main() -> EngineResult<()> {
                     let ahead = Vec3::new(x, 0.0, z);
                     let left = Vec3::new(ahead.z, 0.0, -ahead.x);
                     // `HW_RIDER_CAM=front` looks in through the windscreen.
-                    let p = if std::env::var("HW_RIDER_CAM").is_ok_and(|c| c == "front") {
+                    let p = if hw_core::switch::is("HW_RIDER_CAM", "front") {
                         at.position + ahead * 3.2 + left * 0.4 + Vec3::Y * 0.7
                     } else {
                         at.position + left * 1.9 + ahead * 0.6 + Vec3::Y * 0.35
@@ -6438,7 +6389,7 @@ fn main() -> EngineResult<()> {
                         // `HW_FLIGHT_SHOTS=<dir>`: a picture every 8 frames of the
                         // flight (to look at the path).
                         if k > 0.0 {
-                            if let Ok(dir) = std::env::var("HW_FLIGHT_SHOTS") {
+                            if let Some(dir) = hw_core::switch::text("HW_FLIGHT_SHOTS") {
                                 flight_frames += 1;
                                 if flight_frames % 8 == 1 {
                                     world.queue_screenshot(

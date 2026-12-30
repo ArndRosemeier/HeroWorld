@@ -1406,7 +1406,7 @@ pub use indoors::{indoors_at, Indoor, Place, PlaceTrip};
 pub fn indoor_share(room: RoomKind, hour: f64) -> f64 {
     // (`HW_INDOORS_FULL=1`, for looking at what people do: every place taken.)
     static FULL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if *FULL.get_or_init(|| std::env::var_os("HW_INDOORS_FULL").is_some()) {
+    if *FULL.get_or_init(|| hw_core::switch::set("HW_INDOORS_FULL")) {
         return 1.0;
     }
     let h = hour.rem_euclid(24.0);

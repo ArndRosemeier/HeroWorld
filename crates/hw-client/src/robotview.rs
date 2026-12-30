@@ -34,7 +34,7 @@ const NEW_MODELS_PER_FRAME: usize = 1;
 /// [`NEW_MODELS_PER_FRAME`], or no limit for a screenshot (its first frame
 /// shows everything).
 pub fn new_models_a_frame() -> usize {
-    if std::env::var_os("ENGINE_SCREENSHOT").is_some() {
+    if hw_core::switch::set("ENGINE_SCREENSHOT") {
         usize::MAX
     } else {
         NEW_MODELS_PER_FRAME
@@ -341,7 +341,7 @@ impl RobotView {
         let Some(rx) = self.loading.as_ref() else {
             return Ok(true);
         };
-        let done = if std::env::var_os("ENGINE_SCREENSHOT").is_some() {
+        let done = if hw_core::switch::set("ENGINE_SCREENSHOT") {
             rx.recv().ok()
         } else {
             match rx.try_recv() {

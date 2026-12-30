@@ -211,10 +211,7 @@ impl Title {
             let _ = tx.send(Sound::from_bytes(THEME.to_vec()));
         })
         .expect("a thread for title theme");
-        let start = std::env::var("HW_TITLE_TIME")
-            .ok()
-            .and_then(|s| s.parse::<f32>().ok())
-            .unwrap_or(0.0);
+        let start = hw_core::switch::number::<f32>("HW_TITLE_TIME").unwrap_or(0.0);
         let still = profile.reduced_motion;
         let mut title = Self {
             new_name: profile.name.clone(),
@@ -229,12 +226,12 @@ impl Title {
             started: false,
             frames: 0,
             // HW_TITLE_PANEL opens a panel at start (for screenshots).
-            panel: match std::env::var("HW_TITLE_PANEL").as_deref() {
-                Ok("new") => Panel::NewHero,
-                Ok("heroes") => Panel::Heroes,
-                Ok("delete") => Panel::Heroes,
-                Ok("friends") => Panel::Friends,
-                Ok("settings") => Panel::Settings,
+            panel: match hw_core::switch::text("HW_TITLE_PANEL").as_deref() {
+                Some("new") => Panel::NewHero,
+                Some("heroes") => Panel::Heroes,
+                Some("delete") => Panel::Heroes,
+                Some("friends") => Panel::Friends,
+                Some("settings") => Panel::Settings,
                 _ => Panel::None,
             },
             join_code: String::new(),
@@ -263,11 +260,11 @@ impl Title {
             reveal_at: None,
         };
         // HW_TITLE_PANEL=city opens the city window (for screenshots).
-        if std::env::var("HW_TITLE_PANEL").as_deref() == Ok("city") {
+        if hw_core::switch::is("HW_TITLE_PANEL", "city") {
             title.open_city_window();
         }
         // HW_TITLE_PANEL=delete asks to delete the played hero (screenshots).
-        if std::env::var("HW_TITLE_PANEL").as_deref() == Ok("delete") {
+        if hw_core::switch::is("HW_TITLE_PANEL", "delete") {
             title.confirm_delete = title.profile.slot;
         }
         title
@@ -298,7 +295,7 @@ impl Title {
     /// The hero catalog arrived (the packs are loaded): the creator opens.
     pub fn set_catalog(&mut self, catalog: CharacterCatalog) {
         let catalog = Arc::new(catalog);
-        if std::env::var("HW_TITLE_PANEL").as_deref() == Ok("creator") {
+        if hw_core::switch::is("HW_TITLE_PANEL", "creator") {
             let look = self.current_look(&catalog);
             self.creator = Some((
                 Creator::new_with_metahuman(
@@ -308,7 +305,7 @@ impl Title {
                 ),
                 false,
             ));
-            if let Ok(s) = std::env::var("HW_CREATOR_SECTION") {
+            if let Some(s) = hw_core::switch::text("HW_CREATOR_SECTION") {
                 if let Some(c) = self.creator.as_mut() {
                     c.0.section = match s.as_str() {
                         "face" => crate::creator::Section::Face,
@@ -317,22 +314,16 @@ impl Title {
                         "colours" => crate::creator::Section::Colours,
                         _ => crate::creator::Section::Body,
                     };
-                    c.0.set_detailed(std::env::var_os("HW_CREATOR_DETAILED").is_some());
+                    c.0.set_detailed(hw_core::switch::set("HW_CREATOR_DETAILED"));
                 }
             }
-            if let Some(spin) = std::env::var("HW_CREATOR_SPIN")
-                .ok()
-                .and_then(|v| v.parse().ok())
-            {
+            if let Some(spin) = hw_core::switch::number("HW_CREATOR_SPIN") {
                 if let Some(c) = self.creator.as_mut() {
                     c.0.spin = spin;
                 }
             }
             // A ready-made hero kit on the preview (screenshots), by number.
-            if let Some(k) = std::env::var("HW_CREATOR_KIT")
-                .ok()
-                .and_then(|k| k.parse::<usize>().ok())
-            {
+            if let Some(k) = hw_core::switch::number::<usize>("HW_CREATOR_KIT") {
                 if let (Some(c), Some(p)) = (self.creator.as_mut(), crate::creator::KITS.get(k)) {
                     crate::creator::apply_kit(&mut c.0.config.costume, p);
                 }
@@ -465,7 +456,7 @@ impl Title {
         };
         // Close-ups for screenshots: HW_CREATOR_FILL (share of the screen's
         // height) and HW_CREATOR_LOWER (metres the hero stands lower).
-        let env = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<f32>().ok());
+        let env = |k: &str| hw_core::switch::number::<f32>(k);
         let mut lower = 0.0;
         if creating {
             fill = env("HW_CREATOR_FILL").unwrap_or(fill);
@@ -496,7 +487,7 @@ impl Title {
         // Screenshots of the hero's own clips up close: HW_CREATOR_CLIP=
         // hover, fly, idle, power pose or visor tap.
         if creating {
-            if let Ok(c) = std::env::var("HW_CREATOR_CLIP") {
+            if let Some(c) = hw_core::switch::text("HW_CREATOR_CLIP") {
                 clip = match c.as_str() {
                     "hover" => "hover",
                     "fly" => "fly",
@@ -721,9 +712,7 @@ impl Title {
                 choice = self.queued.take();
             }
             // HW_TITLE_AUTOSTART=<s> presses Continue by itself (for tests).
-            let auto = std::env::var("HW_TITLE_AUTOSTART")
-                .ok()
-                .and_then(|s| s.parse::<u32>().ok());
+            let auto = hw_core::switch::number::<u32>("HW_TITLE_AUTOSTART");
             if ready && choice.is_none() && auto.is_some_and(|f| self.frames >= f) {
                 choice = Some(Choice::Continue);
             }

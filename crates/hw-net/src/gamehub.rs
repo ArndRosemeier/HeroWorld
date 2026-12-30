@@ -39,7 +39,7 @@ pub const APP_KEY: &str = "ghk_heroworld_b7LnXkaCjSeenAQHb_jMwWwHeQVCm7vo";
 
 /// The GameHub URL to use: `HW_GAMEHUB_URL` if set (tests, a local hub).
 pub fn hub_url() -> String {
-    std::env::var("HW_GAMEHUB_URL").unwrap_or_else(|_| GAMEHUB_URL.to_string())
+    hw_core::switch::text("HW_GAMEHUB_URL").unwrap_or_else(|| GAMEHUB_URL.to_string())
 }
 
 /// A room as the lobby lists it.

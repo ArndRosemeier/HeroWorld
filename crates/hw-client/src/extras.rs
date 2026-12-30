@@ -423,9 +423,9 @@ fn assemble(
         lights: Some(crate::nightlights::NightLights::new(town.clone())),
         comet_lights: Some(crate::cometmesh::CometLights::new(town)),
         hall_furniture: Default::default(),
-        hall_insides: crate::hallsinside::HallInsides::new(
-            std::env::var_os("ENGINE_SCREENSHOT").is_some(),
-        ),
+        hall_insides: crate::hallsinside::HallInsides::new(hw_core::switch::set(
+            "ENGINE_SCREENSHOT",
+        )),
         lifts: Some(crate::cometmesh::LiftView::new(town)),
         signals: Some(crate::signalview::SignalView::new()),
         props: Some(props),

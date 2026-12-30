@@ -395,7 +395,7 @@ impl TeslaView {
                         .map_err(|e| EngineError::InvalidValue(format!("tesla thread: {e}")))?
                 }
             };
-            let made = if std::env::var_os("ENGINE_SCREENSHOT").is_some() {
+            let made = if hw_core::switch::set("ENGINE_SCREENSHOT") {
                 Some(job.wait())
             } else {
                 let made = job.poll();

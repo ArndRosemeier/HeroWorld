@@ -1207,10 +1207,7 @@ impl DrillView {
             spit: 0.0,
             rng: 0x6d6f_6c65_6472_696c,
             heard: Heard::default(),
-            pinned: std::env::var("HW_DRILL_AT")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .map(|t| (t, 0)),
+            pinned: hw_core::switch::number("HW_DRILL_AT").map(|t| (t, 0)),
         }
     }
 

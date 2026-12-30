@@ -59,9 +59,7 @@ pub fn install(lines: &[(&str, String)]) {
     let Some(path) = log_path() else {
         return;
     };
-    let floor = std::env::var("HW_HITCH_MS")
-        .ok()
-        .and_then(|s| s.parse::<f32>().ok())
+    let floor = hw_core::switch::number::<f32>("HW_HITCH_MS")
         .filter(|ms| ms.is_finite() && *ms > 0.0)
         .unwrap_or(25.0);
     if let Some(dir) = path.parent() {
@@ -104,12 +102,17 @@ pub fn path() -> Option<PathBuf> {
 }
 
 fn log_path() -> Option<PathBuf> {
-    match std::env::var_os("HW_HITCH_LOG") {
-        Some(v) if v == "0" || v.is_empty() => None,
-        Some(v) => Some(PathBuf::from(v)),
+    match (
+        hw_core::switch::set("HW_HITCH_LOG"),
+        hw_core::switch::path("HW_HITCH_LOG"),
+    ) {
+        // Set to nothing or to 0: no log.
+        (true, None) => None,
+        (_, Some(v)) if v.as_os_str() == "0" => None,
+        (_, Some(v)) => Some(v),
         // Beside start.bat (the working folder), or in the profile folder
         // if that cannot be written.
-        None => {
+        (false, None) => {
             let here = PathBuf::from("logs");
             if std::fs::create_dir_all(&here).is_ok() {
                 Some(here.join("hitches.log"))
@@ -386,10 +389,7 @@ impl Guard {
             last_memory: None,
             census: None,
             full: false,
-            engine_ms: std::env::var("ENGINE_HITCH_MS")
-                .ok()
-                .and_then(|s| s.parse().ok())
-                .unwrap_or(33.0),
+            engine_ms: hw_core::switch::number("ENGINE_HITCH_MS").unwrap_or(33.0),
             engine_log: false,
             stats: None,
             window: Window::default(),

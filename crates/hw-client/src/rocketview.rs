@@ -160,9 +160,7 @@ impl RocketView {
             heard: Heard::default(),
             clock: 0.0,
             rng: 0x2b99_2ddf_a232_49d6,
-            fixed: std::env::var("HW_ROCKET_T")
-                .ok()
-                .and_then(|v| v.parse().ok()),
+            fixed: hw_core::switch::number("HW_ROCKET_T"),
         }
     }
 

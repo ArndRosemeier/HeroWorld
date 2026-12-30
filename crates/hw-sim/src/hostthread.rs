@@ -357,12 +357,10 @@ impl Drop for HostThread {
 fn run(mut host: Host, me: PlayerId, rx: Receiver<Cmd>, tx: Sender<Published>) {
     // Screenshots: `HW_COLOSSUS_BREAK=<n>` breaks the first n of the
     // colossus's parts (knees, then the cannon) once it is out.
-    let colossus_break = std::env::var("HW_COLOSSUS_BREAK")
-        .ok()
-        .and_then(|v| v.parse::<u8>().ok());
+    let colossus_break = hw_core::switch::number::<u8>("HW_COLOSSUS_BREAK");
     // `HW_COLOSSUS_RAMPAGE=1`: it smashes its way through town even with
     // no hero near (screenshots).
-    if std::env::var("HW_COLOSSUS_RAMPAGE").is_ok_and(|v| v == "1") {
+    if hw_core::switch::is("HW_COLOSSUS_RAMPAGE", "1") {
         crate::robots::rampage_unseen(true);
     }
     // `HW_CASE`: cases open at once, the hero at the first (screenshots). A
@@ -371,7 +369,7 @@ fn run(mut host: Host, me: PlayerId, rx: Receiver<Cmd>, tx: Sender<Published>) {
     // building|street|plaza|tunnel|station|grotto|ruin|lair; a building by
     // default, one to a building) `chain` (a whole case, several steps) or `hideout[:<n>]` (crime n of
     // the police board).
-    let mut case: Vec<String> = std::env::var("HW_CASE")
+    let mut case: Vec<String> = hw_core::switch::text("HW_CASE")
         .map(|v| v.split(',').map(|k| k.trim().to_string()).collect())
         .unwrap_or_default();
     // `hideout:<n>@thing`: the hero is put beside the thing to find once
@@ -379,7 +377,10 @@ fn run(mut host: Host, me: PlayerId, rx: Receiver<Cmd>, tx: Sender<Published>) {
     let mut thing_case: Option<u16> = None;
     // `HW_POLICE=<s>`: that many seconds in, a cruiser is called to where
     // the hero stands and comes straight down (screenshots).
-    let mut police_at: Option<f64> = std::env::var("HW_POLICE").ok().and_then(|v| v.parse().ok());
+    // (The client reads the same switch as a word, `desktop` or `crimes`:
+    // only a number means seconds here.)
+    let mut police_at: Option<f64> =
+        hw_core::switch::text("HW_POLICE").and_then(|v| v.parse().ok());
     let mut busy = Duration::ZERO;
     let mut ticks = 0u32;
     let mut players: Option<BTreeMap<PlayerId, PlayerInfo>> = None;

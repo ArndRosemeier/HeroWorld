@@ -113,15 +113,15 @@ impl Default for Profile {
 
 impl Profile {
     fn path() -> Option<PathBuf> {
-        if let Some(dir) = std::env::var_os("HW_PROFILE_DIR") {
-            return Some(PathBuf::from(dir).join("profile.json"));
+        if let Some(dir) = hw_core::switch::path("HW_PROFILE_DIR") {
+            return Some(dir.join("profile.json"));
         }
         let base = if cfg!(windows) {
-            PathBuf::from(std::env::var_os("APPDATA")?).join("HeroWorld")
-        } else if let Some(x) = std::env::var_os("XDG_CONFIG_HOME") {
-            PathBuf::from(x).join("heroworld")
+            hw_core::switch::path("APPDATA")?.join("HeroWorld")
+        } else if let Some(x) = hw_core::switch::path("XDG_CONFIG_HOME") {
+            x.join("heroworld")
         } else {
-            PathBuf::from(std::env::var_os("HOME")?)
+            hw_core::switch::path("HOME")?
                 .join(".config")
                 .join("heroworld")
         };

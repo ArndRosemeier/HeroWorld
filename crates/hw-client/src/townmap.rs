@@ -95,10 +95,7 @@ impl TownMap {
             open: false,
             centre: DVec2::ZERO,
             // HW_MAP_MPP: the zoom it opens at (screenshots of each level).
-            mpp: std::env::var("HW_MAP_MPP")
-                .ok()
-                .and_then(|v| v.parse().ok())
-                .unwrap_or(START_MPP),
+            mpp: hw_core::switch::number("HW_MAP_MPP").unwrap_or(START_MPP),
             tiles: BTreeMap::new(),
             asked: BTreeSet::new(),
             queue,

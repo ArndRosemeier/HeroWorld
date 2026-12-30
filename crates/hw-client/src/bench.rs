@@ -110,7 +110,7 @@ pub struct Lap {
 impl Bench {
     /// The benchmark `HW_BENCH` asks for, if any.
     pub fn from_env(world: &TownWorld, spawn: DVec2) -> Option<Self> {
-        let route = match std::env::var("HW_BENCH").ok()?.trim() {
+        let route = match hw_core::switch::text("HW_BENCH")?.trim() {
             "street" => Route::Street,
             "flight" => Route::Flight,
             other => {
@@ -119,8 +119,7 @@ impl Bench {
             }
         };
         let num = |name: &str, default: f32| {
-            std::env::var(name)
-                .ok()
+            hw_core::switch::text(name)
                 .and_then(|s| s.trim().parse::<f32>().ok())
                 .filter(|v| v.is_finite() && *v >= 0.0)
                 .unwrap_or(default)

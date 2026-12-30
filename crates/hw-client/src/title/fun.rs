@@ -268,7 +268,7 @@ impl Fun {
             .map_or(1, |d| d.subsec_nanos() | 1);
         // HW_TITLE_VISIT=<robot|alien|villain|octo|saucer|hero> brings that
         // visitor as soon as the town shows (for screenshots).
-        let forced = std::env::var("HW_TITLE_VISIT").ok().and_then(|v| {
+        let forced = hw_core::switch::text("HW_TITLE_VISIT").and_then(|v| {
             VISIT_ORDER
                 .iter()
                 .position(|k| format!("{k:?}").eq_ignore_ascii_case(&v))

@@ -131,14 +131,14 @@ impl Session {
         // No villains wait where a new hero appears: trouble is found in
         // the world. The old test group stays for the fight screenshot
         // (without the crate pile, which would stand in the way).
-        if std::env::var("HW_VIEW").as_deref() == Ok("fight") {
+        if hw_core::switch::is("HW_VIEW", "fight") {
             host.sim.place_first_fight();
         } else {
             host.sim.place_starter_crates();
         }
         // Screenshots: `HW_INCIDENT=1` starts the first incident at once
         // (`fire`, `crash`, `breakout`...: of that kind).
-        if let Ok(v) = std::env::var("HW_INCIDENT") {
+        if let Some(v) = hw_core::switch::text("HW_INCIDENT") {
             use hw_sim::incidents::IncidentKind;
             host.sim.incidents.first_after = 0.0;
             host.sim.incidents.next_kind = match v.as_str() {
@@ -158,7 +158,7 @@ impl Session {
         }
         // `HW_EVENT=invasion|skyraid|march|breach` starts that city event
         // at once.
-        if let Ok(v) = std::env::var("HW_EVENT") {
+        if let Some(v) = hw_core::switch::text("HW_EVENT") {
             use hw_sim::events::EventKind;
             host.sim.events.forced = match v.as_str() {
                 "invasion" => Some(EventKind::Invasion),
@@ -172,22 +172,20 @@ impl Session {
         host.sim
             .world
             .resource_mut::<hw_sim::combat::Fights>()
-            .pod_start = std::env::var_os("HW_POD").is_some();
+            .pod_start = hw_core::switch::set("HW_POD");
         // `HW_TIMEOUT=<s>`: calls end unanswered this soon (and their
         // crooks make off).
-        host.sim.incidents.timeout = std::env::var("HW_TIMEOUT")
-            .ok()
-            .and_then(|v| v.parse().ok());
+        host.sim.incidents.timeout = hw_core::switch::number("HW_TIMEOUT");
         // `HW_CARRY=1`: that rescue starts with the hurt one in our arms.
-        host.sim.incidents.carried_start = std::env::var_os("HW_CARRY").is_some();
+        host.sim.incidents.carried_start = hw_core::switch::set("HW_CARRY");
         // `HW_BESIDE=1`: by the next one trapped (`HW_HOLD=1` holds E).
-        host.sim.incidents.beside_start = std::env::var_os("HW_BESIDE").is_some();
+        host.sim.incidents.beside_start = hw_core::switch::set("HW_BESIDE");
         let mut ports = Ports::default();
         if open {
             let addr = host.listen(("0.0.0.0", hw_net::DEFAULT_PORT))?;
             println!("Hosting on {addr}");
             // Ask the router to let friends in by address too.
-            if std::env::var_os("HW_NO_UPNP").is_none() {
+            if !hw_core::switch::set("HW_NO_UPNP") {
                 ports = Ports::ask(addr.port());
             }
         }
@@ -1040,7 +1038,7 @@ impl Session {
                 h.sim
                     .spawn_hero_with(other, at + DVec3::new(2.0, 0.0, 0.0), theirs);
                 // `HW_SWAP=near`: only standing there, to be asked.
-                if std::env::var("HW_SWAP").as_deref() == Ok("near") {
+                if hw_core::switch::is("HW_SWAP", "near") {
                     return;
                 }
                 h.sim.swap_offer(other, me, give);

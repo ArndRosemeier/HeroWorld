@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.386 (2026-12-30)
+
+- Under the hood: the game's start-up switches (`HW_VIEW=street` and the like, 185 of them) are read in one place with one meaning. A mistyped switch no longer does nothing in silence: the start names it and the one probably meant, and a switch that wants a number stops the game when it gets something else. Normal play does not change.
+
 ## 0.385 (2026-12-30)
 
 - Under the hood: the daily tests that hold the server to a time on the clock now run in the same optimised build players get, alone and one after another. Their limits are unchanged. Nothing in the game changes.

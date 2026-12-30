@@ -329,7 +329,7 @@ pub fn report(name: &str) -> Option<Holders> {
 
 /// The game times (seconds) `HW_HEAP_AT` asks for reports at.
 pub fn asked_times() -> Vec<f32> {
-    std::env::var("HW_HEAP_AT")
+    hw_core::switch::text("HW_HEAP_AT")
         .map(|v| v.split(',').filter_map(|t| t.trim().parse().ok()).collect())
         .unwrap_or_default()
 }

@@ -97,10 +97,7 @@ impl Visor {
     /// A visor; `HW_VISOR=1` keeps it down, `HW_VISOR=0.4` freezes it
     /// part way through materialising (for screenshots).
     pub fn from_env() -> Visor {
-        let pin = std::env::var("HW_VISOR")
-            .ok()
-            .and_then(|v| v.parse::<f32>().ok())
-            .map(|v| v.clamp(0.0, 1.0));
+        let pin = hw_core::switch::number::<f32>("HW_VISOR").map(|v| v.clamp(0.0, 1.0));
         Visor {
             pin,
             ..Visor::default()

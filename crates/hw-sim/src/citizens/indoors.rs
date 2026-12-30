@@ -392,7 +392,7 @@ fn visit_at(
 fn forced_act() -> Option<Act> {
     static FORCE: std::sync::OnceLock<Option<Act>> = std::sync::OnceLock::new();
     *FORCE.get_or_init(|| {
-        let want = std::env::var("HW_ACT_FORCE").ok()?;
+        let want = hw_core::switch::text("HW_ACT_FORCE")?;
         Act::ALL.into_iter().find(|a| format!("{a:?}") == want)
     })
 }

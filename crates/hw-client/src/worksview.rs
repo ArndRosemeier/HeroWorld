@@ -2789,7 +2789,7 @@ impl WorksView {
                 })
                 .map_err(|e| EngineError::InvalidValue(format!("works thread: {e}")))?,
             };
-            let made = if std::env::var_os("ENGINE_SCREENSHOT").is_some() {
+            let made = if hw_core::switch::set("ENGINE_SCREENSHOT") {
                 Some(job.wait())
             } else {
                 let made = job.poll();
@@ -2815,7 +2815,7 @@ impl WorksView {
         // The parts, once the worker has them (in screenshot mode, wait so
         // frame 1 shows full robots on the assembly line).
         if let Some(rx) = &self.loading {
-            let received = if std::env::var_os("ENGINE_SCREENSHOT").is_some() {
+            let received = if hw_core::switch::set("ENGINE_SCREENSHOT") {
                 rx.recv().ok()
             } else {
                 rx.try_recv().ok()

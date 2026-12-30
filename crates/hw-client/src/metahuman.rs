@@ -349,7 +349,7 @@ impl MetaHumanSource {
 /// 3. Loose `assets/metahumans/manifest.json` (second!)
 /// 4. `None` -> graceful MakeHuman fallback.
 pub fn metahumans_source() -> Option<MetaHumanSource> {
-    let env_val = std::env::var("HW_METAHUMANS").ok();
+    let env_val = hw_core::switch::text("HW_METAHUMANS");
     if let Some(raw) = env_val.as_deref() {
         let trimmed = raw.trim();
         if trimmed.is_empty() || trimmed == "0" || trimmed.eq_ignore_ascii_case("false") {
@@ -3504,7 +3504,7 @@ mod tests {
         found.sort_by_key(|f| f.0);
         let mut by_pair: BTreeMap<(String, String), (usize, usize)> = BTreeMap::new();
         for (i, total, deepest, pairs, (hole, at)) in &found {
-            if std::env::var_os("HW_CLIPPING_ALL").is_some() {
+            if hw_core::switch::set("HW_CLIPPING_ALL") {
                 println!(
                     "{total:6} {:4.1} mm, hole {hole:.0} cm2 ({at})  {:?}",
                     deepest * 1000.0,
