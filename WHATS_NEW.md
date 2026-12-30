@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.371 (2026-12-30)
+
+- More housekeeping under the hood: an old way of finding the MetaHuman files and a few more unused pieces of code are gone. Nothing changes in the game.
+
 ## 0.370 (2026-12-30)
 
 - Nothing new to see: tidying inside. The curves that make things start and stop smoothly now come from one place instead of 55 copies.

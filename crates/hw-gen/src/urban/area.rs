@@ -124,12 +124,7 @@ impl Area {
     }
 }
 
-/// Plans units on every core.
-pub fn plan_all(world: &Arc<TownWorld>, units: &[Unit]) -> Vec<Arc<Quarter>> {
-    plan_all_or_stop(world, units, &Cancel::new()).expect("nobody can cancel this")
-}
-
-/// [`plan_all`] that gives up between units once `cancel` is set.
+/// Plans units on every core; gives up between units once `cancel` is set.
 pub fn plan_all_or_stop(
     world: &Arc<TownWorld>,
     units: &[Unit],

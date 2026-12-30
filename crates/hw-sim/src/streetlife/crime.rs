@@ -143,7 +143,7 @@ impl CrimeKind {
         (h >= a && h < b) || (h + 24.0 >= a && h + 24.0 < b)
     }
 
-    /// How rough the street must be for it (see [`StreetLife::rough_at`]).
+    /// How rough the street must be for it (see [`rough_of`]).
     fn needs(self) -> f64 {
         match self {
             CrimeKind::Vandals => 0.55,
@@ -596,12 +596,6 @@ impl CrimeCache {
 }
 
 impl StreetLife {
-    /// How rough the street is at `p` (0 to 1): crime is likelier the
-    /// rougher it is.
-    pub fn rough_at(&self, p: DVec2) -> f64 {
-        rough_of(self, p)
-    }
-
     /// Can someone stand at `p`: out of the houses, clear of everything
     /// standing in the street, on dry ground?
     fn stand_ok(&self, p: DVec2) -> bool {

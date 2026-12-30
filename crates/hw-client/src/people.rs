@@ -535,13 +535,9 @@ impl People {
         });
     }
 
-    /// Asks for a hero with these looks (`key` from [`crate::looks::key`]);
-    /// a `preview` is dropped when a newer one comes before it is built.
-    pub fn request_look(&self, key: u64, config: CharacterConfig, preview: bool) {
-        self.request_look_with(key, config, None, preview);
-    }
-
-    /// Like [`Self::request_look`], carrying optional MetaHuman overrides.
+    /// Asks for a hero with these looks (`key` from [`crate::looks::key`]),
+    /// with optional MetaHuman overrides; a `preview` is dropped when a
+    /// newer one comes before it is built.
     pub fn request_look_with(
         &self,
         key: u64,

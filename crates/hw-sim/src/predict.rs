@@ -36,9 +36,6 @@ pub struct Predictor {
     /// The open portals (from the server's news): stepping through one is
     /// predicted like the rest, so it never snaps.
     pub gates: Vec<crate::gates::Pair>,
-    /// How far our hero turned stepping through portals since the camera
-    /// last took it (radians, see [`Predictor::take_turn`]).
-    turned: f64,
 }
 
 impl Predictor {
@@ -52,7 +49,6 @@ impl Predictor {
             riding: false,
             moves: Moves::ON_FOOT,
             gates: Vec::new(),
-            turned: 0.0,
         }
     }
 
@@ -61,25 +57,15 @@ impl Predictor {
         *self = Self::new(self.solids.clone());
     }
 
-    /// How far our hero turned stepping through portals since the last
-    /// call (radians, as a portal's yaw: add it to the camera's).
-    pub fn take_turn(&mut self) -> f64 {
-        std::mem::take(&mut self.turned)
-    }
-
     /// One predicted step: moving, then through a portal if it stepped
-    /// into one. Returns how far it turned.
-    fn step(&mut self, input: InputState) -> f64 {
+    /// into one.
+    fn step(&mut self, input: InputState) {
         let before = self.body;
         step_moving(&mut self.body, input, &self.solids, self.moves);
-        match crate::gates::pass(&self.gates, &before, &self.body) {
-            Some((b, turn)) => {
-                self.body = b;
-                // The drawn hero jumps with it: nothing to fade out.
-                self.error = DVec3::ZERO;
-                turn
-            }
-            None => 0.0,
+        if let Some((b, _)) = crate::gates::pass(&self.gates, &before, &self.body) {
+            self.body = b;
+            // The drawn hero jumps with it: nothing to fade out.
+            self.error = DVec3::ZERO;
         }
     }
 
@@ -94,7 +80,7 @@ impl Predictor {
             self.pending.pop_front();
         }
         if !self.riding {
-            self.turned += self.step(input);
+            self.step(input);
         }
     }
 

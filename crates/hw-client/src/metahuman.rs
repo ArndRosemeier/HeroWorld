@@ -343,32 +343,6 @@ impl MetaHumanSource {
     }
 }
 
-/// Where exported MetaHuman presets live as a loose directory: `HW_METAHUMANS`
-/// (`"0"` disables), else `./assets/metahumans`, workspace root, or up to 4
-/// executable ancestors. Returns `Some(dir)` only when `dir/manifest.json` is a file.
-pub fn metahumans_dir() -> Option<PathBuf> {
-    let env_val = std::env::var("HW_METAHUMANS").ok();
-    let tries: Vec<PathBuf> = crate::assetdir::roots()
-        .into_iter()
-        .map(|r| r.join("assets/metahumans"))
-        .collect();
-    metahumans_dir_from(env_val.as_deref(), &tries)
-}
-
-/// Pure resolver behind [`metahumans_dir`] (deterministic and unit-testable).
-pub fn metahumans_dir_from(env_override: Option<&str>, candidates: &[PathBuf]) -> Option<PathBuf> {
-    let has = |p: &Path| p.join("manifest.json").is_file();
-    if let Some(raw) = env_override {
-        let trimmed = raw.trim();
-        if trimmed.is_empty() || trimmed == "0" || trimmed.eq_ignore_ascii_case("false") {
-            return None;
-        }
-        let p = PathBuf::from(trimmed);
-        return has(&p).then_some(p);
-    }
-    candidates.iter().find(|p| has(p)).cloned()
-}
-
 /// Resolves the MetaHuman asset source in priority order:
 /// 1. `HW_METAHUMANS` env var (`"0"`/`"false"` disables; file path opens `.hwpk`; dir uses loose files)
 /// 2. Encrypted `assets/metahumans.hwpk` (first!)
@@ -2698,30 +2672,6 @@ mod tests {
             colliders: Vec::new(),
             cloth: None,
         }
-    }
-
-    #[test]
-    fn metahumans_dir_respects_disable_flag() {
-        let dir = std::env::temp_dir().join(format!("hw-mh-test-{}", std::process::id()));
-        let _ = std::fs::create_dir_all(&dir);
-        let manifest = dir.join("manifest.json");
-        std::fs::write(&manifest, r#"{"version":1,"clips":[],"presets":[]}"#).unwrap();
-
-        let candidates = vec![dir.clone()];
-        assert_eq!(metahumans_dir_from(None, &candidates), Some(dir.clone()));
-        assert_eq!(
-            metahumans_dir_from(Some("0"), &candidates),
-            None,
-            "HW_METAHUMANS=0 must disable MetaHumans even when manifest exists"
-        );
-        assert_eq!(metahumans_dir_from(Some("false"), &candidates), None);
-        assert_eq!(metahumans_dir_from(Some(""), &candidates), None);
-        assert_eq!(
-            metahumans_dir_from(Some(dir.to_str().unwrap()), &[]),
-            Some(dir.clone())
-        );
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
