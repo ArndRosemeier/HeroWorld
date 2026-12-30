@@ -52,6 +52,79 @@ pub(crate) fn news(
         game.powers.augments().swap_news(swap.clone(), name, now);
         false
     });
+    square_moves(game, world, &mut news)?;
+    // Broken and mended street props: their places, and lamps on them.
+    game.radio.solids = Some(game.solids.clone());
+    game.fight.solids = Some(game.solids.clone());
+    game.radio.town = Some(game.generated.world.clone());
+    game.city_events.town = Some(game.generated.world.clone());
+    // What players say: the chat window's Local channel.
+    for m in &news {
+        if let hw_net::ToClient::Chat { from, text } = m {
+            let who = session
+                .player_name(*from)
+                .unwrap_or_else(|| "A hero".into());
+            let voice = if who == game.name {
+                hw_client::chat::Voice::Me
+            } else {
+                hw_client::chat::Voice::Player
+            };
+            game.chat
+                .add(hw_client::chat::Channel::Local, &who, text, voice);
+        }
+        if let hw_net::ToClient::AugmentOffer {
+            from,
+            augment,
+            open,
+        } = m
+        {
+            if *open {
+                let who = session
+                    .player_name(*from)
+                    .unwrap_or_else(|| "A hero".into());
+                game.team.offer = Some((*from, who, *augment));
+            } else if game.team.offer.as_ref().is_some_and(|(f, _, _)| f == from) {
+                game.team.offer = None;
+            }
+        }
+        if let hw_net::ToClient::TeamChat { from, text } = m {
+            let who = session
+                .player_name(*from)
+                .unwrap_or_else(|| "A hero".into());
+            let voice = if who == game.name {
+                hw_client::chat::Voice::Me
+            } else {
+                hw_client::chat::Voice::Player
+            };
+            game.chat
+                .add(hw_client::chat::Channel::Team, &who, text, voice);
+        }
+    }
+    news.retain(|m| hear(game, session, world, frame, m));
+    hw_client::hitch::mark("props and damage");
+    if let Some(v) = game.extras.props.as_mut() {
+        for at in v.fall(frame.time) {
+            hw_client::propview::tower_splash(world, at);
+        }
+        v.flush(world)?;
+    }
+    {
+        let view = game.damage.get_or_insert_with(|| DamageView::new(joined));
+        view.news(world, &mut game.town, &game.solids, news);
+        let eye = world.camera().eye();
+        game.extras
+            .hall_furniture
+            .news(&game.town.world, eye, view.take_furniture());
+    }
+    Ok(())
+}
+
+/// The square with people and traffic follows the heroes: the next one, made on a worker, is swapped in, the traffic news for it held until then, and a new one asked for when the server moves it.
+fn square_moves(
+    game: &mut Game,
+    world: &mut World,
+    news: &mut Vec<hw_net::ToClient>,
+) -> EngineResult<()> {
     if let Some(rx) = &game.area_job {
         match rx.try_recv() {
             Ok((area, next, people, next_stands)) => {
@@ -130,54 +203,20 @@ pub(crate) fn news(
             game.area_job = Some(rx);
         }
     }
-    // Broken and mended street props: their places, and lamps on them.
-    game.radio.solids = Some(game.solids.clone());
-    game.fight.solids = Some(game.solids.clone());
-    game.radio.town = Some(game.generated.world.clone());
-    game.city_events.town = Some(game.generated.world.clone());
-    // What players say: the chat window's Local channel.
-    for m in &news {
-        if let hw_net::ToClient::Chat { from, text } = m {
-            let who = session
-                .player_name(*from)
-                .unwrap_or_else(|| "A hero".into());
-            let voice = if who == game.name {
-                hw_client::chat::Voice::Me
-            } else {
-                hw_client::chat::Voice::Player
-            };
-            game.chat
-                .add(hw_client::chat::Channel::Local, &who, text, voice);
-        }
-        if let hw_net::ToClient::AugmentOffer {
-            from,
-            augment,
-            open,
-        } = m
-        {
-            if *open {
-                let who = session
-                    .player_name(*from)
-                    .unwrap_or_else(|| "A hero".into());
-                game.team.offer = Some((*from, who, *augment));
-            } else if game.team.offer.as_ref().is_some_and(|(f, _, _)| f == from) {
-                game.team.offer = None;
-            }
-        }
-        if let hw_net::ToClient::TeamChat { from, text } = m {
-            let who = session
-                .player_name(*from)
-                .unwrap_or_else(|| "A hero".into());
-            let voice = if who == game.name {
-                hw_client::chat::Voice::Me
-            } else {
-                hw_client::chat::Voice::Player
-            };
-            game.chat
-                .add(hw_client::chat::Channel::Team, &who, text, voice);
-        }
-    }
-    news.retain(|m| match m {
+    Ok(())
+}
+
+/// One piece of news goes to whoever it is for: the radio, the fight, the cases,
+/// the town, the story, the paper. Says whether it is still news for the
+/// damage view after that.
+fn hear(
+    game: &mut Game,
+    session: &mut Session,
+    world: &mut World,
+    frame: &Frame,
+    m: &hw_net::ToClient,
+) -> bool {
+    match m {
         hw_net::ToClient::Chat { .. }
         | hw_net::ToClient::TeamChat { .. }
         | hw_net::ToClient::AugmentOffer { .. } => false,
@@ -416,21 +455,5 @@ pub(crate) fn news(
             false
         }
         _ => true,
-    });
-    hw_client::hitch::mark("props and damage");
-    if let Some(v) = game.extras.props.as_mut() {
-        for at in v.fall(frame.time) {
-            hw_client::propview::tower_splash(world, at);
-        }
-        v.flush(world)?;
     }
-    {
-        let view = game.damage.get_or_insert_with(|| DamageView::new(joined));
-        view.news(world, &mut game.town, &game.solids, news);
-        let eye = world.camera().eye();
-        game.extras
-            .hall_furniture
-            .news(&game.town.world, eye, view.take_furniture());
-    }
-    Ok(())
 }

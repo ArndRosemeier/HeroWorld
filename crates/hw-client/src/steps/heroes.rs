@@ -43,15 +43,18 @@ pub(crate) fn draw_heroes(
 }
 
 /// One of them is drawn: a taxi or capsule with its canopy, a thing torn loose, or a person with the right model, in place, in the pose and clip of what they do.
+///
+/// It stays one long function: the pose (`anim`) is borrowed from the game from
+/// the first step to the last, so its parts cannot take the game beside it.
 fn draw_one(
     game: &mut Game,
     session: &mut Session,
     world: &mut World,
     frame: &Frame,
-    who: &Present,
+    present: &Present,
     h: &hw_net::EntityState,
 ) -> EngineResult<()> {
-    let (heroes, mine) = (&who.heroes, who.mine);
+    let (heroes, mine) = (&present.heroes, present.mine);
     let vel = Vec3::from_array(h.vel);
     if draw_thing(game, world, frame, h, heroes)? {
         return Ok(());
