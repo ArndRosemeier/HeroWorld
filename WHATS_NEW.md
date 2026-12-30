@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.376 (2026-12-30)
+
+- Under the hood: the size of each network message now comes from the code that writes it, not from a second list kept by hand (one entry in that list was a byte off). Nothing changes in play.
+
 ## 0.375 (2026-12-30)
 
 - Tidying inside: which way things face is worked out in one place now (about 160 copies of the same sums are gone).

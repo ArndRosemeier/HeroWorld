@@ -712,10 +712,6 @@ fn read_augments(r: &mut Reader) -> Result<Vec<Augment>, WireError> {
     Ok(out)
 }
 
-fn augments_size(list: &[Augment]) -> usize {
-    1 + 3 * list.len().min(SWAP_MOST)
-}
-
 /// A hero's progress: what the hero file on the player's PC holds and the
 /// server plays by (see `hw_sim::progress` for the rules).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -775,8 +771,6 @@ pub struct Feud {
 }
 
 impl Feud {
-    const BYTES: usize = 4 + 1 + 1 + 1 + 1 + 4;
-
     fn write(&self, w: &mut Writer) {
         w.u32(self.seed)
             .u8(self.gang)
@@ -869,15 +863,6 @@ impl FindBook {
         }
         self.bests.push((course, tenths));
         true
-    }
-
-    fn wire_size(&self) -> usize {
-        8 + 1
-            + self.wisps.len().min(MAX_WISP_BYTES)
-            + 2
-            + 1
-            + 1
-            + 3 * self.bests.len().min(MAX_BESTS)
     }
 
     fn write(&self, w: &mut Writer) {
@@ -1033,40 +1018,10 @@ pub struct EventCraft {
 /// The most craft one city event brings.
 pub const MAX_EVENT_CRAFT: usize = 4;
 
-/// Bytes a [`GateView`] takes.
-const GATE_BYTES: usize = 2 + 24 + 4 + 24 + 4 + 4 + 8;
-
 /// Most powers a sheet carries over the wire.
 pub const MAX_POWERS: usize = 32;
 
 impl Sheet {
-    pub fn wire_size(&self) -> usize {
-        4 + 4
-            + 1
-            + 1
-            + FACTIONS
-            + 2
-            + 1
-            + 5 * self.powers.len().min(MAX_POWERS)
-            + 1
-            + if self.gate_home.is_some() {
-                8 + 12 + 2
-            } else {
-                0
-            }
-            + 8
-            + 2
-            + 2
-            + 1
-            + 5 * self.cases.open.len().min(MAX_SAVED_CASES)
-            + 1
-            + 5 * self.augments.len().min(MAX_SET_AUGMENTS)
-            + 1
-            + 3 * self.bag.len().min(MAX_BAG)
-            + self.finds.wire_size()
-            + Feud::BYTES
-    }
-
     pub fn write(&self, w: &mut Writer) {
         w.u32(self.lifetime).u32(self.karma).u8(self.element);
         w.u8(self.origin);
@@ -1990,9 +1945,6 @@ pub struct Fx {
     pub element: u8,
 }
 
-/// Bytes an [`Fx`] takes after its message type.
-const FX_BYTES: usize = 8 + 1 + 4 + 4 + 12 + 2 + 1 + 1 + 1;
-
 /// Reliable news from the server: repeated until the client confirms it,
 /// delivered in order, exactly once.
 #[derive(Clone, Debug, PartialEq)]
@@ -2404,73 +2356,12 @@ pub enum ToServer {
 }
 
 impl ToClient {
+    /// Bytes this message takes in a packet: asked of the encoder itself,
+    /// so the two cannot drift apart.
     pub fn wire_size(&self) -> usize {
-        let s = |t: &str| 1 + t.len().min(255);
-        1 + match self {
-            ToClient::Joined { name, .. } | ToClient::Left { name, .. } => 2 + s(name),
-            ToClient::Chat { text, .. } | ToClient::TeamChat { text, .. } => 2 + s(text),
-            ToClient::Mates { mates } => 1 + 14 * mates.len().min(MAX_MATES),
-            ToClient::AugmentOffer { .. } => 2 + 3 + 1,
-            ToClient::Swap(x) => 2 + 2 + 1 + 1 + augments_size(&x.mine) + augments_size(&x.theirs),
-            ToClient::Nemesis { .. } => 2 + 4 + 1 + 1 + 1 + 1 + 4 + 12,
-            ToClient::SessionEnd { reason } => s(reason),
-            ToClient::Damage { broken, .. } => 8 + 1 + 1 + 4 * broken.len().min(255),
-            ToClient::Repaired { .. } => 8,
-            ToClient::Impact { .. } => 12 + 6 + 1 + 1,
-            ToClient::PropsBroken { props, .. } => 1 + 1 + 9 * props.len().min(255),
-            ToClient::PropsRepaired { props } => 1 + 8 * props.len().min(255),
-            ToClient::PropsTaken { props, .. } => 1 + 1 + 8 * props.len().min(255),
-            ToClient::Doors { doors, .. } => 1 + 1 + 13 * doors.len().min(255),
-            ToClient::CarsWrecked { cars, .. } => 1 + 1 + 21 * cars.len().min(255),
-            ToClient::Traffic { cars, .. } => 8 + 4 + 2 + 1 + 20 * cars.len().min(255),
-            ToClient::CarsCleared { cars } => 1 + 8 * cars.len().min(255),
-            ToClient::Incident { .. } => 4 + 1 + 12 + 1 + 1 + 1 + 1 + 1,
-            ToClient::Casualty { .. } => 4 + 12 + 1 + 1 + 4 + 12,
-            ToClient::Fx(_) => FX_BYTES,
-            ToClient::Sheet(s) => s.wire_size(),
-            ToClient::Look { bytes, .. } => 2 + 2 + 2 + bytes.len(),
-            ToClient::Alarm { .. } => 4 + 1 + 12 + 4 + 1,
-            ToClient::AreaMoved { .. } => 16,
-            ToClient::Story { .. } => 1 + 1 + 12 + 1 + 1,
-            ToClient::Crime { .. } => 8 + 8 + 1,
-            ToClient::CityEvent { craft, .. } => {
-                4 + 1 + 12 + 1 + 1 + 4 + 1 + 1 + 1 + 1 + 1 + 21 * craft.len().min(MAX_EVENT_CRAFT)
-            }
-            ToClient::Gates { gates } => 1 + GATE_BYTES * gates.len().min(MAX_GATES),
-            ToClient::Case { clues, steps, .. } => {
-                1 + 2
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + steps
-                        .iter()
-                        .take(MAX_CASE_STEPS)
-                        .map(|c| 1 + 1 + 12 + s(&place_name(&c.name)))
-                        .sum::<usize>()
-                    + 12
-                    + 1
-                    + 1
-                    + 1
-                    + 1
-                    + 13 * clues.len().min(MAX_CLUES)
-                    + 1
-                    + 4
-                    + 4
-                    + 1
-                    + 2
-            }
-            ToClient::CaseBoard { crimes, lost, .. } => {
-                2 + 1
-                    + 2
-                    + s(&place_name(lost))
-                    + crimes
-                        .iter()
-                        .take(MAX_BOARD)
-                        .map(|c| 2 + 3 + 2 + 2 + 12 + s(&place_name(&c.name)) + 1)
-                        .sum::<usize>()
-            }
-        }
+        let mut w = Writer::new();
+        self.write(&mut w);
+        w.buf.len()
     }
 
     fn write(&self, w: &mut Writer) {
@@ -3193,27 +3084,12 @@ impl ToClient {
 }
 
 impl ToServer {
+    /// Bytes this message takes in a packet: asked of the encoder itself,
+    /// so the two cannot drift apart.
     pub fn wire_size(&self) -> usize {
-        match self {
-            ToServer::Chat { text } | ToServer::TeamChat { text } => 2 + text.len().min(255),
-            ToServer::Taxi { .. } => 2,
-            ToServer::Tube { .. } => 3,
-            ToServer::Sheet(s) => 1 + s.wire_size(),
-            ToServer::Buy { .. } => 2,
-            ToServer::GiveUp { .. } => 2,
-            ToServer::Look { bytes, .. } => 1 + 2 + 2 + bytes.len(),
-            ToServer::Door { .. } => 1 + 8 + 4 + 1,
-            ToServer::TakeCase { .. } => 1 + 2,
-            ToServer::SetAugment { .. } => 1 + 3,
-            ToServer::TradeAugment { .. } => 1 + 1,
-            ToServer::Herobot { .. } => 1 + 1,
-            ToServer::OfferAugment { .. } => 1 + 1 + 2,
-            ToServer::AnswerOffer { .. } => 1 + 2 + 1,
-            ToServer::SwapOffer { give, .. } => 1 + 2 + augments_size(give),
-            ToServer::SwapYes { .. } => 1 + 2,
-            ToServer::SwapOff => 1,
-            ToServer::SwapPutBack { .. } => 1 + 3,
-        }
+        let mut w = Writer::new();
+        self.write(&mut w);
+        w.buf.len()
     }
 
     fn write(&self, w: &mut Writer) {
