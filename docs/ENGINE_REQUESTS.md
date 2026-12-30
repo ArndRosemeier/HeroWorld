@@ -217,6 +217,13 @@ Not needed for the first playable city, but the design depends on them eventuall
   packed layer like a slice (`layer.albedo.as_chunks()`) silently unpacks Engine's cached layer
   for good; HeroWorld did so in three places.
 
+- **A `SoundStream` from bytes** (added 2026-12-30, from the memory sweep, 0.383):
+  `SoundStream::open` takes a path only. HeroWorld's music is built into the program
+  (`include_bytes!`), so it still decodes a whole piece with `Sound::from_bytes` (21 to 43 MB a
+  piece while it is held; `soundscape.rs` `Bank` drops it when idle). Wanted:
+  `SoundStream::from_bytes(&'static [u8])` or from any `Read + Seek`, so built-in music plays
+  while it is decoded.
+
 ## Taken from Engine 0.508 (2026-12-23, HeroWorld 0.338)
 
 HeroWorld moved from Engine 0.344 to 0.508. Measured on an RTX 5070 (2400x1350, ultra): the

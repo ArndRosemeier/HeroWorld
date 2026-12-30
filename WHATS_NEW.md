@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.383 (2026-12-30)
+
+- Under the hood: a note to the engine on what the game needs to play its music without holding a whole piece in memory. Nothing changes in play.
+
 ## 0.382 (2026-12-30)
 
 - The game needs far less memory: about 1.4 GB less in a small town, and more in a big one. The animals, the robots' parts, the people and the house walls each kept their pictures unpacked in memory, many of them several times over; now each picture is kept once and packed. Nothing looks different.
