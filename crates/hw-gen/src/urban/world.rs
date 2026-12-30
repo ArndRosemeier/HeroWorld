@@ -179,8 +179,12 @@ pub struct TownWorld {
     /// Utility tunnels, lifts and Molehaven, below the centre (planned on
     /// first use).
     underground: OnceLock<Underground>,
+    /// Each landmark's solid parts ([`Self::landmark_footprints`]).
+    landmark_parts: OnceLock<Vec<LandmarkParts>>,
     /// Units being planned in the background (see [`Self::prefetch`]).
     pending: Mutex<std::collections::BTreeSet<Unit>>,
+    /// The deep tiles being planned ahead in the background now.
+    pending_deep: Mutex<std::collections::BTreeSet<super::deep::TileKey>>,
     /// What there is to find (see [`super::sights`]): the springs and
     /// waystones, planned from the ground on first use, and everything,
     /// planned on a worker.
@@ -306,7 +310,9 @@ impl TownWorld {
             quarters: Cache::new(KEEP_QUARTERS),
             surfaces: Cache::new(KEEP_SURFACE_TILES),
             underground: OnceLock::new(),
+            landmark_parts: OnceLock::new(),
             pending: Mutex::new(Default::default()),
+            pending_deep: Mutex::new(Default::default()),
             wild_sights: OnceLock::new(),
             sights: OnceLock::new(),
         };
@@ -341,6 +347,8 @@ impl TownWorld {
         out.main_roads = mains;
         cancel.check()?;
         out.landmarks = plan_landmarks(&out, cancel)?;
+        // (Planning them may have asked for the parts of none.)
+        out.landmark_parts = OnceLock::new();
         cancel.check()?;
         cancel.stage("Laying out the harbour", 0.25, 0.27);
         out.harbour = super::harbour::plan_harbour(&out);
@@ -948,33 +956,65 @@ impl TownWorld {
         all
     }
 
+    /// The solid parts of each landmark ([`Landmark::footprints`]), in the
+    /// order of [`Self::landmarks`], worked out once: a Comet building's
+    /// are its whole furnished plan, far too dear to make for every
+    /// question about what stands where.
+    pub fn landmark_parts(&self) -> &[LandmarkParts] {
+        let parts = self.landmark_parts.get_or_init(|| {
+            self.landmarks
+                .iter()
+                .map(|l| {
+                    let parts = l.footprints();
+                    let (lo, hi) =
+                        parts
+                            .iter()
+                            .fold((DVec2::INFINITY, DVec2::NEG_INFINITY), |(lo, hi), f| {
+                                let r = DVec2::splat(f.reach());
+                                (lo.min(f.at() - r), hi.max(f.at() + r))
+                            });
+                    LandmarkParts { parts, lo, hi }
+                })
+                .collect()
+        });
+        debug_assert_eq!(parts.len(), self.landmarks.len());
+        parts
+    }
+
     /// How many quarters are planned and kept now.
     pub fn quarters_kept(&self) -> usize {
         self.quarters.len()
     }
 
     /// Plans the quarters around `points` (within `r`) on a background
-    /// thread, so they are ready before anyone asks.
+    /// thread, so they are ready before anyone asks, and with them the
+    /// deep underground's tiles there that a question about the street
+    /// would otherwise plan on the spot ([`Self::deep_unplanned`]).
     pub fn prefetch(self: &Arc<Self>, points: &[DVec2], r: f64) {
         let mut want = Vec::new();
+        let mut deep = Vec::new();
         for p in points {
-            for u in self.units_in(*p - DVec2::splat(r), *p + DVec2::splat(r)) {
-                want.push(u);
-            }
+            let (lo, hi) = (*p - DVec2::splat(r), *p + DVec2::splat(r));
+            want.extend(self.units_in(lo, hi));
+            deep.extend(self.deep_unplanned(lo, hi));
         }
         want.sort_unstable();
         want.dedup();
-        let want: Vec<Unit> = {
+        deep.sort_unstable();
+        deep.dedup();
+        let (want, deep): (Vec<Unit>, Vec<_>) = {
             let mut pending = self.pending.lock().expect("pending lock");
-            let mut map = Vec::new();
-            for u in want {
-                if !self.quarters.contains(u) && pending.insert(u) {
-                    map.push(u);
-                }
-            }
-            map
+            let mut pending_deep = self.pending_deep.lock().expect("pending lock");
+            (
+                want.into_iter()
+                    .filter(|u| !self.quarters.contains(*u) && pending.insert(*u))
+                    .collect(),
+                deep.into_iter()
+                    .filter(|k| pending_deep.insert(*k))
+                    .collect(),
+            )
         };
-        if want.is_empty() {
+        if want.is_empty() && deep.is_empty() {
             return;
         }
         let me = self.clone();
@@ -982,6 +1022,11 @@ impl TownWorld {
             for u in want {
                 me.quarter(u);
                 me.pending.lock().expect("pending lock").remove(&u);
+            }
+            // After the quarters: a deep tile reads what stands above it.
+            for k in deep {
+                me.warm_deep(k);
+                me.pending_deep.lock().expect("pending lock").remove(&k);
             }
         });
     }
@@ -1229,6 +1274,14 @@ impl TownWorld {
         }
         out
     }
+}
+
+/// A landmark's solid parts with the box in plan that holds them all
+/// ([`TownWorld::landmark_parts`]).
+pub struct LandmarkParts {
+    pub parts: Vec<super::footprint::Footprint>,
+    pub lo: DVec2,
+    pub hi: DVec2,
 }
 
 /// The whole town at once ([`TownWorld::everything`]).

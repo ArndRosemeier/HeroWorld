@@ -75,29 +75,17 @@ impl Solid {
 
     /// Does the segment from `a` to `b` pass through the inside of this box?
     fn crosses(&self, a: DVec3, b: DVec3) -> bool {
+        // The heights first: they need no turning into the box's frame, and
+        // most boxes near a line (floors, other storeys, low things) are
+        // out by them alone.
+        let (mut t0, mut t1) = (0.0f64, 1.0f64);
+        if !clip(a.y, b.y, self.y0, self.y1, &mut t0, &mut t1) {
+            return false;
+        }
         let la = self.to_local(DVec2::new(a.x, a.z));
         let lb = self.to_local(DVec2::new(b.x, b.z));
-        let (mut t0, mut t1) = (0.0f64, 1.0f64);
-        for (s, e, lo, hi) in [
-            (la.x, lb.x, self.min.x, self.max.x),
-            (la.y, lb.y, self.min.y, self.max.y),
-            (a.y, b.y, self.y0, self.y1),
-        ] {
-            let d = e - s;
-            if d.abs() < 1e-12 {
-                if s <= lo || s >= hi {
-                    return false;
-                }
-                continue;
-            }
-            let (u0, u1) = ((lo - s) / d, (hi - s) / d);
-            t0 = t0.max(u0.min(u1));
-            t1 = t1.min(u0.max(u1));
-            if t0 >= t1 {
-                return false;
-            }
-        }
-        true
+        clip(la.x, lb.x, self.min.x, self.max.x, &mut t0, &mut t1)
+            && clip(la.y, lb.y, self.min.y, self.max.y, &mut t0, &mut t1)
     }
 
     fn corners(&self) -> [DVec2; 4] {
@@ -108,6 +96,21 @@ impl Solid {
             self.to_world(DVec2::new(self.min.x, self.max.y)),
         ]
     }
+}
+
+/// Narrows `t0..t1`, the part of a segment (0 at its start, 1 at its end)
+/// still inside a box, to where it runs strictly between `lo` and `hi`
+/// along one axis, on which it goes from `s` to `e`. False once nothing
+/// is left.
+fn clip(s: f64, e: f64, lo: f64, hi: f64, t0: &mut f64, t1: &mut f64) -> bool {
+    let d = e - s;
+    if d.abs() < 1e-12 {
+        return s > lo && s < hi;
+    }
+    let (u0, u1) = ((lo - s) / d, (hi - s) / d);
+    *t0 = t0.max(u0.min(u1));
+    *t1 = t1.min(u0.max(u1));
+    *t0 < *t1
 }
 
 /// One building for collision: its plan, and its solids made on first use

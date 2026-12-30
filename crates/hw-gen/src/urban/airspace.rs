@@ -140,11 +140,18 @@ pub fn highest_under(w: &TownWorld, sky: &SkyBox, skip: &[LandmarkKind]) -> f64 
             }
         }
     }
-    for l in &w.landmarks {
-        if skip.contains(&l.kind) {
+    for (l, kept) in w.landmarks.iter().zip(w.landmark_parts()) {
+        // Nowhere near (the plan's box reaches 40 m past the sky's): none
+        // of its parts can meet the sky, and a Comet building has thousands.
+        if skip.contains(&l.kind)
+            || kept.lo.x > hi.x
+            || kept.hi.x < lo.x
+            || kept.lo.y > hi.y
+            || kept.hi.y < lo.y
+        {
             continue;
         }
-        let parts = l.footprints();
+        let parts = &kept.parts;
         if parts.iter().any(|f| sky.meets_footprint(f, 1.0)) {
             // The drawn height (the spire's needle, the lighthouse's lamp)
             // can stand over the solid parts.

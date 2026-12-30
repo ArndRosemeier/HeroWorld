@@ -736,9 +736,18 @@ fn station(plan: &mut Plan, si: usize) {
     }
     tries.sort_by(|a, b| (a.0.abs() + a.1 * 2.0).total_cmp(&(b.0.abs() + b.1 * 2.0)));
     let others = net.stretch_voids_near(st.pos, 100.0);
-    for (x, e) in tries {
-        let c = st.pos + st.dir * x + side * (off + e);
-        if !spot_free(w, c, SHAFT_HALF + 1.2) {
+    // Which of the spots are free, asked in one go: the ground round the
+    // station is read once, not once per spot.
+    let spots: Vec<(DVec2, f64)> = tries
+        .iter()
+        .map(|&(x, e)| (st.pos + st.dir * x + side * (off + e), SHAFT_HALF + 1.2))
+        .collect();
+    let (lo, hi) = spots.iter().fold((DVec2::MAX, DVec2::MIN), |(lo, hi), s| {
+        (lo.min(s.0), hi.max(s.0))
+    });
+    let free = super::super::underground::spots_free(w, lo, hi, &spots);
+    for (k, &(c, _)) in spots.iter().enumerate() {
+        if !free[k] {
             continue;
         }
         let l = hall.local(c);

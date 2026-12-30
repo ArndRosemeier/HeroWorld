@@ -609,17 +609,10 @@ impl TownWorld {
         // A way up can stand a little outside the tile that plans it.
         let m = DVec2::splat(40.0);
         let (a, b) = (tile_of(lo - m), tile_of(hi + m));
-        let net = self.tube();
-        let lair = self.lair_centre();
         for x in a.0..=b.0 {
             for y in a.1..=b.1 {
                 let k = (x, y);
-                let c = tile_centre(k);
-                let deep = self.deep_in_land(k)
-                    && (net.stretches_in(k).is_some_and(|s| !s.is_empty())
-                        || !net.stations_in(k).is_empty()
-                        || lair.is_some_and(|l| (l - c).abs().max_element() < TILE));
-                if !deep {
+                if !self.has_street_stairs(k) {
                     continue;
                 }
                 for e in self.deep_tile(k).entrances.iter().filter(|e| inside(e.pos)) {
@@ -642,6 +635,59 @@ impl TownWorld {
 }
 
 impl TownWorld {
+    /// Can tile `k` hold stairs from the deep underground up to the street
+    /// (the tube runs through it, or the lab is near)? Only such a tile is
+    /// planned to find the holes in the street.
+    fn has_street_stairs(&self, k: TileKey) -> bool {
+        let net = self.tube();
+        self.deep_in_land(k)
+            && (net.stretches_in(k).is_some_and(|s| !s.is_empty())
+                || !net.stations_in(k).is_empty()
+                || self
+                    .lair_centre()
+                    .is_some_and(|l| (l - tile_centre(k)).abs().max_element() < TILE))
+    }
+
+    /// The tiles round the box `lo`..`hi` that a question about the street
+    /// there would have to plan first: [`Self::street_holes`] (asked for
+    /// the trees and rocks one bumps into) and [`Self::tube_exit_near`]
+    /// (asked wherever something stands or walks). Planning one takes tens
+    /// of milliseconds, so whoever must answer quickly has
+    /// [`Self::warm_deep`] plan them ahead, on another thread.
+    pub fn deep_unplanned(&self, lo: DVec2, hi: DVec2) -> Vec<TileKey> {
+        let m = DVec2::splat(172.0);
+        let (a, b) = (tile_of(lo - m), tile_of(hi + m));
+        let net = self.tube();
+        let mut out = Vec::new();
+        for x in a.0..=b.0 {
+            for y in a.1..=b.1 {
+                let k = (x, y);
+                let stairs = self.has_street_stairs(k) && self.deep_planned(k).is_none();
+                let exits = net.stretches_in(k).is_some_and(|s| !s.is_empty())
+                    && !self
+                        .deep_state()
+                        .exits
+                        .lock()
+                        .expect("exits")
+                        .contains_key(&k);
+                if stairs || exits {
+                    out.push(k);
+                }
+            }
+        }
+        out
+    }
+
+    /// Plans what [`Self::deep_unplanned`] named for tile `k`.
+    pub fn warm_deep(&self, k: TileKey) {
+        if self.has_street_stairs(k) {
+            self.deep_tile(k);
+        }
+        if self.tube().stretches_in(k).is_some_and(|s| !s.is_empty()) {
+            self.tube_exits(k);
+        }
+    }
+
     /// The tube network (planned once, from the main roads).
     pub fn tube(&self) -> &TubeNet {
         self.deep_state().net.get_or_init(|| TubeNet::plan(self))

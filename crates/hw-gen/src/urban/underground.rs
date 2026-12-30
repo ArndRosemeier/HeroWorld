@@ -11,9 +11,10 @@
 
 use super::roadgrid::{key, keys_around, Key, RoadGrid};
 use super::spiral::Spiral;
-use super::world::{TownWorld, WorldBuilding, WorldRoad, DECK, WATER_LEVEL};
+use super::world::{TownWorld, WorldRoad, DECK, WATER_LEVEL};
 use glam::{DVec2, DVec3};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 pub use super::molehaven::{molehaven_layout, MoleHouse, MolehavenLayout};
 use super::molehaven::{RampSign, Signpost, HALL_HEIGHT};
@@ -261,42 +262,45 @@ impl Underground {
 struct Ground<'a> {
     w: &'a TownWorld,
     roads: RoadGrid<'a>,
-    /// What stands round the centre, from its quarters.
-    sites: Vec<WorldBuilding>,
-    spots: Vec<DVec2>,
-    buildings: BTreeMap<Key, Vec<usize>>,
-    props: BTreeMap<Key, Vec<usize>>,
+    /// What stands round the centre: its quarters, shared, not copied.
+    quarters: Vec<Arc<super::quarter::Quarter>>,
+    /// Buildings by cell: (quarter, building).
+    buildings: BTreeMap<Key, Vec<(u32, u32)>>,
+    /// Props by cell: (quarter, prop).
+    props: BTreeMap<Key, Vec<(u32, u32)>>,
 }
 
 impl<'a> Ground<'a> {
     fn new(w: &'a TownWorld, all: &'a [WorldRoad], lo: DVec2, hi: DVec2) -> Self {
-        let mut sites = Vec::new();
-        let mut spots = Vec::new();
-        for q in w.quarters_in(lo, hi) {
-            sites.extend(q.buildings.iter().cloned());
-            spots.extend(q.props.iter().map(|p| p.pos));
-        }
-        let mut buildings: BTreeMap<Key, Vec<usize>> = BTreeMap::new();
-        for (i, b) in sites.iter().enumerate() {
-            let c = b.site.corners();
-            let lo = c.iter().fold(DVec2::splat(f64::MAX), |a, p| a.min(*p));
-            let hi = c.iter().fold(DVec2::splat(f64::MIN), |a, p| a.max(*p));
-            let (c0, c1) = (key(lo), key(hi));
-            for x in c0.0..=c1.0 {
-                for y in c0.1..=c1.1 {
-                    buildings.entry((x, y)).or_default().push(i);
+        let quarters = w.quarters_in(lo, hi);
+        let mut buildings: BTreeMap<Key, Vec<(u32, u32)>> = BTreeMap::new();
+        let mut props: BTreeMap<Key, Vec<(u32, u32)>> = BTreeMap::new();
+        for (qi, q) in quarters.iter().enumerate() {
+            for (i, b) in q.buildings.iter().enumerate() {
+                let c = b.site.corners();
+                let lo = c.iter().fold(DVec2::splat(f64::MAX), |a, p| a.min(*p));
+                let hi = c.iter().fold(DVec2::splat(f64::MIN), |a, p| a.max(*p));
+                let (c0, c1) = (key(lo), key(hi));
+                for x in c0.0..=c1.0 {
+                    for y in c0.1..=c1.1 {
+                        buildings
+                            .entry((x, y))
+                            .or_default()
+                            .push((qi as u32, i as u32));
+                    }
                 }
             }
-        }
-        let mut props: BTreeMap<Key, Vec<usize>> = BTreeMap::new();
-        for (i, p) in spots.iter().enumerate() {
-            props.entry(key(*p)).or_default().push(i);
+            for (i, p) in q.props.iter().enumerate() {
+                props
+                    .entry(key(p.pos))
+                    .or_default()
+                    .push((qi as u32, i as u32));
+            }
         }
         Self {
             w,
             roads: RoadGrid::new(all, 2.0),
-            sites,
-            spots,
+            quarters,
             buildings,
             props,
         }
@@ -313,8 +317,8 @@ impl<'a> Ground<'a> {
         }
         for k in keys_around(p, r) {
             if let Some(list) = self.buildings.get(&k) {
-                for &i in list {
-                    let s = &self.sites[i].site;
+                for &(q, i) in list {
+                    let s = &self.quarters[q as usize].buildings[i as usize].site;
                     let d = p - s.origin;
                     let (x, z) = (d.dot(s.along), d.dot(s.inward));
                     let q = DVec2::new(x.clamp(0.0, s.size.x), z.clamp(0.0, s.size.y));
@@ -324,7 +328,9 @@ impl<'a> Ground<'a> {
                 }
             }
             if let Some(list) = self.props.get(&k) {
-                if list.iter().any(|&i| self.spots[i].distance(p) < r + 1.2) {
+                if list.iter().any(|&(q, i)| {
+                    self.quarters[q as usize].props[i as usize].pos.distance(p) < r + 1.2
+                }) {
                     return false;
                 }
             }

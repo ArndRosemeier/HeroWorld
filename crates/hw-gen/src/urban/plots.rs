@@ -870,6 +870,7 @@ fn fits(ring: &[DVec2], sides: &[Side], own: &[usize], c: &[DVec2; 4]) -> bool {
     if !super::contains(ring, mid) || c.iter().any(|q| !super::contains(ring, *q)) {
         return false;
     }
+    let bounds = bounds_of(c);
     sides.iter().enumerate().all(|(k, s)| {
         // A building on a bend may cut a little into its own street's room.
         let need = if own.contains(&k) {
@@ -877,16 +878,41 @@ fn fits(ring: &[DVec2], sides: &[Side], own: &[usize], c: &[DVec2; 4]) -> bool {
         } else {
             s.reach
         };
-        (0..4).all(|i| segment_gap(c[i], c[(i + 1) % 4], s.a, s.b) >= need)
+        far_apart(bounds, s.a, s.b, need)
+            || (0..4).all(|i| segment_gap(c[i], c[(i + 1) % 4], s.a, s.b) >= need)
     })
+}
+
+/// The box round a footprint's corners.
+fn bounds_of(c: &[DVec2; 4]) -> (DVec2, DVec2) {
+    c.iter().fold((DVec2::MAX, DVec2::MIN), |(lo, hi), p| {
+        (lo.min(*p), hi.max(*p))
+    })
+}
+
+/// Is the segment `a`-`b` surely more than `need` from everything in the
+/// box? A cheap first look: most streets of a block are nowhere near the
+/// footprint asked about, and the exact distances cost four square roots
+/// for each of its edges. (A hair's margin, so rounding can never make
+/// this say yes where the exact test says no.)
+fn far_apart(bounds: (DVec2, DVec2), a: DVec2, b: DVec2, need: f64) -> bool {
+    let (lo, hi) = bounds;
+    let m = need + 1e-6;
+    a.x.min(b.x) > hi.x + m
+        || a.x.max(b.x) < lo.x - m
+        || a.y.min(b.y) > hi.y + m
+        || a.y.max(b.y) < lo.y - m
 }
 
 /// Does a footprint keep clear of every street near it (a metre's grace,
 /// as on a bend of its own street)?
 fn clear_of_streets(streets: &[(DVec2, DVec2, f64)], c: &[DVec2; 4]) -> bool {
+    let bounds = bounds_of(c);
     streets.iter().all(|&(a, b, reach)| {
-        !super::contains(c, a)
-            && (0..4).all(|i| segment_gap(c[i], c[(i + 1) % 4], a, b) >= reach - 1.0)
+        // (Far from the footprint's box, `a` is not inside it either.)
+        far_apart(bounds, a, b, reach)
+            || (!super::contains(c, a)
+                && (0..4).all(|i| segment_gap(c[i], c[(i + 1) % 4], a, b) >= reach - 1.0))
     })
 }
 
