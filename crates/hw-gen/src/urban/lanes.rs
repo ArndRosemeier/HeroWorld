@@ -65,6 +65,23 @@ impl LaneLoop {
         (a.lerp(b, t), (b - a).normalize_or(DVec2::Y))
     }
 
+    /// A box round the loop from `s0` to `s1` metres along it; None when
+    /// the stretch runs over the loop's start or end (or is empty).
+    pub fn stretch_box(&self, s0: f64, s1: f64) -> Option<(DVec2, DVec2)> {
+        if self.pts.len() < 2 || s0 < 0.0 || s1 > self.len() || s1 < s0 {
+            return None;
+        }
+        let ((k0, t0), (k1, t1)) = (locate(&self.at, s0), locate(&self.at, s1));
+        let first = self.pts[k0].lerp(self.pts[k0 + 1], t0);
+        let last = self.pts[k1].lerp(self.pts[k1 + 1], t1);
+        let (mut lo, mut hi) = (first.min(last), first.max(last));
+        for p in &self.pts[k0 + 1..=k1] {
+            lo = lo.min(*p);
+            hi = hi.max(*p);
+        }
+        Some((lo, hi))
+    }
+
     /// Stretches of the loop inside each grid cell of `cell` metres:
     /// (cell, from, to) in distance along the loop.
     pub fn spans(&self, cell: f64) -> Vec<((i64, i64), f64, f64)> {

@@ -568,7 +568,17 @@ pub(super) struct SurfacePiece {
 pub(super) struct SurfaceTile {
     pieces: Vec<SurfacePiece>,
     joins: Vec<RoadJoin>,
+    /// The tile's low corner.
+    lo: DVec2,
+    /// Which pieces and joins (their numbers, joins after the pieces) reach
+    /// into each of the tile's [`SUB`] x [`SUB`] squares: a walker's every
+    /// step asks for the height here, and a tile in the centre holds a
+    /// hundred pieces of which a point lies on two or three.
+    squares: Vec<Vec<u32>>,
 }
+
+/// A surface tile's squares along one side.
+const SUB: usize = 8;
 
 /// The quad from offset `a` to `b` between two strip points.
 fn quad(p: (DVec2, DVec2), q: (DVec2, DVec2), a: f64, b: f64) -> [DVec2; 4] {
@@ -631,33 +641,76 @@ impl SurfaceTile {
                     || j.at.y + r.y < lo.y)
             })
             .collect();
-        Self { pieces, joins }
+        let mut tile = Self {
+            pieces,
+            joins,
+            lo,
+            squares: vec![Vec::new(); SUB * SUB],
+        };
+        let side = SURFACE_TILE / SUB as f64;
+        let boxes =
+            (tile.pieces.iter().map(|s| (s.lo, s.hi))).chain((tile.joins.iter()).map(|j| {
+                let r = DVec2::splat(j.pavement.max(j.carriage));
+                (j.at - r, j.at + r)
+            }));
+        for (n, (a, b)) in boxes.enumerate() {
+            for (i, square) in tile.squares.iter_mut().enumerate() {
+                let c = lo + DVec2::new((i % SUB) as f64, (i / SUB) as f64) * side;
+                let d = c + DVec2::splat(side);
+                if !(a.x > d.x || b.x < c.x || a.y > d.y || b.y < c.y) {
+                    square.push(n as u32);
+                }
+            }
+        }
+        tile
+    }
+
+    /// The square of the tile that holds `p`, if `p` is on the tile.
+    fn square(&self, p: DVec2) -> Option<&[u32]> {
+        let side = SURFACE_TILE / SUB as f64;
+        let l = (p - self.lo) / side;
+        let on = |v: f64| (0.0..=SUB as f64).contains(&v);
+        (self.squares.len() == SUB * SUB && on(l.x) && on(l.y)).then(|| {
+            let at = |v: f64| (v as usize).min(SUB - 1);
+            &self.squares[at(l.y) * SUB + at(l.x)][..]
+        })
     }
 
     /// The highest road lift at `p`, if `p` is on a road.
     pub(super) fn lift_at(&self, p: DVec2) -> Option<f64> {
-        let mut best: Option<f64> = None;
-        for s in &self.pieces {
-            if p.x < s.lo.x || p.x > s.hi.x || p.y < s.lo.y || p.y > s.hi.y {
-                continue;
-            }
-            let lift = if inside(&s.carriage, p) {
-                s.carriage_lift
-            } else if inside(&s.pavement, p) {
-                s.pavement_lift
-            } else {
-                continue;
-            };
-            best = Some(best.map_or(lift, |b: f64| b.max(lift)));
+        match self.square(p) {
+            Some(square) => self.lift_of(p, square.iter().map(|&n| n as usize)),
+            // Off the tile (nobody asks there): every piece.
+            None => self.lift_of(p, 0..self.pieces.len() + self.joins.len()),
         }
-        for j in &self.joins {
-            let d = j.at.distance(p);
-            let lift = if d < j.carriage {
-                j.carriage_lift
-            } else if d < j.pavement {
-                j.pavement_lift
+    }
+
+    /// The highest lift at `p` among the pieces and joins numbered `which`
+    /// (joins after the pieces).
+    fn lift_of(&self, p: DVec2, which: impl Iterator<Item = usize>) -> Option<f64> {
+        let mut best: Option<f64> = None;
+        for n in which {
+            let lift = if let Some(s) = self.pieces.get(n) {
+                if p.x < s.lo.x || p.x > s.hi.x || p.y < s.lo.y || p.y > s.hi.y {
+                    continue;
+                }
+                if inside(&s.carriage, p) {
+                    s.carriage_lift
+                } else if inside(&s.pavement, p) {
+                    s.pavement_lift
+                } else {
+                    continue;
+                }
             } else {
-                continue;
+                let j = &self.joins[n - self.pieces.len()];
+                let d = j.at.distance(p);
+                if d < j.carriage {
+                    j.carriage_lift
+                } else if d < j.pavement {
+                    j.pavement_lift
+                } else {
+                    continue;
+                }
             };
             best = Some(best.map_or(lift, |b: f64| b.max(lift)));
         }
@@ -889,5 +942,38 @@ mod tests {
                 check_town(seed, people, 300.0);
             }
         }
+    }
+
+    /// A tile's squares only say where to look: the height at a point is
+    /// the one found by going through every piece and join of the tile.
+    #[test]
+    #[ignore = "daily (slow blocker): scripts/check.sh --daily, and CI's first run of the day"]
+    fn the_squares_give_the_lift_of_every_piece() {
+        use crate::urban::TownParams;
+        let w = TownWorld::generate(
+            hw_core::Seed(3),
+            TownParams::sample(hw_core::Seed(3), 20_000.0),
+        );
+        let (core, _) = w.spawn_line();
+        let (mut on_road, mut off_road) = (0, 0);
+        for i in -150..=150 {
+            for j in -150..=150 {
+                // Every fourth point on a square's edge.
+                let step = if (i + j) % 4 == 0 { 4.0 } else { 3.7 };
+                let p = (core / 8.0).floor() * 8.0 + DVec2::new(i as f64, j as f64) * step;
+                let tile = w.surface_tile(tile_key(p));
+                let all = tile.lift_of(p, 0..tile.pieces.len() + tile.joins.len());
+                assert_eq!(tile.lift_at(p), all, "at {p}");
+                if all.is_some() {
+                    on_road += 1;
+                } else {
+                    off_road += 1;
+                }
+            }
+        }
+        assert!(
+            on_road > 5000 && off_road > 5000,
+            "{on_road} on a road, {off_road} off"
+        );
     }
 }

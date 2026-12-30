@@ -449,3 +449,28 @@ fn the_rock_is_known_to_reach_under_every_void() {
         assert_eq!(w.carved_below(far, far + DVec2::splat(32.0)), None);
     }
 }
+
+/// The answer remembered by cell is the answer worked out point by point,
+/// near the openings (stations, ways up, the lab) and far from them.
+#[test]
+#[ignore = "daily (slow blocker): scripts/check.sh --daily, and CI's first run of the day"]
+fn an_opening_is_near_by_cell_as_it_is_point_by_point() {
+    let w = town(3, 20_000.0);
+    let (core, _) = w.spawn_line();
+    let (mut near, mut far) = (0, 0);
+    // A grid of 7 m over 1.4 km: every 16 m cell several times, at
+    // different points.
+    for i in -100..=100 {
+        for j in -100..=100 {
+            let p = core + DVec2::new(i as f64 * 7.0 + 0.3, j as f64 * 7.0 - 1.1);
+            let plain = w.openings_within(p, 0.0);
+            assert_eq!(w.deep_opening_near(p), plain, "at {p}");
+            if plain {
+                near += 1;
+            } else {
+                far += 1;
+            }
+        }
+    }
+    assert!(near > 100 && far > 100, "{near} near, {far} far");
+}

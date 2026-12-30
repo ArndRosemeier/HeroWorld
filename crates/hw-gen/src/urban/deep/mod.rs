@@ -42,9 +42,9 @@ use super::underground::{Underground, Void, VoidKind};
 use super::world::TownWorld;
 use glam::{DVec2, DVec3};
 use hw_core::Seed;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 /// Side of a deep tile (m).
 pub const TILE: f64 = 256.0;
@@ -512,7 +512,16 @@ pub struct Deep {
     /// (worked out alone, without planning the tile; one short list per
     /// tile the tube runs through).
     exits: Mutex<BTreeMap<TileKey, Arc<Vec<DVec2>>>>,
+    /// Can a street stair's opening lie near a point of this cell
+    /// ([`OPENING_CELL`] metres)? Walkers ask [`TownWorld::deep_matters`] for
+    /// every point they test, almost always far from any opening.
+    openings: RwLock<HashMap<(i64, i64), bool>>,
 }
+
+/// The cells [`TownWorld::deep_opening_near`] remembers its answer by (m).
+const OPENING_CELL: f64 = 16.0;
+/// No more cells than this are remembered (a megalopolis walked all over).
+const OPENING_CELLS: usize = 200_000;
 
 #[derive(Default)]
 struct Cache {
@@ -542,6 +551,7 @@ impl Deep {
             lair: OnceLock::new(),
             cache: Mutex::new(Cache::default()),
             exits: Mutex::new(BTreeMap::new()),
+            openings: RwLock::new(HashMap::new()),
         }
     }
 
@@ -779,12 +789,43 @@ impl TownWorld {
     /// station, the lab or a way up from the tube). Cheap, and plans no
     /// tile: ask it before the other `deep_` queries on hot paths.
     pub fn deep_matters(&self, p: DVec2, y: f64) -> bool {
-        y < self.ground(p) - 0.5
-            || self.tube().station_within(p, 95.0)
+        y < self.ground(p) - 0.5 || self.deep_opening_near(p)
+    }
+
+    /// The part of [`Self::deep_matters`] that does not ask for a height:
+    /// does a street stair's opening lie near `p`?
+    pub fn deep_opening_near(&self, p: DVec2) -> bool {
+        // First by cell, remembered: can any point of the cell be near one?
+        let k = hw_core::grid::cell(p, OPENING_CELL);
+        let known = self
+            .deep_state()
+            .openings
+            .read()
+            .expect("openings")
+            .get(&k)
+            .copied();
+        let maybe = known.unwrap_or_else(|| {
+            let (lo, hi) = hw_core::grid::cell_box(k, OPENING_CELL);
+            // Half the cell's diagonal, and a little for rounding.
+            let more = lo.distance(hi) * 0.5 + 0.01;
+            let maybe = self.openings_within((lo + hi) * 0.5, more);
+            let mut cells = self.deep_state().openings.write().expect("openings");
+            if cells.len() >= OPENING_CELLS {
+                cells.clear();
+            }
+            cells.insert(k, maybe);
+            maybe
+        });
+        maybe && self.openings_within(p, 0.0)
+    }
+
+    /// Is a street stair's opening within its reach and `more` metres of `p`?
+    fn openings_within(&self, p: DVec2, more: f64) -> bool {
+        self.tube().station_within(p, 95.0 + more)
             || self
                 .lair_site()
-                .is_some_and(|l| l.centre.distance(p) < 110.0)
-            || self.tube_exit_near(p, 12.0)
+                .is_some_and(|l| l.centre.distance(p) < 110.0 + more)
+            || self.tube_exit_near(p, 12.0 + more)
     }
 
     /// Does a way up from the tube come out within `r` of `p`? Ways up

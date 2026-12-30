@@ -1337,6 +1337,15 @@ impl Traffic {
                     }
                     let path = &self.ground[lane as usize].path;
                     let len = path.len();
+                    // A stretch whose box stays out of the circle has no
+                    // point in it: most of a cell's stretches, for a
+                    // villain's few metres. (Walking them metre by metre
+                    // for 120 blockers took 2 ms of every tick.)
+                    if let Some((lo, hi)) = path.stretch_box(s0 - 1.0, s1 + 1.0) {
+                        if c.clamp(lo, hi).distance(c) >= r + 1e-6 {
+                            continue;
+                        }
+                    }
                     let inside = |s: f64| path.sample(s).0.distance(c) < r;
                     let mut was = inside(s0 - 1.0);
                     let mut s = s0;
@@ -2233,6 +2242,52 @@ mod tests {
                 }
             }
         }
+    }
+
+    /// Stretches are skipped by their box: the holds must be the ones found
+    /// by walking every stretch of the cells round the spot.
+    #[test]
+    #[ignore = "daily (slow blocker): scripts/check.sh --daily, and CI's first run of the day"]
+    fn holds_are_the_same_as_walking_every_stretch() {
+        let mut t = traffic();
+        let mut held = 0;
+        for (n, r) in [2.3, 9.0, 20.0, 70.0]
+            .into_iter()
+            .cycle()
+            .take(200)
+            .enumerate()
+        {
+            let li = (n * 37) % t.ground.len();
+            let len = t.ground[li].path.len();
+            let (on, dir) = t.ground[li].path.sample(len * (n as f64 * 0.137).fract());
+            let c = on + dir.perp() * (n % 5) as f64 * r * 0.3;
+            let mut plain = vec![Vec::new(); t.ground.len()];
+            let (c0, c1) = (cell_of(c - DVec2::splat(r)), cell_of(c + DVec2::splat(r)));
+            for x in c0.0..=c1.0 {
+                for (_, list) in t.grid.range((x, c0.1)..=(x, c1.1)) {
+                    for &(_, lane, s0, s1) in list.iter().filter(|e| !e.0) {
+                        let path = &t.ground[lane as usize].path;
+                        let mut was = path.sample(s0 - 1.0).0.distance(c) < r;
+                        for k in 0..=(s1 + 1.0 - s0).floor() as usize {
+                            let s = s0 + k as f64;
+                            let now = path.sample(s).0.distance(c) < r;
+                            if now && !was {
+                                plain[lane as usize].push(s.rem_euclid(path.len()));
+                            }
+                            was = now;
+                        }
+                    }
+                }
+            }
+            for h in &mut plain {
+                h.sort_by(f64::total_cmp);
+                h.dedup_by(|a, b| (*a - *b).abs() < 3.0);
+            }
+            t.set_blockers(&[], &[(c, r)]);
+            assert_eq!(t.holds, plain, "round {c} within {r} m");
+            held += plain.iter().map(Vec::len).sum::<usize>();
+        }
+        assert!(held > 200, "{held} holds");
     }
 
     #[test]

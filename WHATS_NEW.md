@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.384 (2026-12-30)
+
+- Big fights cost the game less: with 300 villains round a hero, working out one step of the world takes about a third less time (they asked for the height of the ground and for nearby ways underground several times per step, and the road's height went through every piece of road nearby). Cars held up by trouble are found faster too. Nothing behaves differently.
+
 ## 0.383 (2026-12-30)
 
 - Under the hood: a note to the engine on what the game needs to play its music without holding a whole piece in memory. Nothing changes in play.

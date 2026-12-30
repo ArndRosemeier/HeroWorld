@@ -1392,15 +1392,36 @@ impl Obstacles {
     /// asks eighteen points per cell (`nav::standable`): asked one by one,
     /// a search took 17 ms on average and up to 80.
     pub fn all_passable(&self, centre: DVec2, r: f64, points: &[DVec3]) -> bool {
-        if points.iter().any(|&q| self.rock_at(q)) {
-            return false;
+        // Points come one above the other (knee and head): the ground under
+        // a point, and whether a way down opens by it, are asked once per
+        // place, not once per point.
+        if self.under.is_some() {
+            let mut last: Option<(DVec2, f64)> = None;
+            for &q in points {
+                let at = DVec2::new(q.x, q.z);
+                let ground = match last {
+                    Some((p, g)) if p == at => g,
+                    _ => self.ground_at(at),
+                };
+                last = Some((at, ground));
+                if self.rock_under(q, ground) {
+                    return false;
+                }
+            }
         }
         let mut sets = self.near_with(centre, r, false);
         if let Some(d) = &self.deep {
-            if points
-                .iter()
-                .any(|q| d.town.deep_matters(DVec2::new(q.x, q.z), q.y))
-            {
+            let mut last: Option<(DVec2, f64, bool)> = None;
+            let matters = points.iter().any(|q| {
+                let at = DVec2::new(q.x, q.z);
+                let (ground, opening) = match last {
+                    Some((p, g, o)) if p == at => (g, o),
+                    _ => (d.town.ground(at), d.town.deep_opening_near(at)),
+                };
+                last = Some((at, ground, opening));
+                opening || q.y < ground - 0.5
+            });
+            if matters {
                 sets.extend(d.near(centre, r).into_iter().map(SolidSet::Shared));
             }
         }
@@ -1457,11 +1478,21 @@ impl Obstacles {
 
     /// Rock round the underground's open spaces.
     fn rock_at(&self, p: DVec3) -> bool {
+        if self.under.is_none() {
+            return false;
+        }
+        let q = DVec2::new(p.x, p.z);
+        self.rock_under(p, self.ground_at(q))
+    }
+
+    /// [`Self::rock_at`] for a point whose open ground (`ground_at`) the
+    /// caller already has: points one above the other share it.
+    fn rock_under(&self, p: DVec3, ground: f64) -> bool {
         let Some(u) = &self.under else {
             return false;
         };
         let q = DVec2::new(p.x, p.z);
-        if p.y >= self.ground_at(q) - 0.2 {
+        if p.y >= ground - 0.2 {
             return false;
         }
         let deep = self.deep_town(q, p.y);
@@ -1609,16 +1640,48 @@ impl Obstacles {
     /// [`Obstacles::floor_under`] with `step` as the ledge height that
     /// counts as stepped onto (`max_y` is the highest floor reached).
     fn floor_under_by(&self, p: DVec2, max_y: f64, step: f64) -> f64 {
-        let mut best = self.ground_for(p, max_y - step);
-        for s in self
-            .near_at(p, 0.0, max_y - step)
-            .iter()
-            .flat_map(|x| x.iter())
-        {
+        // Whether the deep underground matters here is asked once, for the
+        // ground and for what stands on it.
+        let y = max_y - step;
+        let deep = self.deep_at(p, y);
+        let ground = self.ground_under(p, y, deep);
+        self.floor_over(p, max_y, deep, ground)
+    }
+
+    /// The deep underground's solids, when they matter for something at
+    /// height `y` over `p`.
+    fn deep_at(&self, p: DVec2, y: f64) -> Option<&DeepSolids> {
+        self.deep.as_ref().filter(|d| d.town.deep_matters(p, y))
+    }
+
+    /// [`Self::ground_for`], for a caller that has asked [`Self::deep_at`].
+    fn ground_under(&self, p: DVec2, y: f64, deep: Option<&DeepSolids>) -> f64 {
+        let shallow = self.under.as_ref().and_then(|u| u.floor_for(p, y));
+        let low = deep.and_then(|d| d.town.deep_floor_for(p, y));
+        match (shallow, low) {
+            (Some(a), Some(b)) => a.max(b),
+            (a, b) => a.or(b).unwrap_or_else(|| self.ground_at(p)),
+        }
+    }
+
+    /// The floor under `p` no higher than `max_y`: the open `ground` there
+    /// ([`Self::ground_under`]) or the top of something standing on it.
+    fn floor_over(&self, p: DVec2, max_y: f64, deep: Option<&DeepSolids>, ground: f64) -> f64 {
+        let mut best = ground;
+        let mut sets = self.near_with(p, 0.0, true);
+        if let Some(d) = deep {
+            sets.extend(d.near(p, 0.0).into_iter().map(SolidSet::Shared));
+        }
+        for s in sets.iter().flat_map(|x| x.iter()) {
+            // Heights first: next to a tower most of its walls and desks
+            // are above, and one that is no higher than what was found
+            // changes nothing.
+            if s.y1 > max_y || s.y1 <= best {
+                continue;
+            }
             let l = s.to_local(p);
-            if l.x >= s.min.x && l.x <= s.max.x && l.y >= s.min.y && l.y <= s.max.y && s.y1 <= max_y
-            {
-                best = best.max(s.y1);
+            if l.x >= s.min.x && l.x <= s.max.x && l.y >= s.min.y && l.y <= s.max.y {
+                best = s.y1;
             }
         }
         best
@@ -1725,7 +1788,11 @@ impl Obstacles {
             let q = DVec2::new(next.x, next.z);
             let ref_y = body.pos.y.max(next.y);
             let bank = |at: DVec2| self.ground_for(at, ref_y) > ref_y + step;
-            if bank(q) {
+            // The ground at the spot is asked once: for the bank here, and
+            // for the floor below when nothing moved the body since.
+            let deep = self.deep_at(q, ref_y);
+            let ground = self.ground_under(q, ref_y, deep);
+            if ground > ref_y + step {
                 // The bank is a wall: slide along it (the move less its
                 // part into the wall, the wall's direction found from
                 // which way the bank lies round the spot) instead of
@@ -1790,11 +1857,12 @@ impl Obstacles {
                 }
             }
             // Land on whatever is below, stepping up small ledges.
-            let floor = self.floor_under_by(
-                DVec2::new(next.x, next.z),
-                next.y.max(body.pos.y) + step,
-                step,
-            );
+            let (at, max_y) = (DVec2::new(next.x, next.z), next.y.max(body.pos.y) + step);
+            let floor = if at == q && max_y - step == ref_y {
+                self.floor_over(at, max_y, deep, ground)
+            } else {
+                self.floor_under_by(at, max_y, step)
+            };
             // Stepping down: still on the ground if it is no more than a
             // step below the feet.
             let step_down = on_ground && body.vel.y <= 0.0 && next.y - floor <= STEP;
