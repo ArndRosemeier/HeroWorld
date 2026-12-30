@@ -520,7 +520,7 @@ fn draw_thing(
     world: &mut World,
     frame: &Frame,
     h: &hw_net::EntityState,
-    heroes: &Vec<hw_net::EntityState>,
+    heroes: &[hw_net::EntityState],
 ) -> EngineResult<bool> {
     if h.kind == hw_net::EntityKind::Taxi
         || h.kind == hw_net::EntityKind::Capsule
