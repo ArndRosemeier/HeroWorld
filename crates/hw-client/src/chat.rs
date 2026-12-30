@@ -272,8 +272,8 @@ impl ChatLog {
         .title_bar(false)
         .resizable(true)
         .collapsible(false)
+        .default_size(crate::layout::size_of("chat", &frame).unwrap_or(egui::vec2(width, 160.0)))
         .frame(frame)
-        .default_size(crate::layout::size_of("chat").unwrap_or(egui::vec2(width, 160.0)))
         .min_size(egui::vec2(220.0, 80.0))
         .show(ctx, |ui| {
             ui.horizontal(|ui| {

@@ -152,8 +152,8 @@ impl Team {
         .title_bar(false)
         .resizable(true)
         .collapsible(false)
+        .default_size(crate::layout::size_of("team", &frame).unwrap_or(hint))
         .frame(frame)
-        .default_size(crate::layout::size_of("team").unwrap_or(hint))
         .min_size(egui::vec2(120.0, 60.0))
         .show(ctx, |ui| {
             ui.label(

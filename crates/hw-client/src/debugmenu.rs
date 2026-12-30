@@ -217,6 +217,8 @@ impl DebugMenu {
             return out;
         }
         let mut open = self.open;
+        let frame = egui::Frame::window(&ctx.style())
+            .fill(egui::Color32::from_rgba_unmultiplied(18, 22, 30, 238));
         let resp = crate::layout::window_free(
             ctx,
             egui::Window::new("Debug  (Ctrl+Shift+F12)"),
@@ -228,11 +230,11 @@ impl DebugMenu {
         .open(&mut open)
         .collapsible(false)
         .resizable(true)
-        .default_size(crate::layout::size_of("debug menu").unwrap_or(egui::vec2(460.0, 560.0)))
-        .frame(
-            egui::Frame::window(&ctx.style())
-                .fill(egui::Color32::from_rgba_unmultiplied(18, 22, 30, 238)),
+        .default_size(
+            crate::layout::size_under_title("debug menu", &frame, ctx)
+                .unwrap_or(egui::vec2(460.0, 560.0)),
         )
+        .frame(frame)
         .show(ctx, |ui| {
             if !info.local && self.tab != Tab::Log {
                 ui.label("The debug menu works only in your own world (single player).");

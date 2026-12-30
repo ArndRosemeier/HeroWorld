@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.391 (2026-12-30)
+
+- The chat window, the team frame and the debug menu keep the size you gave them. They used to come back a little larger with every start of the game.
+
 ## 0.390 (2026-12-30)
 
 - Nothing new to see: the game's main program was tidied up inside, so that it is easier to work on. Play is unchanged.

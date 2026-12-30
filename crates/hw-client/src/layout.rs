@@ -700,10 +700,30 @@ pub fn window_centered<'a>(
     }
 }
 
-/// A resizable window's saved size, if it was resized (give it to
-/// `default_size`, after the window's other settings).
-pub fn size_of(key: &str) -> Option<egui::Vec2> {
-    with(|s| s.windows.get(key).and_then(|w| w.size))
+/// A resizable window's saved size, if it was resized, as what goes inside
+/// its `frame` (give it to `default_size`, after the window's other
+/// settings). What is saved is the whole window with its margins and border,
+/// and egui's `default_size` is what lies within them: handing the saved size
+/// back as it is made a window larger with every start.
+pub fn size_of(key: &str, frame: &egui::Frame) -> Option<egui::Vec2> {
+    with(|s| s.windows.get(key).and_then(|w| w.size)).map(|outer| within(outer, frame))
+}
+
+/// The same for a window with a title bar (the debug menu), whose height
+/// is not room for the content either (egui: the title's line, at least a
+/// button high, within the frame's margin, and a border's width below it).
+pub fn size_under_title(key: &str, frame: &egui::Frame, ctx: &egui::Context) -> Option<egui::Vec2> {
+    let style = ctx.style();
+    let line = ctx
+        .fonts(|f| f.row_height(&egui::TextStyle::Heading.resolve(&style)))
+        .max(style.spacing.interact_size.y);
+    let bar = line + frame.inner_margin.sum().y + frame.stroke.width;
+    size_of(key, frame).map(|s| egui::vec2(s.x, (s.y - bar).max(0.0)))
+}
+
+/// The room inside a window of this size with this frame.
+fn within(outer: egui::Vec2, frame: &egui::Frame) -> egui::Vec2 {
+    (outer - frame.total_margin().sum()).max(egui::Vec2::ZERO)
 }
 
 /// Saves where a window ended up (after it was shown): `rect` is its
@@ -889,6 +909,19 @@ mod tests {
             egui::pos2(resolve(sp.x, to.x, size.x), resolve(sp.y, to.y, size.y)),
             size,
         )
+    }
+
+    #[test]
+    fn a_saved_size_comes_back_as_the_room_inside_the_frame() {
+        // The chat's frame: 10 and 7 of margin, a border of 1.5.
+        let frame = egui::Frame::new()
+            .stroke(egui::Stroke::new(1.5_f32, egui::Color32::WHITE))
+            .inner_margin(egui::Margin::symmetric(10, 7));
+        let outer = egui::vec2(404.0, 177.0);
+        let inside = within(outer, &frame);
+        assert_eq!(inside, egui::vec2(381.0, 160.0));
+        // Drawn again with that inside, the window is as large as it was.
+        assert_eq!(inside + frame.total_margin().sum(), outer);
     }
 
     #[test]
