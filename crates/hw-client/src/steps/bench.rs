@@ -42,7 +42,7 @@ pub(crate) fn bench_run(
             }
             Step::Done => {
                 let gpu = world.gpu_info().map_or("unknown".into(), |g| {
-                    format!("{} ({}, driver {})", game.name, g.backend, g.driver_info)
+                    format!("{} ({}, driver {})", g.name, g.backend, g.driver_info)
                 });
                 let facts = [
                     ("GPU", gpu),
