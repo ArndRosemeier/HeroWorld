@@ -611,9 +611,7 @@ impl CityEvents {
         let work = move || {
             let _ = tx.send(craft_for(&town, &solids, &sites));
         };
-        let spawned = std::thread::Builder::new()
-            .name("event craft".into())
-            .spawn(work.clone());
+        let spawned = hw_core::worker::service("event craft", work.clone());
         if spawned.is_err() {
             // No thread to be had: here and now, as before.
             work();

@@ -207,10 +207,10 @@ impl Title {
     pub fn new(profile: Profile) -> Self {
         // The theme is three minutes: decode it off the main thread.
         let (tx, rx) = channel();
-        std::thread::spawn(move || {
-            engine::parallel::background_thread();
+        engine::parallel::spawn_background("title theme", move || {
             let _ = tx.send(Sound::from_bytes(THEME.to_vec()));
-        });
+        })
+        .expect("a thread for title theme");
         let start = std::env::var("HW_TITLE_TIME")
             .ok()
             .and_then(|s| s.parse::<f32>().ok())

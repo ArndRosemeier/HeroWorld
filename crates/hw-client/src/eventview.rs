@@ -479,10 +479,10 @@ impl EventView {
         match &self.loading {
             None => {
                 let (tx, rx) = std::sync::mpsc::channel();
-                std::thread::spawn(move || {
-                    engine::parallel::background_thread();
+                engine::parallel::spawn_background("event sounds", move || {
                     let _ = tx.send(make_sounds());
-                });
+                })
+                .expect("a thread for event sounds");
                 self.loading = Some(rx);
             }
             Some(rx) => {

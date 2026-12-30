@@ -209,13 +209,10 @@ impl DamageView {
             };
             let frame = Frame::of(&plan.site, base);
             let (tx, rx) = std::sync::mpsc::channel();
-            let job = std::thread::Builder::new()
-                .name("broken building".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    let made = look(&plan, &frame).map(Arc::new);
-                    let _ = tx.send(made.map_err(|e| e.to_string()));
-                });
+            let job = engine::parallel::spawn_background("broken building", move || {
+                let made = look(&plan, &frame).map(Arc::new);
+                let _ = tx.send(made.map_err(|e| e.to_string()));
+            });
             if let Err(e) = job {
                 println!("Could not start making the damage of building {i}: {e}");
                 return Ok(());

@@ -874,14 +874,11 @@ fn aim_at(input: &mut InputState, from: DVec3, to: DVec3) {
 /// Runs a Herobot on a thread of its own, in real time, until it is home
 /// or the game ends.
 pub fn spawn(p: Params) -> std::thread::JoinHandle<()> {
-    std::thread::Builder::new()
-        .name(p.name.clone())
-        .spawn(move || run(p))
+    engine::parallel::spawn_background(p.name.clone(), move || run(p))
         .expect("a thread for the Herobot")
 }
 
 fn run(p: Params) {
-    engine::parallel::background_thread();
     let Ok(mut conn) = Connection::open(p.addr, &p.name) else {
         return;
     };

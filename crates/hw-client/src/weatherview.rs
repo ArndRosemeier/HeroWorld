@@ -305,13 +305,10 @@ impl WeatherView {
         // The shapes are made on a worker; nothing shows until they are in.
         let pending = tower.clone().map(|l| {
             let (tx, rx) = channel();
-            std::thread::Builder::new()
-                .name("weather parts".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    let _ = tx.send(parts(&l));
-                })
-                .expect("spawn the weather parts worker");
+            engine::parallel::spawn_background("weather parts", move || {
+                let _ = tx.send(parts(&l));
+            })
+            .expect("spawn the weather parts worker");
             rx
         });
         Self {

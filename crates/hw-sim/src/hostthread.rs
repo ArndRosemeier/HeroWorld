@@ -153,9 +153,7 @@ impl HostThread {
         let (cmds, rx) = channel::<Cmd>();
         let (tx, views) = channel::<Published>();
         let voice = host.voice_box();
-        let thread = std::thread::Builder::new()
-            .name("hw-server".into())
-            .spawn(move || run(host, me, rx, tx))
+        let thread = hw_core::worker::service("hw-server", move || run(host, me, rx, tx))
             .expect("start the server thread");
         let mut s = Self {
             me,

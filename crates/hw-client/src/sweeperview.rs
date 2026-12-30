@@ -50,13 +50,10 @@ impl SweeperView {
         if self.body.is_none() {
             if self.pending.is_none() {
                 let (tx, rx) = channel();
-                std::thread::Builder::new()
-                    .name("hw-sweepers".into())
-                    .spawn(move || {
-                        engine::parallel::background_thread();
-                        let _ = tx.send(models());
-                    })
-                    .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+                engine::parallel::spawn_background("hw-sweepers", move || {
+                    let _ = tx.send(models());
+                })
+                .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
                 self.pending = Some(rx);
             }
             let Some(Ok((body, brush))) = self.pending.as_ref().map(|r| r.try_recv()) else {

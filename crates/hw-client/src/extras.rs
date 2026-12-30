@@ -226,14 +226,11 @@ impl ExtrasLoad {
     pub fn start(town: Arc<TownWorld>, green: Arc<Greenery>) -> Self {
         let (tx, rx) = channel();
         let t = town.clone();
-        std::thread::Builder::new()
-            .name("town extras".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                // Nobody waiting any more (the title switched worlds): fine.
-                let _ = tx.send(ExtrasParts::build(&t, background_threads()));
-            })
-            .expect("town extras worker");
+        engine::parallel::spawn_background("town extras", move || {
+            // Nobody waiting any more (the title switched worlds): fine.
+            let _ = tx.send(ExtrasParts::build(&t, background_threads()));
+        })
+        .expect("town extras worker");
         Self {
             worker: Some(rx),
             ..Self::empty(town, green)

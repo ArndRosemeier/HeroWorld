@@ -391,105 +391,102 @@ impl People {
         let (jobs, rx) = channel::<Job>();
         let (tx, done) = channel();
         let (cat_tx, catalog) = channel();
-        std::thread::Builder::new()
-            .name("people".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                let load = || {
-                    let t0 = std::time::Instant::now();
-                    let b = CharacterBuilder::load(&packs)
-                        .map_err(|e| format!("loading {}: {e}", packs.display()));
-                    if b.is_ok() {
-                        eprintln!("Actors packs loaded in {:.1} s", t0.elapsed().as_secs_f64());
-                    }
-                    b
-                };
-                let mut builder = match load() {
-                    Ok(b) => b,
-                    Err(e) => {
-                        let _ = tx.send(Err(e));
-                        return;
-                    }
-                };
-                // What heroes may wear, for the creator.
-                builder.allow(&allow(true));
-                let _ = cat_tx.send(hero_catalog(builder.catalog()));
-                let mut builder = Some((builder, Halves::default()));
-                // Heroes before villains before citizens, whatever order
-                // they were asked in.
-                let mut queue: Vec<Job> = Vec::new();
-                loop {
-                    while let Ok(j) = rx.try_recv() {
-                        queue.push(j);
-                    }
-                    if queue.is_empty() {
-                        // Idle: the builder's caches (decoded pack textures,
-                        // garment meshes: most of a gigabyte after the
-                        // start-up looks) go; the next job loads it anew.
-                        let next = match builder {
-                            Some(_) => rx.recv_timeout(IDLE_DROP),
-                            None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
-                        };
-                        match next {
-                            Ok(j) => queue.push(j),
-                            Err(RecvTimeoutError::Timeout) => builder = None,
-                            Err(RecvTimeoutError::Disconnected) => return,
-                        }
-                        continue;
-                    }
-                    // Of the creator's previews only the newest counts.
-                    if let Some(last) = queue.iter().rposition(|j| j.preview) {
-                        let mut i = 0;
-                        queue.retain(|j| {
-                            i += 1;
-                            !j.preview || i - 1 == last
-                        });
-                    }
-                    let i = queue
-                        .iter()
-                        .position(|j| matches!(j.who, Who::Hero(_) | Who::Look(_)))
-                        .or_else(|| queue.iter().position(|j| matches!(j.who, Who::Villain(..))))
-                        .unwrap_or(0);
-                    let job = queue.remove(i);
-                    let (b, halves) = match &mut builder {
-                        Some(b) => (&mut b.0, &mut b.1),
-                        None => match load() {
-                            Ok(b) => {
-                                let b = builder.insert((b, Halves::default()));
-                                (&mut b.0, &mut b.1)
-                            }
-                            Err(e) => {
-                                if tx.send(Err(e)).is_err() {
-                                    return;
-                                }
-                                continue;
-                            }
-                        },
-                    };
-                    let t = std::time::Instant::now();
-                    let r = build_sharing_with(
-                        b,
-                        halves,
-                        &job.who,
-                        job.seed,
-                        job.config.as_ref(),
-                        job.metahuman.as_ref(),
-                    );
-                    if let Ok(b) = &r {
-                        eprintln!(
-                            "built {:?} in {:.2} s ({} meshes, {} MB of maps)",
-                            b.who,
-                            t.elapsed().as_secs_f64(),
-                            b.model.meshes.len(),
-                            map_bytes(&b.model) >> 20
-                        );
-                    }
-                    if tx.send(r).is_err() {
-                        return;
-                    }
+        engine::parallel::spawn_background("people", move || {
+            let load = || {
+                let t0 = std::time::Instant::now();
+                let b = CharacterBuilder::load(&packs)
+                    .map_err(|e| format!("loading {}: {e}", packs.display()));
+                if b.is_ok() {
+                    eprintln!("Actors packs loaded in {:.1} s", t0.elapsed().as_secs_f64());
                 }
-            })
-            .expect("start the people thread");
+                b
+            };
+            let mut builder = match load() {
+                Ok(b) => b,
+                Err(e) => {
+                    let _ = tx.send(Err(e));
+                    return;
+                }
+            };
+            // What heroes may wear, for the creator.
+            builder.allow(&allow(true));
+            let _ = cat_tx.send(hero_catalog(builder.catalog()));
+            let mut builder = Some((builder, Halves::default()));
+            // Heroes before villains before citizens, whatever order
+            // they were asked in.
+            let mut queue: Vec<Job> = Vec::new();
+            loop {
+                while let Ok(j) = rx.try_recv() {
+                    queue.push(j);
+                }
+                if queue.is_empty() {
+                    // Idle: the builder's caches (decoded pack textures,
+                    // garment meshes: most of a gigabyte after the
+                    // start-up looks) go; the next job loads it anew.
+                    let next = match builder {
+                        Some(_) => rx.recv_timeout(IDLE_DROP),
+                        None => rx.recv().map_err(|_| RecvTimeoutError::Disconnected),
+                    };
+                    match next {
+                        Ok(j) => queue.push(j),
+                        Err(RecvTimeoutError::Timeout) => builder = None,
+                        Err(RecvTimeoutError::Disconnected) => return,
+                    }
+                    continue;
+                }
+                // Of the creator's previews only the newest counts.
+                if let Some(last) = queue.iter().rposition(|j| j.preview) {
+                    let mut i = 0;
+                    queue.retain(|j| {
+                        i += 1;
+                        !j.preview || i - 1 == last
+                    });
+                }
+                let i = queue
+                    .iter()
+                    .position(|j| matches!(j.who, Who::Hero(_) | Who::Look(_)))
+                    .or_else(|| queue.iter().position(|j| matches!(j.who, Who::Villain(..))))
+                    .unwrap_or(0);
+                let job = queue.remove(i);
+                let (b, halves) = match &mut builder {
+                    Some(b) => (&mut b.0, &mut b.1),
+                    None => match load() {
+                        Ok(b) => {
+                            let b = builder.insert((b, Halves::default()));
+                            (&mut b.0, &mut b.1)
+                        }
+                        Err(e) => {
+                            if tx.send(Err(e)).is_err() {
+                                return;
+                            }
+                            continue;
+                        }
+                    },
+                };
+                let t = std::time::Instant::now();
+                let r = build_sharing_with(
+                    b,
+                    halves,
+                    &job.who,
+                    job.seed,
+                    job.config.as_ref(),
+                    job.metahuman.as_ref(),
+                );
+                if let Ok(b) = &r {
+                    eprintln!(
+                        "built {:?} in {:.2} s ({} meshes, {} MB of maps)",
+                        b.who,
+                        t.elapsed().as_secs_f64(),
+                        b.model.meshes.len(),
+                        map_bytes(&b.model) >> 20
+                    );
+                }
+                if tx.send(r).is_err() {
+                    return;
+                }
+            }
+        })
+        .expect("start the people thread");
         Self {
             jobs,
             done,

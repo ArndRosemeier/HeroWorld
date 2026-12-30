@@ -4375,8 +4375,7 @@ fn main() -> EngineResult<()> {
                     let world_town = generated.world.clone();
                     let half = (generated.area.hi.x - generated.area.lo.x) * 0.5;
                     let (tx, rx) = std::sync::mpsc::channel();
-                    std::thread::spawn(move || {
-                        engine::parallel::background_thread();
+                    engine::parallel::spawn_background("town area", move || {
                         let area = std::sync::Arc::new(hw_gen::urban::area::Area::around(
                             world_town,
                             DVec2::new(x, z),
@@ -4386,7 +4385,8 @@ fn main() -> EngineResult<()> {
                         let people = hw_sim::citizens::Citizens::new(area.clone(), next.signals());
                         let next_stands = hw_sim::taxi::stands(&area);
                         let _ = tx.send((area, next, people, next_stands));
-                    });
+                    })
+                    .expect("a thread for town area");
                     area_job = Some(rx);
                 }
             }

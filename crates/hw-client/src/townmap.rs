@@ -70,31 +70,26 @@ impl TownMap {
         let (done, made) = channel();
         for n in 0..2 {
             let (queue, town, done) = (queue.clone(), town.clone(), done.clone());
-            std::thread::Builder::new()
-                .name(format!("townmap-{n}"))
-                .spawn(move || {
-                    engine::parallel::background_thread();
+            engine::parallel::spawn_background(format!("townmap-{n}"), move || loop {
+                let key = {
+                    let (lock, ready) = &*queue;
+                    let mut q = lock.lock().expect("town map queue");
                     loop {
-                        let key = {
-                            let (lock, ready) = &*queue;
-                            let mut q = lock.lock().expect("town map queue");
-                            loop {
-                                if q.stop {
-                                    return;
-                                }
-                                if let Some(k) = q.todo.pop() {
-                                    break k;
-                                }
-                                q = ready.wait(q).expect("town map queue");
-                            }
-                        };
-                        let img = picture(&mapraster::raster(&town, key));
-                        if done.send((key, img)).is_err() {
+                        if q.stop {
                             return;
                         }
+                        if let Some(k) = q.todo.pop() {
+                            break k;
+                        }
+                        q = ready.wait(q).expect("town map queue");
                     }
-                })
-                .expect("town map thread");
+                };
+                let img = picture(&mapraster::raster(&town, key));
+                if done.send((key, img)).is_err() {
+                    return;
+                }
+            })
+            .expect("town map thread");
         }
         Self {
             open: false,

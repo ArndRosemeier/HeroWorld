@@ -1087,14 +1087,15 @@ impl Sim {
         let world = area.world.clone();
         let half = (area.hi.x - area.lo.x) * 0.5;
         let (tx, rx) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
+        hw_core::worker::service("sim area", move || {
             let next = Arc::new(Area::around(world, centre, half));
             let traffic = traffic::Traffic::new(next.clone());
             // The streets as people walk them (cases: a courier's way, a
             // getaway car's), made here so no tick waits for them.
             let walks = Arc::new(streets::Streets::on_foot(next.roads.iter()));
             let _ = tx.send((next, traffic, walks));
-        });
+        })
+        .expect("a thread for sim area");
         self.area_job = Some(rx);
     }
 

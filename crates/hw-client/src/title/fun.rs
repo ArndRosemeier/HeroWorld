@@ -237,7 +237,7 @@ pub struct Fun {
 impl Fun {
     pub fn new(still: bool) -> Self {
         let (tx, rx) = channel();
-        std::thread::spawn(move || {
+        hw_core::worker::service("title pictures", move || {
             let mut out = Vec::new();
             for (pic, name, bytes) in PICS {
                 match image::load_from_memory_with_format(bytes, image::ImageFormat::Png) {
@@ -250,7 +250,8 @@ impl Fun {
                 }
             }
             let _ = tx.send(out);
-        });
+        })
+        .expect("a thread for title pictures");
         let sounds = ALL_SFX
             .iter()
             .filter_map(|&s| match Sound::from_bytes(sound_bytes(s).to_vec()) {

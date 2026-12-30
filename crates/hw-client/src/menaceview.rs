@@ -346,13 +346,10 @@ impl MenaceView {
         let job = town.town.dystopia.as_ref().map(|_| {
             let (tx, rx) = channel();
             let town = town.clone();
-            std::thread::Builder::new()
-                .name("villain quarter".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    let _ = tx.send(gather(&town));
-                })
-                .expect("a thread for the villain quarter");
+            engine::parallel::spawn_background("villain quarter", move || {
+                let _ = tx.send(gather(&town));
+            })
+            .expect("a thread for the villain quarter");
             rx
         });
         Self {

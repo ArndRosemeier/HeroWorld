@@ -388,13 +388,10 @@ impl StreetView {
         }
         if self.gear_job.is_none() {
             let (tx, rx) = channel();
-            std::thread::Builder::new()
-                .name("hw-street-gear".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    let _ = tx.send(Gear::ALL.iter().map(|g| (*g, g.levels())).collect());
-                })
-                .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+            engine::parallel::spawn_background("hw-street-gear", move || {
+                let _ = tx.send(Gear::ALL.iter().map(|g| (*g, g.levels())).collect());
+            })
+            .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
             self.gear_job = Some(rx);
         }
         let Some(Ok(levels)) = self.gear_job.as_ref().map(|r| r.try_recv()) else {
@@ -420,34 +417,31 @@ impl StreetView {
             let (ask, asks) = channel::<Ask>();
             let (tell, answers) = channel();
             let life = self.life.clone();
-            std::thread::Builder::new()
-                .name("hw-street".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    while let Ok(mut a) = asks.recv() {
-                        // Only the newest question matters.
-                        while let Ok(newer) = asks.try_recv() {
-                            a = newer;
-                        }
-                        let mut shows: Vec<Arc<Show>> = life
-                            .shows_near(&a.citizens, a.at, REACH, a.time, a.hour)
-                            .into_iter()
-                            .filter(|s| s.active(a.time))
-                            .collect();
-                        shows.sort_by(|x, y| {
-                            x.site
-                                .at
-                                .distance(a.at)
-                                .total_cmp(&y.site.at.distance(a.at))
-                                .then(x.key().cmp(&y.key()))
-                        });
-                        shows.truncate(MOST);
-                        if tell.send(shows).is_err() {
-                            return;
-                        }
+            engine::parallel::spawn_background("hw-street", move || {
+                while let Ok(mut a) = asks.recv() {
+                    // Only the newest question matters.
+                    while let Ok(newer) = asks.try_recv() {
+                        a = newer;
                     }
-                })
-                .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+                    let mut shows: Vec<Arc<Show>> = life
+                        .shows_near(&a.citizens, a.at, REACH, a.time, a.hour)
+                        .into_iter()
+                        .filter(|s| s.active(a.time))
+                        .collect();
+                    shows.sort_by(|x, y| {
+                        x.site
+                            .at
+                            .distance(a.at)
+                            .total_cmp(&y.site.at.distance(a.at))
+                            .then(x.key().cmp(&y.key()))
+                    });
+                    shows.truncate(MOST);
+                    if tell.send(shows).is_err() {
+                        return;
+                    }
+                }
+            })
+            .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
             self.ask = Some(ask);
             self.answers = Some(answers);
         }

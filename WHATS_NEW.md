@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.374 (2026-12-30)
+
+- Tidying inside: every helper thread is now started one of two ways, so loading and building can never take a processor core from the picture by oversight.
+
 ## 0.373 (2026-12-30)
 
 - The town around you is worked out about two to three times faster as you travel, and the tunnels under it about twice as fast, so fast flight outruns the detail less often. The world itself is unchanged.

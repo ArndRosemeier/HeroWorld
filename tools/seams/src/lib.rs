@@ -44,6 +44,14 @@ const SEAMS: &[Homed] = &[Homed {
         ],
         home: &["seed.rs"],
     },
+}, Homed {
+    krate: "hw-core",
+    seam: Seam {
+        what: "a thread started by hand",
+        instead: "engine::parallel::{spawn_background, Job} for a thread that builds or loads (it gives way to the frame), hw_core::worker::service for one that must keep its priority (a server, the network, sound, saving)",
+        code: &["thread::spawn", "thread::Builder"],
+        home: &["worker.rs"],
+    },
 }];
 
 /// The seams as `krate` must keep them: at home only in their own crate.

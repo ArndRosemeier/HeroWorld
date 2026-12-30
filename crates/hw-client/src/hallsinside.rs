@@ -165,12 +165,9 @@ impl HallInsides {
             }
             let (i, site, base) = self.near[k].clone();
             let (tx, rx) = channel();
-            let made = std::thread::Builder::new()
-                .name("halls inside".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    let _ = tx.send(inside(&site, base));
-                });
+            let made = engine::parallel::spawn_background("halls inside", move || {
+                let _ = tx.send(inside(&site, base));
+            });
             if made.is_ok() {
                 self.making.insert(i, rx);
             }

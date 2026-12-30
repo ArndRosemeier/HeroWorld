@@ -161,18 +161,15 @@ impl HarbourView {
         let harbour = town.harbour.clone();
         let worker = harbour.as_ref().map(|_| {
             let (tx, rx) = channel();
-            std::thread::Builder::new()
-                .name("harbour ships".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    let sets: Vec<Vec<LodLevel>> = KINDS
-                        .iter()
-                        .map(|&k| crate::shipmesh::ship_levels(k))
-                        .collect();
-                    // Nobody waiting any more (the town was left): fine.
-                    let _ = tx.send(sets);
-                })
-                .expect("harbour ships worker");
+            engine::parallel::spawn_background("harbour ships", move || {
+                let sets: Vec<Vec<LodLevel>> = KINDS
+                    .iter()
+                    .map(|&k| crate::shipmesh::ship_levels(k))
+                    .collect();
+                // Nobody waiting any more (the town was left): fine.
+                let _ = tx.send(sets);
+            })
+            .expect("harbour ships worker");
             rx
         });
         let held = harbour.as_ref().and_then(|_| {

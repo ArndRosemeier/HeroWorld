@@ -1018,7 +1018,7 @@ impl TownWorld {
             return;
         }
         let me = self.clone();
-        std::thread::spawn(move || {
+        hw_core::worker::service("quarters ahead", move || {
             for u in want {
                 me.quarter(u);
                 me.pending.lock().expect("pending lock").remove(&u);
@@ -1028,7 +1028,8 @@ impl TownWorld {
                 me.warm_deep(k);
                 me.pending_deep.lock().expect("pending lock").remove(&k);
             }
-        });
+        })
+        .expect("a thread for quarters ahead");
     }
 
     /// How many units are being planned in the background now.

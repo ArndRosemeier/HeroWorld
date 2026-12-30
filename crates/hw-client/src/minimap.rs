@@ -100,48 +100,42 @@ impl Minimap {
     pub fn new(town: Arc<TownWorld>) -> Self {
         let (ask, asks) = channel::<TileKey>();
         let (done, made) = channel();
-        std::thread::Builder::new()
-            .name("minimap".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                while let Ok(key) = asks.recv() {
-                    if done.send(mapraster::raster(&town, key)).is_err() {
-                        break;
-                    }
+        engine::parallel::spawn_background("minimap", move || {
+            while let Ok(key) = asks.recv() {
+                if done.send(mapraster::raster(&town, key)).is_err() {
+                    break;
                 }
-            })
-            .expect("minimap thread");
+            }
+        })
+        .expect("minimap thread");
         let (paint, jobs) = channel::<Paint>();
         let (done, painted) = channel();
-        std::thread::Builder::new()
-            .name("minimap-paint".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                let mut image = Vec::new();
-                while let Ok(job) = jobs.recv() {
-                    let mpp = job.reach / (job.side as f64 * 0.5);
-                    compose(
-                        &job.tiles,
-                        &mut image,
-                        job.side,
-                        job.at,
-                        job.fwd,
-                        job.right,
-                        mpp,
-                        level_for(job.reach),
-                    );
-                    let img = egui::ColorImage::from_rgba_unmultiplied([job.side; 2], &image);
-                    // Tiles are let go here, not on the main thread.
-                    let job = Paint {
-                        tiles: BTreeMap::new(),
-                        ..job
-                    };
-                    if done.send((job, img)).is_err() {
-                        break;
-                    }
+        engine::parallel::spawn_background("minimap-paint", move || {
+            let mut image = Vec::new();
+            while let Ok(job) = jobs.recv() {
+                let mpp = job.reach / (job.side as f64 * 0.5);
+                compose(
+                    &job.tiles,
+                    &mut image,
+                    job.side,
+                    job.at,
+                    job.fwd,
+                    job.right,
+                    mpp,
+                    level_for(job.reach),
+                );
+                let img = egui::ColorImage::from_rgba_unmultiplied([job.side; 2], &image);
+                // Tiles are let go here, not on the main thread.
+                let job = Paint {
+                    tiles: BTreeMap::new(),
+                    ..job
+                };
+                if done.send((job, img)).is_err() {
+                    break;
                 }
-            })
-            .expect("minimap painter thread");
+            }
+        })
+        .expect("minimap painter thread");
         Self {
             shown: std::env::var("HW_MINIMAP").map_or(true, |v| v != "0"),
             marks: Vec::new(),

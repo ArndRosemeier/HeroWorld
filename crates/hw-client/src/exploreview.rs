@@ -298,12 +298,9 @@ impl ExploreView {
     pub fn new(town: &Arc<TownWorld>, key: u64) -> Self {
         let (tx, rx) = channel();
         let t = town.clone();
-        let _ = std::thread::Builder::new()
-            .name("sights-models".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                let _ = tx.send(Parts::build(&t));
-            });
+        let _ = engine::parallel::spawn_background("sights-models", move || {
+            let _ = tx.send(Parts::build(&t));
+        });
         // `HW_RUN=<course>`: a run under way, for screenshots.
         let run = std::env::var("HW_RUN")
             .ok()

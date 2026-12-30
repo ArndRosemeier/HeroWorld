@@ -324,24 +324,21 @@ impl CrimeView {
             let (ask, asks) = channel::<Ask>();
             let (tell, answers) = channel();
             let life = self.life.clone();
-            std::thread::Builder::new()
-                .name("hw-crime".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    while let Ok(mut a) = asks.recv() {
-                        // Only the newest question matters.
-                        while let Ok(newer) = asks.try_recv() {
-                            a = newer;
-                        }
-                        let mut crimes = life.crimes_near(a.at, REACH, a.time, 2.0);
-                        crimes.truncate(MOST);
-                        let tags = life.tags_near(a.at, TAG_REACH, a.time);
-                        if tell.send(Answer { crimes, tags }).is_err() {
-                            return;
-                        }
+            engine::parallel::spawn_background("hw-crime", move || {
+                while let Ok(mut a) = asks.recv() {
+                    // Only the newest question matters.
+                    while let Ok(newer) = asks.try_recv() {
+                        a = newer;
                     }
-                })
-                .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+                    let mut crimes = life.crimes_near(a.at, REACH, a.time, 2.0);
+                    crimes.truncate(MOST);
+                    let tags = life.tags_near(a.at, TAG_REACH, a.time);
+                    if tell.send(Answer { crimes, tags }).is_err() {
+                        return;
+                    }
+                }
+            })
+            .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
             self.ask = Some(ask);
             self.answers = Some(answers);
         }

@@ -9,6 +9,7 @@ pub mod ease;
 pub mod ids;
 pub mod noise;
 pub mod seed;
+pub mod worker;
 
 pub use act::Act;
 pub use cancel::{Cancel, Cancelled};

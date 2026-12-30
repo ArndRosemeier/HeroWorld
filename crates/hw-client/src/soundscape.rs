@@ -155,20 +155,17 @@ impl Bank {
     pub fn new(clips: &'static [(&'static str, &'static [u8])]) -> Self {
         let (ask, asks) = channel::<&'static str>();
         let (tx, done) = channel();
-        std::thread::Builder::new()
-            .name("sound-decode".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                while let Ok(name) = asks.recv() {
-                    let Some((_, bytes)) = clips.iter().find(|(n, _)| *n == name) else {
-                        continue;
-                    };
-                    if tx.send((name, Sound::from_bytes(bytes.to_vec()))).is_err() {
-                        break;
-                    }
+        engine::parallel::spawn_background("sound-decode", move || {
+            while let Ok(name) = asks.recv() {
+                let Some((_, bytes)) = clips.iter().find(|(n, _)| *n == name) else {
+                    continue;
+                };
+                if tx.send((name, Sound::from_bytes(bytes.to_vec()))).is_err() {
+                    break;
                 }
-            })
-            .expect("sound thread");
+            }
+        })
+        .expect("sound thread");
         Self {
             slots: BTreeMap::new(),
             ask,
@@ -1804,10 +1801,10 @@ impl Music {
         self.last = Some(pick);
         let path = dir.join(format!("{pick}.ogg"));
         let (tx, rx) = channel();
-        std::thread::spawn(move || {
-            engine::parallel::background_thread();
+        engine::parallel::spawn_background("music load", move || {
             let _ = tx.send(Sound::load(path));
-        });
+        })
+        .expect("a thread for music load");
         self.state = Playing::Loading(mood, rx);
     }
 }

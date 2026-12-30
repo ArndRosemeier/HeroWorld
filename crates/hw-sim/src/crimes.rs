@@ -248,24 +248,22 @@ impl Crimes {
             let (ask, asks) = channel::<Ask>();
             let (tell, answers) = channel();
             let life = life.clone();
-            let spawned = std::thread::Builder::new()
-                .name("hw-crimes".into())
-                .spawn(move || {
-                    while let Ok(a) = asks.recv() {
-                        let mut all: Vec<Arc<Crime>> = Vec::new();
-                        for p in &a.at {
-                            for c in life.crimes_near(*p, LOOK, a.time, 3.0) {
-                                if !all.iter().any(|o| o.key() == c.key()) {
-                                    all.push(c);
-                                }
+            let spawned = hw_core::worker::service("hw-crimes", move || {
+                while let Ok(a) = asks.recv() {
+                    let mut all: Vec<Arc<Crime>> = Vec::new();
+                    for p in &a.at {
+                        for c in life.crimes_near(*p, LOOK, a.time, 3.0) {
+                            if !all.iter().any(|o| o.key() == c.key()) {
+                                all.push(c);
                             }
                         }
-                        all.sort_by_key(|c| c.key());
-                        if tell.send(all).is_err() {
-                            return;
-                        }
                     }
-                });
+                    all.sort_by_key(|c| c.key());
+                    if tell.send(all).is_err() {
+                        return;
+                    }
+                }
+            });
             if spawned.is_err() {
                 return;
             }

@@ -146,13 +146,10 @@ impl RocketView {
         let pad = pads(town).into_iter().next();
         let job = pad.as_ref().map(|_| {
             let (tx, rx) = channel();
-            std::thread::Builder::new()
-                .name("rocket meshes".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    let _ = tx.send(build());
-                })
-                .expect("a thread for the rocket's meshes");
+            engine::parallel::spawn_background("rocket meshes", move || {
+                let _ = tx.send(build());
+            })
+            .expect("a thread for the rocket's meshes");
             rx
         });
         Self {

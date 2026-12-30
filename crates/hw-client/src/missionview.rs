@@ -785,12 +785,9 @@ impl MissionView {
             let town = town.clone();
             // Planning the building's floors to find its door takes its
             // time: never on the frame's thread.
-            let started = std::thread::Builder::new()
-                .name("case door".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    let _ = tx.send(find_door(&town, at));
-                });
+            let started = engine::parallel::spawn_background("case door", move || {
+                let _ = tx.send(find_door(&town, at));
+            });
             if started.is_ok() {
                 self.finding.push((n, at, rx));
             } else {

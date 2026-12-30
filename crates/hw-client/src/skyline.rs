@@ -201,33 +201,28 @@ impl Workers {
         for _ in 0..count {
             let (queue, tx, world): (_, Sender<TileMeshes>, _) =
                 (queue.clone(), tx.clone(), world.clone());
-            std::thread::Builder::new()
-                .name("hw-skyline".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
+            engine::parallel::spawn_background("hw-skyline", move || loop {
+                let job = {
+                    let (lock, ready) = &*queue;
+                    let Ok(mut q) = lock.lock() else { return };
                     loop {
-                        let job = {
-                            let (lock, ready) = &*queue;
-                            let Ok(mut q) = lock.lock() else { return };
-                            loop {
-                                if q.closed {
-                                    return;
-                                }
-                                if let Some(j) = q.jobs.pop_front() {
-                                    break j;
-                                }
-                                q = match ready.wait(q) {
-                                    Ok(q) => q,
-                                    Err(_) => return,
-                                };
-                            }
-                        };
-                        if tx.send(make_tile(&world, job.0, job.1)).is_err() {
+                        if q.closed {
                             return;
                         }
+                        if let Some(j) = q.jobs.pop_front() {
+                            break j;
+                        }
+                        q = match ready.wait(q) {
+                            Ok(q) => q,
+                            Err(_) => return,
+                        };
                     }
-                })
-                .expect("skyline worker");
+                };
+                if tx.send(make_tile(&world, job.0, job.1)).is_err() {
+                    return;
+                }
+            })
+            .expect("skyline worker");
         }
         Self { queue, done, count }
     }

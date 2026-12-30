@@ -216,9 +216,7 @@ impl Hub {
         set_timeout(&mut ws, Duration::from_millis(5));
         let (tx, commands) = channel::<Out>();
         let (events, rx) = channel::<HubEvent>();
-        std::thread::Builder::new()
-            .name("gamehub".into())
-            .spawn(move || run(ws, commands, events))?;
+        hw_core::worker::service("gamehub", move || run(ws, commands, events))?;
         let hub = Self {
             tx,
             rx,

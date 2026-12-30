@@ -324,15 +324,12 @@ impl RobotView {
         }
         if self.loading.is_none() {
             let (tx, rx) = std::sync::mpsc::channel();
-            std::thread::Builder::new()
-                .name("hw-robots".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    let kit = Kit::load();
-                    let sounds = make_sounds();
-                    let _ = tx.send((kit, sounds));
-                })
-                .map_err(|e| EngineError::InvalidValue(format!("hw-robots thread: {e}")))?;
+            engine::parallel::spawn_background("hw-robots", move || {
+                let kit = Kit::load();
+                let sounds = make_sounds();
+                let _ = tx.send((kit, sounds));
+            })
+            .map_err(|e| EngineError::InvalidValue(format!("hw-robots thread: {e}")))?;
             self.loading = Some(rx);
         }
         let Some(rx) = self.loading.as_ref() else {
@@ -1419,10 +1416,10 @@ impl RobotView {
         match &self.music.loading {
             None => {
                 let (tx, rx) = std::sync::mpsc::channel();
-                std::thread::spawn(move || {
-                    engine::parallel::background_thread();
+                engine::parallel::spawn_background("colossus theme", move || {
                     let _ = tx.send(Sound::from_bytes(COLOSSUS_THEME.to_vec()));
-                });
+                })
+                .expect("a thread for colossus theme");
                 self.music.loading = Some(rx);
             }
             Some(rx) => {

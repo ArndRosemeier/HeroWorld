@@ -1075,11 +1075,9 @@ impl TownWorld {
             return;
         }
         let me = self.clone();
-        let _ = std::thread::Builder::new()
-            .name("sights".into())
-            .spawn(move || {
-                me.sights();
-            });
+        let _ = hw_core::worker::service("sights", move || {
+            me.sights();
+        });
     }
 }
 

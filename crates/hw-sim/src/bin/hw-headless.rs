@@ -67,13 +67,14 @@ fn main() -> std::io::Result<()> {
     }
 
     let (tx, console) = mpsc::channel::<String>();
-    std::thread::spawn(move || {
+    hw_core::worker::service("stdin", move || {
         for line in std::io::stdin().lines().map_while(Result::ok) {
             if tx.send(line).is_err() {
                 break;
             }
         }
-    });
+    })
+    .expect("a thread for stdin");
 
     let period = Duration::from_secs_f64(hw_sim::DT);
     let mut next = Instant::now();

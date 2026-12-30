@@ -196,22 +196,19 @@ impl CityBuilds {
         let cancel = Cancel::new();
         let (tx, answer) = channel();
         let c = cancel.clone();
-        let thread = std::thread::Builder::new()
-            .name("city plan".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                let r = GeneratedTown::generate_on_planet_or_stop(Seed(city.seed), city.people, &c);
-                // Cancelled while finishing: free it here, not on the game's thread.
-                let r = match r {
-                    Ok(town) if c.is_cancelled() => {
-                        drop(town);
-                        Err(Cancelled)
-                    }
-                    r => r,
-                };
-                let _ = tx.send(r);
-            })
-            .expect("a thread for the city plan");
+        let thread = engine::parallel::spawn_background("city plan", move || {
+            let r = GeneratedTown::generate_on_planet_or_stop(Seed(city.seed), city.people, &c);
+            // Cancelled while finishing: free it here, not on the game's thread.
+            let r = match r {
+                Ok(town) if c.is_cancelled() => {
+                    drop(town);
+                    Err(Cancelled)
+                }
+                r => r,
+            };
+            let _ = tx.send(r);
+        })
+        .expect("a thread for the city plan");
         self.running = Some(Job {
             city,
             cancel,
@@ -229,12 +226,7 @@ impl Drop for CityBuilds {
 
 /// Frees a town on a thread of its own: a big city takes a while to drop.
 pub fn dispose<T: Send + 'static>(town: T) {
-    let _ = std::thread::Builder::new()
-        .name("city free".into())
-        .spawn(move || {
-            engine::parallel::background_thread();
-            drop(town)
-        });
+    let _ = engine::parallel::spawn_background("city free", move || drop(town));
 }
 
 #[cfg(test)]

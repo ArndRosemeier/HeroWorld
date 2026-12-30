@@ -267,13 +267,10 @@ impl CritterView {
                 return Ok(false);
             };
             let (tx, rx) = channel();
-            std::thread::Builder::new()
-                .name("hw-critters".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    let _ = tx.send(load_all(&dir));
-                })
-                .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
+            engine::parallel::spawn_background("hw-critters", move || {
+                let _ = tx.send(load_all(&dir));
+            })
+            .map_err(|e| EngineError::InvalidValue(e.to_string()))?;
             self.loading = Some(rx);
         }
         let Some(Ok(loaded)) = self.loading.as_ref().map(|r| r.try_recv()) else {
@@ -324,31 +321,27 @@ impl CritterView {
         if self.ask.is_none() {
             let (ask, asks) = channel::<Ask>();
             let (tell, answers) = channel();
-            let spawned = std::thread::Builder::new()
-                .name("hw-critters-near".into())
-                .spawn(move || {
-                    engine::parallel::background_thread();
-                    while let Ok(mut a) = asks.recv() {
-                        // Only the newest question matters.
-                        while let Ok(newer) = asks.try_recv() {
-                            a = newer;
-                        }
-                        let ids: Vec<u64> = a
-                            .citizens
-                            .critters_near(a.at, SKY_REACH, a.time, 4000)
-                            .into_iter()
-                            .filter(|c| {
-                                c.species == Species::Driftbell
-                                    || flat(c.pos).distance(a.at) <= REACH
-                            })
-                            .take(MOST)
-                            .map(|c| c.id)
-                            .collect();
-                        if tell.send(ids).is_err() {
-                            return;
-                        }
+            let spawned = engine::parallel::spawn_background("hw-critters-near", move || {
+                while let Ok(mut a) = asks.recv() {
+                    // Only the newest question matters.
+                    while let Ok(newer) = asks.try_recv() {
+                        a = newer;
                     }
-                });
+                    let ids: Vec<u64> = a
+                        .citizens
+                        .critters_near(a.at, SKY_REACH, a.time, 4000)
+                        .into_iter()
+                        .filter(|c| {
+                            c.species == Species::Driftbell || flat(c.pos).distance(a.at) <= REACH
+                        })
+                        .take(MOST)
+                        .map(|c| c.id)
+                        .collect();
+                    if tell.send(ids).is_err() {
+                        return;
+                    }
+                }
+            });
             if spawned.is_ok() {
                 self.ask = Some(ask);
                 self.answers = Some(answers);

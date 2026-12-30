@@ -93,11 +93,9 @@ pub fn map_udp_in_background(
 ) -> Receiver<Result<PortMapping, String>> {
     let (tx, rx) = channel();
     let description = description.to_string();
-    let _ = std::thread::Builder::new()
-        .name("upnp".into())
-        .spawn(move || {
-            let _ = tx.send(map_udp(port, &description, SSDP));
-        });
+    let _ = hw_core::worker::service("upnp", move || {
+        let _ = tx.send(map_udp(port, &description, SSDP));
+    });
     rx
 }
 
@@ -301,7 +299,7 @@ mod tests {
         let ssdp = UdpSocket::bind("127.0.0.1:0").unwrap();
         let search = ssdp.local_addr().unwrap().to_string();
         let calls = Arc::new(Mutex::new(Vec::new()));
-        std::thread::spawn(move || {
+        let _ = hw_core::worker::service("fake router", move || {
             let mut buf = [0u8; 1024];
             while let Ok((n, from)) = ssdp.recv_from(&mut buf) {
                 if String::from_utf8_lossy(&buf[..n]).starts_with("M-SEARCH") {
@@ -314,7 +312,7 @@ mod tests {
             }
         });
         let seen = calls.clone();
-        std::thread::spawn(move || {
+        let _ = hw_core::worker::service("fake router", move || {
             for s in http.incoming().map_while(Result::ok) {
                 let mut s = s;
                 s.set_read_timeout(Some(Duration::from_millis(300)))

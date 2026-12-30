@@ -262,16 +262,14 @@ impl Writer {
     pub fn new(base: PathBuf) -> Self {
         let shared = Arc::new((Mutex::new(Pending::default()), Condvar::new()));
         let theirs = Arc::clone(&shared);
-        let spawned = std::thread::Builder::new()
-            .name("hero-saver".into())
-            .spawn(move || {
-                // At normal priority, unlike the threads that build things:
-                // quitting waits for this one (`flush`) for a few seconds
-                // only, and on a machine whose cores are all busy a
-                // low-priority thread may not run in that time, so the last
-                // save was lost. It writes a few small files, then sleeps.
-                work(&theirs, &base);
-            });
+        let spawned = hw_core::worker::service("hero-saver", move || {
+            // At normal priority, unlike the threads that build things:
+            // quitting waits for this one (`flush`) for a few seconds
+            // only, and on a machine whose cores are all busy a
+            // low-priority thread may not run in that time, so the last
+            // save was lost. It writes a few small files, then sleeps.
+            work(&theirs, &base);
+        });
         if let Err(e) = spawned {
             eprintln!("Could not start the saving thread: {e}");
         }
@@ -392,14 +390,12 @@ fn remove_slot_files(path: &Path) -> std::io::Result<()> {
 /// stop), the hero is flushed to disk and the process ends after a few
 /// seconds anyway, so it never lingers in the terminal.
 pub fn exit_watchdog() {
-    let _ = std::thread::Builder::new()
-        .name("exit watchdog".into())
-        .spawn(|| {
-            std::thread::sleep(std::time::Duration::from_secs(5));
-            crate::profile::Profile::flush();
-            eprintln!("Shutting down took too long: ending the process");
-            hard_exit(0);
-        });
+    let _ = hw_core::worker::service("exit watchdog", || {
+        std::thread::sleep(std::time::Duration::from_secs(5));
+        crate::profile::Profile::flush();
+        eprintln!("Shutting down took too long: ending the process");
+        hard_exit(0);
+    });
 }
 
 /// Ends the process now, for good, without running destructors, atexit

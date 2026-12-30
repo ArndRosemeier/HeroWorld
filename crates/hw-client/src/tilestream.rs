@@ -43,19 +43,16 @@ impl<K: Ord + Copy + Send + 'static, B: Send + 'static> TileStream<K, B> {
         let (tx, done) = channel::<(K, Option<B>)>();
         let wanted = Arc::new(Mutex::new(BTreeSet::new()));
         let still = wanted.clone();
-        std::thread::Builder::new()
-            .name(name.into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                while let Ok(k) = rx.recv() {
-                    let want = still.lock().map(|w| w.contains(&k)).unwrap_or(false);
-                    let b = want.then(|| build(k));
-                    if tx.send((k, b)).is_err() {
-                        break;
-                    }
+        engine::parallel::spawn_background(name, move || {
+            while let Ok(k) = rx.recv() {
+                let want = still.lock().map(|w| w.contains(&k)).unwrap_or(false);
+                let b = want.then(|| build(k));
+                if tx.send((k, b)).is_err() {
+                    break;
                 }
-            })
-            .expect("tile stream worker");
+            }
+        })
+        .expect("tile stream worker");
         Self {
             jobs,
             done,

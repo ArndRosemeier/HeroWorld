@@ -704,15 +704,12 @@ impl DoorView {
     /// Starts building the door models on a worker thread.
     pub fn new() -> Self {
         let (tx, rx) = channel();
-        std::thread::Builder::new()
-            .name("door-models".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                let models: Vec<ModelLevels> =
-                    Model::all().into_iter().map(|m| (m, m.levels())).collect();
-                let _ = tx.send(models);
-            })
-            .expect("door model thread");
+        engine::parallel::spawn_background("door-models", move || {
+            let models: Vec<ModelLevels> =
+                Model::all().into_iter().map(|m| (m, m.levels())).collect();
+            let _ = tx.send(models);
+        })
+        .expect("door model thread");
         Self {
             making: Some(rx),
             sets: BTreeMap::new(),

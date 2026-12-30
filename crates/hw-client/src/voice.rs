@@ -479,27 +479,26 @@ impl Voice {
             let (rate_tx, rate_rx) = std::sync::mpsc::channel::<u32>();
             let s = shared.clone();
             threads.push(
-                std::thread::Builder::new()
-                    .name("hw-voice-devices".into())
-                    .spawn(move || devices(s, mic_tx, rate_tx))
+                hw_core::worker::service("hw-voice-devices", move || devices(s, mic_tx, rate_tx))
                     .expect("start the voice device thread"),
             );
             let s = shared.clone();
             let b = voice_box.clone();
             threads.push(
-                std::thread::Builder::new()
-                    .name("hw-voice-decode".into())
-                    .spawn(move || decode_loop(s, b, rate_rx))
-                    .expect("start the voice decoder thread"),
+                // Codec work yields the cores to the frame.
+                engine::parallel::spawn_background("hw-voice-decode", move || {
+                    decode_loop(s, b, rate_rx)
+                })
+                .expect("start the voice decoder thread"),
             );
         }
         {
             let s = shared.clone();
             threads.push(
-                std::thread::Builder::new()
-                    .name("hw-voice-encode".into())
-                    .spawn(move || encode_loop(s, voice_box, mic_rx))
-                    .expect("start the voice encoder thread"),
+                engine::parallel::spawn_background("hw-voice-encode", move || {
+                    encode_loop(s, voice_box, mic_rx)
+                })
+                .expect("start the voice encoder thread"),
             );
         }
         Self { shared, threads }
@@ -724,8 +723,6 @@ fn encode_loop(
     voice_box: VoiceBox,
     mic_rx: std::sync::mpsc::Receiver<(u32, Vec<f32>)>,
 ) {
-    // Codec work yields the cores to the frame.
-    engine::parallel::background_thread();
     let mut talker: Option<(u32, Talker)> = None;
     while !shared.stop.load(Ordering::Relaxed) {
         let Ok((rate, mono)) = mic_rx.recv_timeout(Duration::from_millis(100)) else {
@@ -751,7 +748,6 @@ fn encode_loop(
 }
 
 fn decode_loop(shared: Arc<Shared>, voice_box: VoiceBox, rate_rx: std::sync::mpsc::Receiver<u32>) {
-    engine::parallel::background_thread();
     // The speakers' rate is known once they are open (48 kHz if they never
     // open: then nothing is played anyway).
     let out_rate = rate_rx.recv_timeout(Duration::from_secs(5)).unwrap_or(RATE);

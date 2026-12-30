@@ -58,8 +58,8 @@ file; when they change, re-export the snapshot here.
   mesh and texture building, simulation, anything with a loop over many things. The main thread
   only hands finished results to Engine. Keep something on it only for a strong reason, and say
   why in a comment; never "on the main thread first, move it out later". A worker thread that
-  builds things calls `engine::parallel::background_thread()` first thing, so the frame wins the
-  cores; work a frame waits for runs on threads that are kept (`engine::parallel::beside_frame`),
+  builds things starts with `engine::parallel::spawn_background` (or `Job`), which lowers its priority
+  first, so the frame wins the cores (the build refuses `std::thread::spawn`); work a frame waits for runs on threads that are kept (`engine::parallel::beside_frame`),
   never on a thread started that frame.
 - **Licensed & private assets:** Every licensed or private asset pack (MetaHumans, Mixamo,
   WildMesh3D, or any `PrivateAssets` pack) stays out of public git (`/assets/*.hwpk`,
@@ -71,7 +71,8 @@ file; when they change, re-export the snapshot here.
   builds and CI stay 100% green.
 - **One home for the small things; the build refuses a second copy.** `tools/seams/src/lib.rs`
   lists what has one home and where (easing curves: `hw_core::ease`; random numbers that need
-  no seed, small hashes and FNV: `hw_core::seed`). Every crate's `build.rs`
+  no seed, small hashes and FNV: `hw_core::seed`; starting a thread: `engine::parallel::spawn_background`
+  or `Job` for one that builds or loads, `hw_core::worker::service` for one that must keep its priority). Every crate's `build.rs`
   runs it: writing one of them out elsewhere stops the build and names what to use. When you
   centralize something no type or private field can guard, add a seam there. Where a second place
   is right, say why on the line: `// seam-ok: <why>`. A change that must not alter generation:

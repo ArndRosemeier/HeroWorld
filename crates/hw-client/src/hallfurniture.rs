@@ -291,13 +291,10 @@ impl HallFurniture {
         let c = DVec2::new(eye.x as f64, eye.z as f64);
         // Planning the quarters and the floors, and building new models,
         // takes its time: never on the frame's thread.
-        std::thread::Builder::new()
-            .name("hall furniture".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                let _ = tx.send(list(&town, c, &known, &lost));
-            })
-            .map_err(EngineError::Io)?;
+        engine::parallel::spawn_background("hall furniture", move || {
+            let _ = tx.send(list(&town, c, &known, &lost));
+        })
+        .map_err(EngineError::Io)?;
         self.worker = Some(rx);
         Ok(())
     }
@@ -336,14 +333,11 @@ impl HallFurniture {
         let before = self.lost.get(&ch.building).cloned();
         let at = DVec2::new(eye.x as f64, eye.z as f64);
         let i = ch.building;
-        let started = std::thread::Builder::new()
-            .name("furniture falls".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                if let Some(done) = work(&town, &ch, before.as_deref().map(|v| &v[..]), at) {
-                    let _ = tx.send(done);
-                }
-            });
+        let started = engine::parallel::spawn_background("furniture falls", move || {
+            if let Some(done) = work(&town, &ch, before.as_deref().map(|v| &v[..]), at) {
+                let _ = tx.send(done);
+            }
+        });
         match started {
             Ok(_) => {
                 self.jobs.insert(

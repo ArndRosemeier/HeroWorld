@@ -169,24 +169,21 @@ impl CavernLife {
     pub fn new(town: &std::sync::Arc<TownWorld>) -> Self {
         let (tx, rx) = channel();
         let town = town.clone();
-        std::thread::Builder::new()
-            .name("cavern life".into())
-            .spawn(move || {
-                engine::parallel::background_thread();
-                let u = town.underground();
-                let hall = u.cavern.as_ref().and_then(|c| {
-                    Some(Hall {
-                        void: u.voids[*c.chambers.first()?].clone(),
-                        layout: molehaven_layout(u)?,
-                    })
-                });
-                // No Molehaven under this town: the channel just closes.
-                if let Some(hall) = hall {
-                    let made = prepare(&hall);
-                    let _ = tx.send((hall, made));
-                }
-            })
-            .expect("spawn the cavern life worker");
+        engine::parallel::spawn_background("cavern life", move || {
+            let u = town.underground();
+            let hall = u.cavern.as_ref().and_then(|c| {
+                Some(Hall {
+                    void: u.voids[*c.chambers.first()?].clone(),
+                    layout: molehaven_layout(u)?,
+                })
+            });
+            // No Molehaven under this town: the channel just closes.
+            if let Some(hall) = hall {
+                let made = prepare(&hall);
+                let _ = tx.send((hall, made));
+            }
+        })
+        .expect("spawn the cavern life worker");
         Self {
             hall: None,
             pending: Some(rx),

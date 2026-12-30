@@ -34,41 +34,39 @@ fn log() -> &'static Mutex<Log> {
 /// A thread that appends lines to `logs/debug.log`.
 fn writer() -> Option<Sender<String>> {
     let (tx, rx) = channel::<String>();
-    std::thread::Builder::new()
-        .name("hw-debug-log".into())
-        .spawn(move || {
-            let dir = std::path::PathBuf::from("logs");
-            let dir = if std::fs::create_dir_all(&dir).is_ok() {
-                dir
-            } else {
-                match crate::profile::Profile::dir() {
-                    Some(d) => d.join("logs"),
-                    None => return,
-                }
-            };
-            let _ = std::fs::create_dir_all(&dir);
-            let path = dir.join("debug.log");
-            let open = |fresh: bool| {
-                std::fs::OpenOptions::new()
-                    .create(true)
-                    .write(true)
-                    .append(!fresh)
-                    .truncate(fresh)
-                    .open(&path)
-                    .ok()
-            };
-            // A new game starts a new file.
-            let mut file = open(true);
-            for line in rx {
-                if std::fs::metadata(&path).is_ok_and(|m| m.len() > FILE_LIMIT) {
-                    file = open(true);
-                }
-                if let Some(f) = file.as_mut() {
-                    let _ = writeln!(f, "{line}");
-                }
+    hw_core::worker::service("hw-debug-log", move || {
+        let dir = std::path::PathBuf::from("logs");
+        let dir = if std::fs::create_dir_all(&dir).is_ok() {
+            dir
+        } else {
+            match crate::profile::Profile::dir() {
+                Some(d) => d.join("logs"),
+                None => return,
             }
-        })
-        .ok()?;
+        };
+        let _ = std::fs::create_dir_all(&dir);
+        let path = dir.join("debug.log");
+        let open = |fresh: bool| {
+            std::fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .append(!fresh)
+                .truncate(fresh)
+                .open(&path)
+                .ok()
+        };
+        // A new game starts a new file.
+        let mut file = open(true);
+        for line in rx {
+            if std::fs::metadata(&path).is_ok_and(|m| m.len() > FILE_LIMIT) {
+                file = open(true);
+            }
+            if let Some(f) = file.as_mut() {
+                let _ = writeln!(f, "{line}");
+            }
+        }
+    })
+    .ok()?;
     Some(tx)
 }
 
