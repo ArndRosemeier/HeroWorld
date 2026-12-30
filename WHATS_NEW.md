@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.388 (2026-12-30)
+
+- A Herobot you wake joins promptly on a busy computer too. Its thread used to give way to everything else, so on a loaded machine it could take a minute to join, or never make it.
+
 ## 0.387 (2026-12-30)
 
 - Very big fights cost the game a quarter less again: a thousand villains round a hero take 8 ms of a step instead of 10.6. Someone beside a tower used to be tested against every wall and desk on every storey of it; now each big building knows where its walls lie, and only those at hand are looked at. Nothing behaves differently.

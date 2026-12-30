@@ -872,10 +872,11 @@ fn aim_at(input: &mut InputState, from: DVec3, to: DVec3) {
 }
 
 /// Runs a Herobot on a thread of its own, in real time, until it is home
-/// or the game ends.
+/// or the game ends. At normal priority: it is a player on the network, and
+/// the host waits for its answers. As a background thread it starved on a
+/// busy machine and joined a minute late or not at all.
 pub fn spawn(p: Params) -> std::thread::JoinHandle<()> {
-    engine::parallel::spawn_background(p.name.clone(), move || run(p))
-        .expect("a thread for the Herobot")
+    hw_core::worker::service(p.name.clone(), move || run(p)).expect("a thread for the Herobot")
 }
 
 fn run(p: Params) {
