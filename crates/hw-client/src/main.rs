@@ -777,7 +777,6 @@ fn main() -> EngineResult<()> {
     let name = hw_core::switch::text("HW_NAME").unwrap_or_else(|| profile.name.clone());
     let auto_walk = hw_core::switch::set("HW_WALK");
     let portal_script = hw_core::switch::set("HW_PORTAL").then(PortalScript::default);
-    let autorun = false;
     let auto_fight = hw_core::switch::set("HW_AUTOFIGHT");
     let carry_all = hw_core::switch::set("HW_CARRY");
     let cling_all: Option<u8> = hw_core::switch::number("HW_CLING");
@@ -814,13 +813,7 @@ fn main() -> EngineResult<()> {
         traffic.signals(),
     ));
     let street = hw_client::streetview::StreetView::new(generated.area.clone());
-    let act_spot: Option<(Vec3, DVec2)> = None;
-    let act_try = 0u64;
     let speech_demo = hw_core::switch::is("HW_SPEECH", "1");
-    let speech_demo_at: Option<Vec3> = None;
-    let crime_spot: Option<(Vec3, Vec3, f64)> = None;
-    let crime_try = 0u64;
-    let getaway_at: Option<Vec3> = None;
     let act_skip = if view == "act" {
         env_num("HW_ACT_SKIP").unwrap_or(150) as f64
     } else {
@@ -828,19 +821,7 @@ fn main() -> EngineResult<()> {
     };
     citizens.set_hour(game_hour() as f64);
     let stands = hw_sim::taxi::stands(&generated.area);
-    let taxi_menu = false;
-    let taxi_dest: Option<usize> = None;
-    let taxi_seen = false;
-    let tube_menu: Option<(usize, Vec<usize>)> = None;
-    let tube_dest: Option<usize> = None;
-    let tube_seen = false;
     let taxi_demo = env_num("HW_TAXI").map(|d| (d as usize, env_num("HW_TAXI_SECS").unwrap_or(0)));
-    let traffic_view = hw_client::trafficview::TrafficView::new();
-    let riders = hw_client::riderview::RiderView::new();
-    let bus_folk = hw_client::busview::BusView::new();
-    let cabs: Vec<hw_sim::traffic::Vehicle> = Vec::new();
-    let area_job: Option<std::sync::mpsc::Receiver<NextArea>> = None;
-    let area_held: Vec<hw_net::ToClient> = Vec::new();
     let alarms = hw_sim::alarms::Alarms::default();
     let wreck_demo = env_num("HW_WRECK");
     let smash_demo = env_num("HW_SMASH");
@@ -848,8 +829,6 @@ fn main() -> EngineResult<()> {
     let heave_throw = env_num("HW_HEAVE_THROW");
     let fell_demo = env_num("HW_FELL");
     let actors = setup::people::start_people(&profile, &name, &generated, &view)?;
-    let models: BTreeMap<Who, std::sync::Arc<AnimatedModel>> = BTreeMap::new();
-    let model_morphs: BTreeMap<Who, Vec<(String, f32)>> = BTreeMap::new();
     let mut asked: BTreeSet<Who> = [match &profile.look {
         Some(l) => Who::Look(looks::key_with(l, profile.metahuman.as_ref())),
         None => Who::Hero(name.clone()),
@@ -857,10 +836,6 @@ fn main() -> EngineResult<()> {
     .into();
     let my_look: Option<actors_generator::CharacterConfig> = profile.look.clone();
     let my_metahuman: Option<hw_client::metahuman::MetaHumanLook> = profile.metahuman.clone();
-    let hero_catalog: Option<actors_generator::CharacterCatalog> = None;
-    let look_sent = false;
-    let hero_who: BTreeMap<hw_core::NetId, Who> = BTreeMap::new();
-    let held: Vec<people::Built> = Vec::new();
     for kind in VillainKind::ALL {
         for look in 0..people::VILLAIN_LOOKS {
             asked.insert(Who::Villain(kind, look));
@@ -871,26 +846,15 @@ fn main() -> EngineResult<()> {
     for look in 0..hw_sim::citizens::LOOKS + hw_sim::citizens::MOLE_LOOKS {
         asked.insert(Who::Citizen(look));
     }
-    let fight = FightView::new();
     let team = hw_client::team::Team::default();
-    let robots = RobotView::new();
-    let safes = hw_client::safeview::SafeView::default();
-    let police_view = hw_client::policeview::PoliceView::default();
-    let getaways = hw_client::getawayview::GetawayView::default();
-    let safe_shown = false;
-    let radio = hw_client::radioview::Radio::default();
     let visor = hw_client::visor::Visor::from_env();
     let hold_help = hw_core::switch::set("HW_HOLD");
-    let signal = hw_client::dispatchview::Signal::default();
-    let city_events = hw_client::eventview::EventView::default();
-    let story = hw_client::storyview::StoryView::default();
     let mut cases = hw_client::missionview::MissionView::default();
     // The cabinet of closed cases lives in the profile on this PC.
     cases.filed = profile.cabinet.clone();
     let cabinet_saved = cases.filed.clone();
     let mut fame = hw_client::fameview::FameView::default();
     fame.load(profile.cuttings.clone());
-    let nemesis = hw_client::nemesisview::NemesisView::default();
     let force_nemesis: Option<(u8, u8)> = hw_core::switch::text("HW_NEMESIS").map(|v| {
         let mut n = v.split(',').map(|x| x.trim().parse::<u8>().unwrap_or(0));
         (n.next().unwrap_or(0), n.next().unwrap_or(0))
@@ -909,12 +873,10 @@ fn main() -> EngineResult<()> {
         base.demo_plate = hw_core::switch::number("HW_PLINTH");
     }
     let trophies_saved = base.shelf.clone();
-    let base_sited = false;
     // `HW_SCRAPBOOK=1` opens the press cuttings at start, `HW_HEADLINE=1`
     // prints a front page (screenshots).
     fame.scrapbook.open = hw_core::switch::set("HW_SCRAPBOOK");
     let demo_headline = hw_core::switch::set("HW_HEADLINE");
-    let fame_hero: Option<Vec3> = None;
     let mut case_file = hw_client::casefile::CaseFile::default();
     // `HW_CASEFILE=case|doctor|closed`: the case file open on that tab
     // (screenshots).
@@ -929,22 +891,13 @@ fn main() -> EngineResult<()> {
     let chat = hw_client::chat::ChatLog::new();
     let voice_profile = profile.voice.clone();
     let voice: Option<(hw_net::VoiceBox, hw_client::voice::Voice)> = None;
-    let voice_ui = hw_client::voice::VoiceUi::default();
-    let chat_relock = false;
-    let focus_click = false;
     let mouselook = hw_client::mouselook::Mouselook::default();
-    let drawn: Vec<hw_net::EntityState> = Vec::new();
-    let pending_power = 0u8;
-    let click_picked = false;
     let mut powers = PowersView::new();
     // `HW_POWERS_WINDOW=1` opens the powers window at start (screenshots).
     powers.open = hw_core::switch::set("HW_POWERS_WINDOW");
     // `HW_POWERS_WINDOW=combos`: with its list of combos unfolded.
     powers.combos_open = hw_core::switch::is("HW_POWERS_WINDOW", "combos");
-    let power_pose_until = f32::NEG_INFINITY;
-    let visor_tap_until = f32::NEG_INFINITY;
     let mut police = hw_client::police::Police::default();
-    let visor_asked = false;
     // `HW_POLICE=desktop|crimes`: the police computer open (screenshots).
     match hw_core::switch::text("HW_POLICE").as_deref() {
         Some("desktop") => police.desktop = true,
@@ -955,25 +908,15 @@ fn main() -> EngineResult<()> {
     let (hero_file, cheat_level, cheat_story) =
         setup::hero::starting_hero(&profile, title_mode, &view);
     let my_sheet = hero_file.clone().unwrap_or_else(hw_sim::progress::starter);
-    let sheet_sent = false;
-    let sheet_synced = false;
-    let sheet_saved_at = 0.0f32;
-    let sheet_dirty = false;
     if view == "powers" {
         powers.open = true;
     }
-    let settle: BTreeMap<hw_core::NetId, (Vec3, bool)> = BTreeMap::new();
-    let crowd = CrowdView::new();
-    let sweepers = hw_client::sweeperview::SweeperView::new();
-    let critters = hw_client::critterview::CritterView::new();
-    let cats = hw_client::catview::CatView::new();
     let critters_on = !hw_core::switch::is("HW_CRITTERS", "0");
     let ambient_critters: Option<Critters> = if critters_on {
         Critters::new(CritterSettings::default(), generated.world.seed.0).ok()
     } else {
         None
     };
-    let anims: BTreeMap<hw_core::NetId, HeroAnim> = BTreeMap::new();
     let tricks: BTreeMap<hw_core::NetId, hw_client::tricks::Tricks> = BTreeMap::new();
     let force_trick: Option<&'static str> = hw_core::switch::text("HW_TRICK").and_then(|t| {
         hw_client::tricks::TRICKS
@@ -982,13 +925,9 @@ fn main() -> EngineResult<()> {
             .map(|k| k.0)
     });
     let mut town = TownView::new(generated.world.clone());
-    let door_view = hw_client::doorview::DoorView::new();
     let minimap = hw_client::minimap::Minimap::new(generated.world.clone());
     let mut town_map = hw_client::townmap::TownMap::new(generated.world.clone());
     town_map.open = view == "map";
-    let sounds = hw_client::soundscape::Soundscape::new();
-    let hero_was: Option<(Vec3, f32)> = None;
-    let hero_speed = 0.0f32;
     if view == "cutaway" {
         town.cut_on = true;
     }
@@ -1005,7 +944,6 @@ fn main() -> EngineResult<()> {
     let (spawn, spawn_dir) = generated.world.spawn_line();
     let bench = hw_client::bench::Bench::from_env(&generated.world, spawn);
     let heap_times = hw_client::heapwatch::asked_times();
-    let bench_occlusion = (0u64, 0u64, 0u64);
     let mut hero_cam_yaw = 30.0f32;
     if portal_script.is_some() {
         // Down the street, where there is room for a portal.
@@ -1024,7 +962,6 @@ fn main() -> EngineResult<()> {
         &mut town,
     )?;
     let menu = hw_client::settings::GameMenu::new(&profile);
-    let ui_styled = false;
     let still_ui = profile.reduced_motion;
     let mut debug = hw_client::debugmenu::DebugMenu::new();
     // `HW_DEBUG=<tab>` opens it at start (screenshots).
@@ -1032,8 +969,6 @@ fn main() -> EngineResult<()> {
         debug.open_on(&tab);
     }
     let cheated = cheat_level.is_some() || cheat_story.is_some();
-    let colossus_breaks = 0u8;
-    let crash_noted: Option<u64> = None;
     let mut hero_cam = HeroCamera {
         look: menu.look,
         yaw: hero_cam_yaw,
@@ -1062,15 +997,10 @@ fn main() -> EngineResult<()> {
     if let Some(y) = cam_env("HW_CAM_YAW") {
         hero_cam.yaw += y;
     }
-    let hero_entities: BTreeMap<hw_core::NetId, (EntityId, bool)> = BTreeMap::new();
     let prop_kinds = hw_gen::urban::props::PropKind::all();
-    let canopies: BTreeMap<hw_core::NetId, (EntityId, f32)> = BTreeMap::new();
-    let tick_clock = hw_sim::hostthread::TickClock::default();
     let hero_flies = hw_core::switch::set("HW_FLY") || view == "sky" || view == "far";
 
     let whats_new = hw_core::switch::set("HW_WHATS_NEW");
-    let driver_note = true;
-    let street_probe: Option<(engine::reflections::ReflectionProbeId, (i32, i32))> = None;
     let mut title_screen = title_mode.then(|| {
         Title::new(Profile {
             seed: world_seed,
@@ -1090,18 +1020,7 @@ fn main() -> EngineResult<()> {
         }
     }
     hw_client::crash::note("view", &view);
-    let waiting: Option<Waiting> = None;
-    let extras = TownExtras::default();
-    let extras_loaded = false;
-    let extras_load: Option<ExtrasLoad> = None;
-    let swoop: Option<hw_client::startflight::StartFlight> = None;
-    let flight_frames = 0u32;
-    let music_fade_at: Option<f32> = None;
-    let damage: Option<DamageView> = None;
     let shooting = hw_core::switch::set("ENGINE_SCREENSHOT");
-    let direct_load: u8 = 0;
-    let swap_loading = false;
-    let hitch_noted = f32::NEG_INFINITY;
     let start_at = hw_core::switch::text("HW_AT").and_then(|s| {
         let v: Vec<f64> = s.split(',').filter_map(|p| p.trim().parse().ok()).collect();
         (v.len() == 3).then(|| DVec3::new(v[0], v[1], v[2]))
@@ -1133,7 +1052,7 @@ fn main() -> EngineResult<()> {
         name,
         auto_walk,
         portal_script,
-        autorun,
+        autorun: false,
         auto_fight,
         carry_all,
         cling_all,
@@ -1152,28 +1071,28 @@ fn main() -> EngineResult<()> {
         airships,
         citizens,
         street,
-        act_spot,
-        act_try,
+        act_spot: None,
+        act_try: 0u64,
         speech_demo,
-        speech_demo_at,
-        crime_spot,
-        crime_try,
-        getaway_at,
+        speech_demo_at: None,
+        crime_spot: None,
+        crime_try: 0u64,
+        getaway_at: None,
         act_skip,
         stands,
-        taxi_menu,
-        taxi_dest,
-        taxi_seen,
-        tube_menu,
-        tube_dest,
-        tube_seen,
+        taxi_menu: false,
+        taxi_dest: None,
+        taxi_seen: false,
+        tube_menu: None,
+        tube_dest: None,
+        tube_seen: false,
         taxi_demo,
-        traffic_view,
-        riders,
-        bus_folk,
-        cabs,
-        area_job,
-        area_held,
+        traffic_view: hw_client::trafficview::TrafficView::new(),
+        riders: hw_client::riderview::RiderView::new(),
+        bus_folk: hw_client::busview::BusView::new(),
+        cabs: Vec::new(),
+        area_job: None,
+        area_held: Vec::new(),
         alarms,
         wreck_demo,
         smash_demo,
@@ -1181,117 +1100,117 @@ fn main() -> EngineResult<()> {
         heave_throw,
         fell_demo,
         actors,
-        models,
-        model_morphs,
+        models: BTreeMap::new(),
+        model_morphs: BTreeMap::new(),
         asked,
         my_look,
         my_metahuman,
-        hero_catalog,
-        look_sent,
-        hero_who,
-        held,
-        fight,
+        hero_catalog: None,
+        look_sent: false,
+        hero_who: BTreeMap::new(),
+        held: Vec::new(),
+        fight: FightView::new(),
         team,
-        robots,
-        safes,
-        police_view,
-        getaways,
-        safe_shown,
-        radio,
+        robots: RobotView::new(),
+        safes: hw_client::safeview::SafeView::default(),
+        police_view: hw_client::policeview::PoliceView::default(),
+        getaways: hw_client::getawayview::GetawayView::default(),
+        safe_shown: false,
+        radio: hw_client::radioview::Radio::default(),
         visor,
         hold_help,
-        signal,
-        city_events,
-        story,
+        signal: hw_client::dispatchview::Signal::default(),
+        city_events: hw_client::eventview::EventView::default(),
+        story: hw_client::storyview::StoryView::default(),
         cases,
         cabinet_saved,
         fame,
-        nemesis,
+        nemesis: hw_client::nemesisview::NemesisView::default(),
         force_nemesis,
         demo_nemesis,
         cuttings_saved,
         base,
         demo_trophies,
         trophies_saved,
-        base_sited,
+        base_sited: false,
         demo_headline,
-        fame_hero,
+        fame_hero: None,
         case_file,
         chat,
         voice_profile,
         voice,
-        voice_ui,
-        chat_relock,
-        focus_click,
+        voice_ui: hw_client::voice::VoiceUi::default(),
+        chat_relock: false,
+        focus_click: false,
         mouselook,
-        drawn,
-        pending_power,
-        click_picked,
+        drawn: Vec::new(),
+        pending_power: 0u8,
+        click_picked: false,
         powers,
-        power_pose_until,
-        visor_tap_until,
+        power_pose_until: f32::NEG_INFINITY,
+        visor_tap_until: f32::NEG_INFINITY,
         police,
-        visor_asked,
+        visor_asked: false,
         hero_file,
         cheat_level,
         cheat_story,
         my_sheet,
-        sheet_sent,
-        sheet_synced,
-        sheet_saved_at,
-        sheet_dirty,
-        settle,
-        crowd,
-        sweepers,
-        critters,
-        cats,
+        sheet_sent: false,
+        sheet_synced: false,
+        sheet_saved_at: 0.0f32,
+        sheet_dirty: false,
+        settle: BTreeMap::new(),
+        crowd: CrowdView::new(),
+        sweepers: hw_client::sweeperview::SweeperView::new(),
+        critters: hw_client::critterview::CritterView::new(),
+        cats: hw_client::catview::CatView::new(),
         critters_on,
         ambient_critters,
-        anims,
+        anims: BTreeMap::new(),
         tricks,
         force_trick,
         town,
-        door_view,
+        door_view: hw_client::doorview::DoorView::new(),
         minimap,
         town_map,
-        sounds,
-        hero_was,
-        hero_speed,
+        sounds: hw_client::soundscape::Soundscape::new(),
+        hero_was: None,
+        hero_speed: 0.0f32,
         spawn,
         bench,
         heap_times,
-        bench_occlusion,
+        bench_occlusion: (0u64, 0u64, 0u64),
         fly,
         flying,
         menu,
-        ui_styled,
+        ui_styled: false,
         still_ui,
         debug,
         cheated,
-        colossus_breaks,
-        crash_noted,
+        colossus_breaks: 0u8,
+        crash_noted: None,
         hero_cam,
-        hero_entities,
+        hero_entities: BTreeMap::new(),
         prop_kinds,
-        canopies,
-        tick_clock,
+        canopies: BTreeMap::new(),
+        tick_clock: hw_sim::hostthread::TickClock::default(),
         hero_flies,
         whats_new,
-        driver_note,
-        street_probe,
+        driver_note: true,
+        street_probe: None,
         title_screen,
-        waiting,
-        extras,
-        extras_loaded,
-        extras_load,
-        swoop,
-        flight_frames,
-        music_fade_at,
-        damage,
+        waiting: None,
+        extras: TownExtras::default(),
+        extras_loaded: false,
+        extras_load: None,
+        swoop: None,
+        flight_frames: 0u32,
+        music_fade_at: None,
+        damage: None,
         shooting,
-        direct_load,
-        swap_loading,
-        hitch_noted,
+        direct_load: 0,
+        swap_loading: false,
+        hitch_noted: f32::NEG_INFINITY,
         start_at,
         hide_hud,
     };
