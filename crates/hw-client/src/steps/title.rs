@@ -4,6 +4,9 @@ use crate::*;
 
 /// A frame while the title shows: its hero and its city are kept up, and what
 /// the player chose there (play, host, join, a new hero) is started.
+///
+/// It stays one long function: the title (`t`) is borrowed from the game from
+/// the first line to the last, so its parts cannot take the game beside it.
 pub(crate) fn title_frame(game: &mut Game, world: &mut World, frame: &Frame) -> EngineResult<()> {
     hw_client::hitch::mark("title");
     let Some(t) = game.title_screen.as_mut() else {

@@ -56,6 +56,30 @@ pub(crate) fn hero_input(
     } else if !input.mouse_down(MouseButton::Left) {
         game.focus_click = false;
     }
+    hero_keys(
+        game,
+        session,
+        world,
+        frame,
+        &mut hero_input,
+        &my_kit,
+        creating,
+    )?;
+    Ok(hero_input)
+}
+
+/// The hero's own keys and mouse (not while the free camera flies): moving, jumping and flying, targets, powers, punches, and help for a teammate.
+fn hero_keys(
+    game: &mut Game,
+    session: &mut Session,
+    world: &mut World,
+    frame: &Frame,
+    hero_input: &mut hw_net::InputState,
+    my_kit: &hw_sim::combat::Kit,
+    creating: bool,
+) -> EngineResult<()> {
+    let input = &frame.input;
+    let can_fly = my_kit.travels(hw_sim::powers::travel::FLY);
     let on_ui = frame.ui.ctx().is_pointer_over_area() || game.focus_click;
     if !game.flying {
         if input.pressed(Key::V) {
@@ -266,5 +290,5 @@ pub(crate) fn hero_input(
             hero_input.blast = false;
         }
     }
-    Ok(hero_input)
+    Ok(())
 }
