@@ -200,17 +200,6 @@ pub(crate) fn inside(f: impl FnOnce()) {
     INSIDE.set(false);
 }
 
-/// Two unit vectors at right angles to `axis` (and to each other).
-fn basis(axis: DVec3) -> (DVec3, DVec3) {
-    let helper = if axis.y.abs() < 0.9 {
-        DVec3::Y
-    } else {
-        DVec3::X
-    };
-    let u = axis.cross(helper).normalize();
-    (u, axis.cross(u).normalize())
-}
-
 /// A solid of revolution: `profile` is (radius, distance along `axis`)
 /// from one end to the other; start and end at radius 0 to close it.
 /// `paint(k)` colours the band between profile points k and k + 1.
@@ -223,7 +212,7 @@ pub(crate) fn lathe(
     paint: impl Fn(usize) -> Paint,
 ) {
     let axis = axis.normalize();
-    let (u, v) = basis(axis);
+    let (u, v) = crate::citymesh::basis(axis);
     let rows: Vec<Vec<DVec3>> = profile
         .iter()
         .map(|&(r, t)| {

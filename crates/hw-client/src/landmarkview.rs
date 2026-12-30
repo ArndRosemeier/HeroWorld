@@ -407,6 +407,17 @@ fn lighthouse(b: &mut MeshBuilder, h: f64, near: bool) {
     });
 }
 
+/// The world point of `local` in a landmark's own frame: it stands at
+/// `origin`, turned by `yaw` degrees. Local +z is the way it faces, +x its
+/// right (see `Landmark::to_plan`).
+pub(crate) fn world_at(origin: Vec3, yaw: f32, local: DVec3) -> Vec3 {
+    let a = (yaw as f64).to_radians();
+    let (s, c) = a.sin_cos();
+    let x = local.x * c + local.z * s;
+    let z = -local.x * s + local.z * c;
+    origin + Vec3::new(x as f32, local.y as f32, z as f32)
+}
+
 /// A square beam from `a` to `c`, `w` thick.
 pub fn strut(b: &mut MeshBuilder, a: DVec3, c: DVec3, w: f64, color: Color) {
     let d = (c - a).normalize_or(DVec3::Y);

@@ -19,8 +19,8 @@ use super::landmarks::{plan_landmarks, Landmark};
 use super::plots::{plan_buildings, road_reach_at, side_reach};
 use super::props::{plan_props, Prop};
 use super::quarter::{
-    bounds, overlap, plan_streets, Cache, DetailId, Quarter, Split, Streets, Unit, UnitKind,
-    PIECE_ROADS, VERGE_TILE,
+    overlap, plan_streets, Cache, DetailId, Quarter, Split, Streets, Unit, UnitKind, PIECE_ROADS,
+    VERGE_TILE,
 };
 use super::roadgrid::RoadGrid;
 use super::roads::RoadClass;
@@ -30,6 +30,7 @@ use super::underground::{plan_underground, underground_box, Underground};
 use super::waterfront::plan_waterfront;
 use super::{Town, TownParams};
 use crate::building::BuildingSite;
+use crate::geom::bounds;
 use glam::DVec2;
 use hw_core::{Cancel, Cancelled, Seed};
 use std::collections::BTreeMap;

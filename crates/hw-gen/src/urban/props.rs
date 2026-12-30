@@ -1117,11 +1117,7 @@ impl<'a> Placer<'a> {
     }
 
     fn era_at(&self, p: DVec2) -> Era {
-        let g = &self.w.town.growth;
-        match g.time.cell_of(p) {
-            Some((i, j)) if g.built(i, j) => g.era(i, j),
-            _ => Era::Modern,
-        }
+        super::greenery::era_at(&self.w.town, p)
     }
 
     fn road(&mut self, ri: usize, r: &WorldRoad, region: Region, seed: Seed) {

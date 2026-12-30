@@ -407,6 +407,11 @@ fn cell(p: DVec2) -> (i64, i64) {
     hw_core::grid::cell(p, CELL)
 }
 
+/// Is the void under at least `cover` of rock everywhere?
+pub(crate) fn roofed(w: &TownWorld, v: &Void, cover: f64) -> bool {
+    super::underground::roofed_by(w, v, cover, 6.0)
+}
+
 fn bounds(v: &Void) -> (DVec2, DVec2) {
     let c = v.corners();
     let lo = c.iter().fold(DVec2::splat(f64::MAX), |a, p| a.min(*p));
@@ -473,16 +478,7 @@ impl DeepTile {
 
     /// Voids filed within `r` of `p`.
     pub fn near(&self, p: DVec2, r: f64) -> Vec<usize> {
-        let (a, b) = (cell(p - DVec2::splat(r)), cell(p + DVec2::splat(r)));
-        let mut out = Vec::new();
-        for x in a.0..=b.0 {
-            for (_, list) in self.grid.range((x, a.1)..=(x, b.1)) {
-                out.extend(list.iter().map(|&i| i as usize));
-            }
-        }
-        out.sort_unstable();
-        out.dedup();
-        out
+        hw_core::grid::filed_near(&self.grid, p, r, CELL)
     }
 
     /// Solid parts of fixtures within `r` of `p`.
@@ -1082,26 +1078,6 @@ pub(crate) fn room(
         height,
         open: false,
     }
-}
-
-/// Is the void under at least `cover` of rock everywhere?
-pub(crate) fn roofed(w: &TownWorld, v: &Void, cover: f64) -> bool {
-    if v.open {
-        return true;
-    }
-    let size = v.max - v.min;
-    let (nx, ny) = (
-        (size.x / 6.0).ceil().max(1.0) as usize,
-        (size.y / 6.0).ceil().max(1.0) as usize,
-    );
-    (0..=nx).all(|i| {
-        (0..=ny).all(|j| {
-            let l =
-                v.min + DVec2::new(size.x * i as f64 / nx as f64, size.y * j as f64 / ny as f64);
-            let p = v.world(l);
-            v.ceiling_at(p).is_none_or(|c| c < w.ground(p) - cover)
-        })
-    })
 }
 
 /// Do two voids come within `margin` of each other (plan rectangles and

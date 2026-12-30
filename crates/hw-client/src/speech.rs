@@ -171,8 +171,8 @@ impl SpeechBubbles {
     ) {
         let screen = painter.clip_rect();
         let ctx = painter.ctx();
-        let talk_font = family(ctx, "hw-ui");
-        let shout_font = family(ctx, "hw-logo");
+        let talk_font = crate::uikit::family(ctx, "hw-ui");
+        let shout_font = crate::uikit::family(ctx, "hw-logo");
 
         // Where each bubble's speaker is on screen, nearest first.
         let mut shown: Vec<(&Bubble, Spot, f32)> = Vec::new();
@@ -486,17 +486,6 @@ fn paint_balloon(
         ring.to_vec(),
         egui::Stroke::new(2.5_f32, INK.gamma_multiply(alpha)),
     ));
-}
-
-/// The named font family when it is installed (the title screen installs
-/// them), else the plain one.
-fn family(ctx: &egui::Context, name: &str) -> egui::FontFamily {
-    let f = egui::FontFamily::Name(name.into());
-    if ctx.fonts(|fonts| fonts.families().contains(&f)) {
-        f
-    } else {
-        egui::FontFamily::Proportional
-    }
 }
 
 #[cfg(test)]

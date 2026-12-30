@@ -1986,7 +1986,7 @@ impl Cutters {
         }
         let mut grid: std::collections::HashMap<(i64, i64), Vec<usize>> = Default::default();
         for (i, (q, _)) in pieces.iter().enumerate() {
-            let (a, b) = poly_box(q);
+            let (a, b) = hw_gen::geom::bounds(q);
             for x in (a.x / CUT_CELL).floor() as i64..=(b.x / CUT_CELL).floor() as i64 {
                 for y in (a.y / CUT_CELL).floor() as i64..=(b.y / CUT_CELL).floor() as i64 {
                     grid.entry((x, y)).or_default().push(i);
@@ -1999,7 +1999,7 @@ impl Cutters {
     /// What is left of `quad`, piece `k` of the road (counted along its
     /// whole strip), once every cutter over it is taken away.
     fn cut(&self, k: usize, quad: Vec<DVec2>) -> Vec<Vec<DVec2>> {
-        let (a, b) = poly_box(&quad);
+        let (a, b) = hw_gen::geom::bounds(&quad);
         let mut near: Vec<usize> = Vec::new();
         for x in (a.x / CUT_CELL).floor() as i64..=(b.x / CUT_CELL).floor() as i64 {
             for y in (a.y / CUT_CELL).floor() as i64..=(b.y / CUT_CELL).floor() as i64 {
@@ -2016,11 +2016,11 @@ impl Cutters {
             if own.is_some_and(|j| j + 2 > k) {
                 continue;
             }
-            let (ca, cb) = poly_box(c);
+            let (ca, cb) = hw_gen::geom::bounds(c);
             left = left
                 .into_iter()
                 .flat_map(|p| {
-                    let (pa, pb) = poly_box(&p);
+                    let (pa, pb) = hw_gen::geom::bounds(&p);
                     if pa.x >= cb.x || pb.x <= ca.x || pa.y >= cb.y || pb.y <= ca.y {
                         vec![p]
                     } else {
@@ -2034,13 +2034,6 @@ impl Cutters {
         }
         left
     }
-}
-
-fn poly_box(p: &[DVec2]) -> (DVec2, DVec2) {
-    p.iter().fold(
-        (DVec2::splat(f64::INFINITY), DVec2::splat(f64::NEG_INFINITY)),
-        |(a, b), q| (a.min(*q), b.max(*q)),
-    )
 }
 
 /// `p` less the convex polygon `c`, as convex pieces (slivers under a

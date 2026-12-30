@@ -152,6 +152,24 @@ pub fn mottle(p: DVec3, color: Color, amount: f32) -> Color {
     }
 }
 
+/// Two unit vectors at right angles to `axis` and to each other.
+pub fn basis(axis: DVec3) -> (DVec3, DVec3) {
+    let axis = axis.normalize();
+    let helper = if axis.y.abs() < 0.9 {
+        DVec3::Y
+    } else {
+        DVec3::X
+    };
+    let u = axis.cross(helper).normalize();
+    (u, axis.cross(u).normalize())
+}
+
+/// An axis-aligned box from `lo` to `hi` (in either order).
+pub fn bx(b: &mut MeshBuilder, lo: DVec3, hi: DVec3, c: Color) {
+    let (lo, hi) = (lo.min(hi), lo.max(hi));
+    b.oriented_box((lo + hi) * 0.5, DVec3::X, (hi - lo) * 0.5, c);
+}
+
 /// A mesh plus helpers for shapes in arbitrary orientation.
 pub struct MeshBuilder {
     pub mesh: Mesh,

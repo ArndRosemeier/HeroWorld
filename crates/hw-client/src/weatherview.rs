@@ -472,15 +472,6 @@ impl WeatherView {
         drawn
     }
 
-    /// The tower's world point at `local` (its own frame).
-    fn world_at(live: &Live, local: DVec3) -> Vec3 {
-        let a = (live.yaw as f64).to_radians();
-        let (s, c) = a.sin_cos();
-        let x = local.x * c + local.z * s;
-        let z = -local.x * s + local.z * c;
-        live.origin + Vec3::new(x as f32, local.y as f32, z as f32)
-    }
-
     #[allow(clippy::too_many_arguments)]
     fn draw(
         &mut self,
@@ -509,7 +500,7 @@ impl WeatherView {
         // The anemometer: idle in fair weather, racing in the rain.
         let spin_rate = 90.0 + 520.0 * (s.rain as f32).max(0.6 * s.dark as f32);
         self.spin = (self.spin + spin_rate * dt).rem_euclid(360.0);
-        let hub = Self::world_at(live, DVec3::Y * d.vane_y);
+        let hub = crate::landmarkview::world_at(live.origin, live.yaw, DVec3::Y * d.vane_y);
         world.set_instances(
             live.anemo,
             &[Place::new(hub.x, hub.y, hub.z).with_yaw_deg(live.yaw + self.spin)],
@@ -520,7 +511,7 @@ impl WeatherView {
             + 2.5 * (self.spin.to_radians() * 3.0).sin() * s.rain as f32;
         self.needle += (want - self.needle) * (dt * 1.5).min(1.0);
         let (dc, _) = dial(&d);
-        let pivot = Self::world_at(live, dc);
+        let pivot = crate::landmarkview::world_at(live.origin, live.yaw, dc);
         world.set_instances(
             live.needle,
             &[Place::new(pivot.x, pivot.y, pivot.z)
@@ -549,7 +540,7 @@ impl WeatherView {
             live.globe,
             &[at().with_tint(tint(gr * gk, gg * gk, gb * gk, 1.0))],
         )?;
-        let globe_at = Self::world_at(live, DVec3::Y * d.globe_y);
+        let globe_at = crate::landmarkview::world_at(live.origin, live.yaw, DVec3::Y * d.globe_y);
         world.set_lamp(
             live.lamp_globe,
             Lamp::point(
@@ -570,8 +561,13 @@ impl WeatherView {
                 let k = self.next_cannon;
                 self.next_cannon = (k + 1 + (self.rng.f32() * 2.0) as usize) % WX_CANNONS;
                 let (base, axis) = cannon(&d, k);
-                let mouth = Self::world_at(live, base + axis * CANNON_LEN);
-                let dir = Self::world_at(live, base + axis * (CANNON_LEN + 1.0)) - mouth;
+                let mouth =
+                    crate::landmarkview::world_at(live.origin, live.yaw, base + axis * CANNON_LEN);
+                let dir = crate::landmarkview::world_at(
+                    live.origin,
+                    live.yaw,
+                    base + axis * (CANNON_LEN + 1.0),
+                ) - mouth;
                 world.particles_mut().burst(
                     ParticleEmitter::new(mouth)
                         .with_mode(ParticleMode::Burst)
@@ -792,7 +788,11 @@ impl WeatherView {
         self.bow_was = showing;
 
         // What the soundscape hears.
-        self.heard.whirr = Some(Self::world_at(live, DVec3::Y * d.crown_y));
+        self.heard.whirr = Some(crate::landmarkview::world_at(
+            live.origin,
+            live.yaw,
+            DVec3::Y * d.crown_y,
+        ));
         self.heard.spin = (spin_rate - 90.0) / 520.0;
         self.heard.rain = (s.rain > 0.02).then(|| {
             let e = DVec2::new(eye.x as f64, eye.z as f64);

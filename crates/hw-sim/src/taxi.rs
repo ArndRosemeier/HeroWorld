@@ -13,6 +13,7 @@
 //! taxi rather than by its own input.
 
 use crate::collision::Obstacles;
+use crate::ride::{fly, hold, leg, seat, Leg};
 use crate::{LastChange, Motion, Net, Orientation};
 use bevy_ecs::prelude::*;
 use glam::{DVec2, DVec3};
@@ -60,13 +61,6 @@ pub struct Riding;
 pub struct TaxiCab;
 
 /// One straight, eased stretch of a taxi's flight.
-#[derive(Clone, Copy, Debug)]
-struct Leg {
-    a: DVec3,
-    b: DVec3,
-    secs: f64,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Stage {
     /// Coming down to pick the fare up.
@@ -256,7 +250,7 @@ pub fn step(world: &mut World, taxis: &mut Taxis, solids: &Obstacles, tick: u64,
             r.open = 0.0;
         }
         let t = (tick - r.since) as f64 * dt;
-        let total: f64 = r.legs.iter().map(|l| l.secs).sum();
+        let total: f64 = crate::ride::secs(&r.legs);
         let (pos, vel) = fly(&r.legs, t, dt);
         let flat = DVec2::new(vel.x, vel.z);
         if flat.length() > 1.0 {
@@ -307,7 +301,7 @@ pub fn step(world: &mut World, taxis: &mut Taxis, solids: &Obstacles, tick: u64,
                     r.open = 0.0;
                     r.stage = Stage::Riding;
                     world.entity_mut(he).insert(Riding);
-                    seat(world, he, pos, DVec3::ZERO);
+                    seat(world, he, pos + SEAT, DVec3::ZERO);
                 } else if (tick - since) as f64 * dt > WAIT {
                     r.stage = Stage::Leaving;
                     r.legs = vec![
@@ -327,7 +321,7 @@ pub fn step(world: &mut World, taxis: &mut Taxis, solids: &Obstacles, tick: u64,
                     r.since = tick;
                     r.open = f64::MAX;
                 }
-                seat(world, he, pos, vel);
+                seat(world, he, pos + SEAT, vel);
             }
             Stage::Alighting => {
                 let Some((he, _, _)) = hero else { continue };
@@ -355,7 +349,7 @@ pub fn step(world: &mut World, taxis: &mut Taxis, solids: &Obstacles, tick: u64,
                     r.since = tick;
                     r.open = 2.0;
                 } else {
-                    seat(world, he, pos, vel);
+                    seat(world, he, pos + SEAT, vel);
                 }
             }
             Stage::Leaving if arrived => done.push(i),
@@ -384,53 +378,7 @@ pub fn clear(world: &mut World, taxis: &mut Taxis) {
 
 /// Is this hero sitting in one of the taxis among `all`?
 pub fn riding(hero: &hw_net::EntityState, all: &[hw_net::EntityState]) -> bool {
-    let p = DVec3::from_array(hero.pos);
-    all.iter().any(|t| {
-        t.kind == hw_net::EntityKind::Taxi
-            && t.owner == hero.owner
-            && (DVec3::from_array(t.pos) + SEAT).distance(p) < 0.6
-    })
-}
-
-fn seat(world: &mut World, hero: Entity, taxi: DVec3, vel: DVec3) {
-    if let Some(mut m) = world.get_mut::<Motion>(hero) {
-        m.set_if_neq(Motion(crate::collision::Body {
-            pos: taxi + SEAT,
-            vel,
-            grounded: false,
-        }));
-    }
-}
-
-/// Standing still at `p` for `secs` (the canopy opening or closing).
-fn hold(p: DVec3, secs: f64) -> Leg {
-    Leg { a: p, b: p, secs }
-}
-
-fn leg(a: DVec3, b: DVec3, speed: f64) -> Leg {
-    Leg {
-        a,
-        b,
-        secs: a.distance(b) / speed + 1.5,
-    }
-}
-
-/// Where the legs have got to after `t` seconds, and how fast.
-fn fly(legs: &[Leg], t: f64, dt: f64) -> (DVec3, DVec3) {
-    let at = |t: f64| {
-        let mut left = t.max(0.0);
-        for l in legs {
-            if left <= l.secs {
-                let u = left / l.secs;
-                let e = hw_core::ease::s_curve(u);
-                return l.a.lerp(l.b, e);
-            }
-            left -= l.secs;
-        }
-        legs.last().map_or(DVec3::ZERO, |l| l.b)
-    };
-    let p = at(t);
-    (p, (at(t + dt) - p) / dt)
+    crate::ride::riding(hero, all, hw_net::EntityKind::Taxi, SEAT)
 }
 
 fn yaw_quat(yaw: f64) -> [f32; 4] {

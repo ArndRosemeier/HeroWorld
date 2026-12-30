@@ -25,6 +25,13 @@ pub struct Poly {
     pub tags: Vec<EdgeTag>,
 }
 
+/// The box round points: its low and its high corner.
+pub fn bounds(pts: &[DVec2]) -> (DVec2, DVec2) {
+    pts.iter().fold((DVec2::MAX, DVec2::MIN), |(lo, hi), p| {
+        (lo.min(*p), hi.max(*p))
+    })
+}
+
 /// Shoelace area of a point loop (positive counter-clockwise in x/z).
 pub fn signed_area(pts: &[DVec2]) -> f64 {
     let n = pts.len();

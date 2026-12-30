@@ -68,8 +68,7 @@ fn key(p: DVec2) -> Key {
 }
 
 fn keys_around(p: DVec2, r: f64) -> impl Iterator<Item = Key> {
-    let (a, b) = (key(p - DVec2::splat(r)), key(p + DVec2::splat(r)));
-    (a.0..=b.0).flat_map(move |x| (a.1..=b.1).map(move |z| (x, z)))
+    hw_core::grid::around(p, r, CELL)
 }
 
 /// How far `p` is outside the strip that segment `si` of road `r` is drawn

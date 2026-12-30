@@ -81,21 +81,7 @@ const POSTERS: [&[u8]; POSTER_IMAGES as usize] = [
 static KINDS: Mutex<Option<Vec<DecalKind>>> = Mutex::new(None);
 
 fn kinds(world: &mut World) -> Option<Vec<DecalKind>> {
-    let mut k = KINDS.lock().ok()?;
-    if k.is_none() {
-        let mut out = Vec::new();
-        for bytes in POSTERS {
-            let img = image::load_from_memory(bytes).ok()?.to_rgba8();
-            let (w, h) = img.dimensions();
-            out.push(
-                world
-                    .add_decal_image(img.as_raw(), w as usize, h as usize, 0.9)
-                    .ok()?,
-            );
-        }
-        *k = Some(out);
-    }
-    k.clone()
+    crate::edgeview::decal_kinds(world, &KINDS, &POSTERS, 0.9)
 }
 
 /// A searchlight in the town.

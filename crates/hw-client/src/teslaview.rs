@@ -419,16 +419,6 @@ impl TeslaView {
         drawn
     }
 
-    /// The tower's world point at `local` (its own frame).
-    fn world_at(live: &Live, local: DVec3) -> Vec3 {
-        let a = (live.yaw as f64).to_radians();
-        let (s, c) = a.sin_cos();
-        // Local +z is the way it faces, +x its right (see `Landmark::to_plan`).
-        let x = local.x * c + local.z * s;
-        let z = -local.x * s + local.z * c;
-        live.origin + Vec3::new(x as f32, local.y as f32, z as f32)
-    }
-
     /// Advances the charge, the arcs and the bolt.
     fn step(&mut self, dt: f32, active: bool) {
         self.clock += dt;
@@ -465,7 +455,11 @@ impl TeslaView {
                 self.charge = 0.1;
                 if let Some(live) = &self.live {
                     let tip = tesla_rods()[rod];
-                    let p = Self::world_at(live, DVec3::new(tip.x, TESLA_ROD_TIP, tip.y));
+                    let p = crate::landmarkview::world_at(
+                        live.origin,
+                        live.yaw,
+                        DVec3::new(tip.x, TESLA_ROD_TIP, tip.y),
+                    );
                     self.heard.strikes.push((p, 1.0));
                 }
             }
@@ -499,8 +493,9 @@ impl TeslaView {
                     if r.f32() < 0.6 {
                         if let Some(live) = &self.live {
                             let a = (s.yaw as f64).to_radians();
-                            let p = Self::world_at(
-                                live,
+                            let p = crate::landmarkview::world_at(
+                                live.origin,
+                                live.yaw,
                                 DVec3::new(a.sin() * reach, 0.5, a.cos() * reach),
                             );
                             self.heard.strikes.push((p, 0.35));
@@ -588,7 +583,11 @@ impl TeslaView {
             world.set_instances(*id, &p)?;
         }
         // Tendrils.
-        let ball = Self::world_at(live, DVec3::new(0.0, d.ball_y - 1.0, 0.0));
+        let ball = crate::landmarkview::world_at(
+            live.origin,
+            live.yaw,
+            DVec3::new(0.0, d.ball_y - 1.0, 0.0),
+        );
         let mut places: Vec<Vec<Place>> = vec![Vec::new(); TENDRIL_SHAPES];
         if active {
             for s in &self.tendrils {
@@ -608,7 +607,11 @@ impl TeslaView {
         // Lights: the dome's glow over the lattice and the yard, and the
         // bolt's flash at its rod.
         let arc = rgb(ARC.0, ARC.1, ARC.2);
-        let dome = Self::world_at(live, DVec3::new(0.0, d.rim_y - 1.0, 0.0));
+        let dome = crate::landmarkview::world_at(
+            live.origin,
+            live.yaw,
+            DVec3::new(0.0, d.rim_y - 1.0, 0.0),
+        );
         world.set_lamp(
             live.lamp_dome,
             Lamp::point(dome, arc, 30.0 + 40.0 * edge, 60.0),
@@ -617,7 +620,11 @@ impl TeslaView {
             Some((rod, _, f)) => {
                 let tip = tesla_rods()[rod];
                 (
-                    Self::world_at(live, DVec3::new(tip.x, TESLA_ROD_TIP, tip.y)),
+                    crate::landmarkview::world_at(
+                        live.origin,
+                        live.yaw,
+                        DVec3::new(tip.x, TESLA_ROD_TIP, tip.y),
+                    ),
                     300.0 + 300.0 * f,
                 )
             }
@@ -633,7 +640,11 @@ impl TeslaView {
                     Some(s) => {
                         let a = (s.yaw as f64).to_radians();
                         (
-                            Self::world_at(live, DVec3::new(a.sin() * reach, 1.5, a.cos() * reach)),
+                            crate::landmarkview::world_at(
+                                live.origin,
+                                live.yaw,
+                                DVec3::new(a.sin() * reach, 1.5, a.cos() * reach),
+                            ),
                             40.0 * s.bright,
                         )
                     }
@@ -646,7 +657,11 @@ impl TeslaView {
         if let Some(s) = &mut self.strike {
             if std::mem::take(&mut s.fresh) && active {
                 let tip = tesla_rods()[s.rod];
-                let p = Self::world_at(live, DVec3::new(tip.x, TESLA_ROD_TIP, tip.y));
+                let p = crate::landmarkview::world_at(
+                    live.origin,
+                    live.yaw,
+                    DVec3::new(tip.x, TESLA_ROD_TIP, tip.y),
+                );
                 world.particles_mut().burst(
                     ParticleEmitter::sparks(p, Vec3::Y * 6.0, 90)
                         .with_color(arc)

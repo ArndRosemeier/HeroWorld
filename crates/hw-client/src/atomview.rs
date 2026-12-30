@@ -1246,15 +1246,6 @@ impl AtomView {
         }
     }
 
-    /// The plant's world point at `local` (its own frame).
-    fn world_at(origin: Vec3, yaw: f32, local: DVec3) -> Vec3 {
-        let a = (yaw as f64).to_radians();
-        let (s, c) = a.sin_cos();
-        let x = local.x * c + local.z * s;
-        let z = -local.x * s + local.z * c;
-        origin + Vec3::new(x as f32, local.y as f32, z as f32)
-    }
-
     fn spawn(world: &mut World, l: &Landmark) -> EngineResult<Live> {
         let origin = Vec3::new(l.pos.x as f32, l.base as f32, l.pos.y as f32);
         let yaw = engine::flat::yaw_of(l.dir) as f32;
@@ -1279,7 +1270,7 @@ impl AtomView {
         // Steam rolling up out of each tower, drifting off downwind.
         let mut steam = Vec::new();
         for (k, t) in towers().iter().enumerate() {
-            let at = Self::world_at(origin, yaw, v3(*t, TOWER_H - 2.0));
+            let at = crate::landmarkview::world_at(origin, yaw, v3(*t, TOWER_H - 2.0));
             let e = ParticleEmitter::new(at)
                 .with_rate(5.0)
                 .with_silhouette(ParticleSilhouette::Puff)
@@ -1303,10 +1294,14 @@ impl AtomView {
             steam.push(world.particles_mut().start(e)?);
         }
         let blue = col(GLOW);
-        let core = Self::world_at(origin, yaw, DVec3::new(0.0, 3.0, porch_z() + PORCH.1 + 6.0));
+        let core = crate::landmarkview::world_at(
+            origin,
+            yaw,
+            DVec3::new(0.0, 3.0, porch_z() + PORCH.1 + 6.0),
+        );
         let lamp_core = world.add_lamp(Lamp::point(core, blue, 14.0, 35.0))?;
         let lamp_beacon = world.add_lamp(Lamp::point(
-            Self::world_at(origin, yaw, beacon()),
+            crate::landmarkview::world_at(origin, yaw, beacon()),
             rgb(255, 50, 40),
             0.0,
             30.0,
@@ -1421,7 +1416,7 @@ impl AtomView {
                 for t in 0..5 {
                     let a = a0 - t as f64 * 0.11;
                     let p = c + (*e1 * a.cos() + *e2 * a.sin()) * ATOM_R;
-                    let w = Self::world_at(live.origin, live.yaw, p);
+                    let w = crate::landmarkview::world_at(live.origin, live.yaw, p);
                     let fade = 1.0 - t as f32 * 0.2;
                     dots.push(
                         Place::new(w.x, w.y, w.z)
@@ -1434,7 +1429,7 @@ impl AtomView {
         world.set_instances(live.electron, &dots)?;
         // The beacon: a slow blink.
         let on = active && (self.clock % 1.8) < 0.35;
-        let b = Self::world_at(live.origin, live.yaw, beacon());
+        let b = crate::landmarkview::world_at(live.origin, live.yaw, beacon());
         let places = if on {
             vec![Place::new(b.x, b.y, b.z).with_tint(tint(2.0))]
         } else {
@@ -1445,14 +1440,14 @@ impl AtomView {
             live.lamp_beacon,
             Lamp::point(b, rgb(255, 50, 40), if on { 60.0 } else { 0.0 }, 30.0),
         )?;
-        let core = Self::world_at(
+        let core = crate::landmarkview::world_at(
             live.origin,
             live.yaw,
             DVec3::new(0.0, 3.0, porch_z() + PORCH.1 + 6.0),
         );
         world.set_lamp(live.lamp_core, Lamp::point(core, col(GLOW), 14.0 * k, 35.0))?;
         // The relief valve.
-        let v = Self::world_at(live.origin, live.yaw, vent());
+        let v = crate::landmarkview::world_at(live.origin, live.yaw, vent());
         if blow {
             let e = ParticleEmitter::new(v)
                 .with_rate(40.0)
@@ -1484,14 +1479,14 @@ impl AtomView {
             }
         }
         // Sounds: the hall's hum, and the nearer tower's steam.
-        self.heard.hum = Some(Self::world_at(
+        self.heard.hum = Some(crate::landmarkview::world_at(
             live.origin,
             live.yaw,
             DVec3::new(HALL_AT.0, 4.0, HALL_AT.1),
         ));
         self.heard.steam = towers()
             .iter()
-            .map(|t| Self::world_at(live.origin, live.yaw, v3(*t, TOWER_H * 0.5)))
+            .map(|t| crate::landmarkview::world_at(live.origin, live.yaw, v3(*t, TOWER_H * 0.5)))
             .min_by(|a, b| a.distance(eye).total_cmp(&b.distance(eye)));
         Ok(())
     }

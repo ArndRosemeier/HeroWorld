@@ -6,7 +6,7 @@
 //! saucer lamps; finned two-tone cruisers, bubble cars and hover cars;
 //! rocket mailboxes, chrome hydrants, deco benches.
 
-use crate::citymesh::{MeshBuilder, Surf};
+use crate::citymesh::{bx, MeshBuilder, Surf};
 use engine::prelude::*;
 use engine::vegetation::{
     shrub_model, shrub_model_in_bloom, tree_model, tree_model_in_bloom, Bloom, TreeSpecies,
@@ -750,11 +750,6 @@ pub fn model_levels(kind: PropKind) -> EngineResult<Vec<LodLevel>> {
 }
 
 // ---------------------------------------------------------------- shapes
-
-fn bx(b: &mut MeshBuilder, lo: DVec3, hi: DVec3, c: Color) {
-    let (lo, hi) = (lo.min(hi), lo.max(hi));
-    b.oriented_box((lo + hi) * 0.5, DVec3::X, (hi - lo) * 0.5, c);
-}
 
 /// A closed ellipsoid.
 fn ellipsoid(b: &mut MeshBuilder, c: DVec3, r: DVec3, seg: usize, rings: usize, col: Color) {

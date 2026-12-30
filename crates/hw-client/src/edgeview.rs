@@ -33,15 +33,26 @@ const IMAGES: [&[u8]; TAG_IMAGES as usize] = [
 static KINDS: Mutex<Option<Vec<DecalKind>>> = Mutex::new(None);
 
 pub(crate) fn kinds(world: &mut World) -> Option<Vec<DecalKind>> {
-    let mut k = KINDS.lock().ok()?;
+    decal_kinds(world, &KINDS, &IMAGES, 0.85)
+}
+
+/// Decal kinds for a set of pictures, added to the World the first time
+/// they are asked for and kept in `kept` for the rest of the run.
+pub(crate) fn decal_kinds(
+    world: &mut World,
+    kept: &Mutex<Option<Vec<DecalKind>>>,
+    images: &[&[u8]],
+    opacity: f32,
+) -> Option<Vec<DecalKind>> {
+    let mut k = kept.lock().ok()?;
     if k.is_none() {
         let mut out = Vec::new();
-        for bytes in IMAGES {
+        for bytes in images {
             let img = image::load_from_memory(bytes).ok()?.to_rgba8();
             let (w, h) = img.dimensions();
             out.push(
                 world
-                    .add_decal_image(img.as_raw(), w as usize, h as usize, 0.85)
+                    .add_decal_image(img.as_raw(), w as usize, h as usize, opacity)
                     .ok()?,
             );
         }

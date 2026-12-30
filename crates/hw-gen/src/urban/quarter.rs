@@ -26,6 +26,7 @@ use super::streets::{plan_piece, PieceStreets};
 use super::waterfront::{QuayWall, WaterSteps};
 use super::world::{Bridge, WorldBuilding, WorldRoad};
 use super::Piece;
+use crate::geom::bounds;
 use glam::DVec2;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -245,13 +246,6 @@ impl<K: Ord + Copy, V> Cache<K, V> {
     pub(super) fn len(&self) -> usize {
         self.map.lock().expect("cache lock").len()
     }
-}
-
-/// Bounding box of points.
-pub(super) fn bounds(pts: &[DVec2]) -> (DVec2, DVec2) {
-    pts.iter().fold((DVec2::MAX, DVec2::MIN), |(lo, hi), p| {
-        (lo.min(*p), hi.max(*p))
-    })
 }
 
 /// Do two boxes overlap (with `margin`)?

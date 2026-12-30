@@ -11,7 +11,7 @@
 //! levels each ([`Lod`]).
 
 use crate::carmesh::{lathe, slab, spline, tube, Lod, Paint};
-use crate::citymesh::{MeshBuilder, Surf};
+use crate::citymesh::{bx, MeshBuilder, Surf};
 use engine::prelude::*;
 use glam::{DVec2, DVec3};
 use hw_gen::urban::props::{
@@ -40,12 +40,6 @@ fn with(b: &mut MeshBuilder, surf: Surf, f: impl FnOnce(&mut MeshBuilder)) {
     b.surf = surf;
     f(b);
     b.surf = saved;
-}
-
-/// An axis-aligned box from `lo` to `hi`.
-fn bx(b: &mut MeshBuilder, lo: DVec3, hi: DVec3, c: Color) {
-    let (lo, hi) = (lo.min(hi), lo.max(hi));
-    b.oriented_box((lo + hi) * 0.5, DVec3::X, (hi - lo) * 0.5, c);
 }
 
 // Stone colours.

@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.378 (2026-12-30)
+
+- Under the hood: 22 functions that existed twice (taxi and police flight legs, riders' seats, the corner tower that is drawn and the one that is solid, landmark points, boxes, fonts and more) have one home now, and the check refuses a new copied function. Nothing in the game changes.
+
 ## 0.377 (2026-12-30)
 
 - Under the hood: working out which grid cell a point lies in is written once now (44 places did it by hand); the build refuses a new copy. Towns and the world are unchanged.

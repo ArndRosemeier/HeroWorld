@@ -34,6 +34,17 @@ depth; this file says what is different for Rust.
    (IDF of those names). Idioms below 6 bits are generic glue and go to the
    report's "Filtered" section.
 
+## The one part that is a gate: copied functions
+
+The reports are a reading list. One thing is exact enough to refuse: a function whose
+body is another file's but for the lower-case names in it (parameters, locals, fields),
+40 tokens or more. `cargo test -p dupcheck` (`no_new_copied_functions`, run by
+`scripts/check.sh` whenever a crate changed) fails on a new one and names both. Give the
+two one home. Where two copies are right, add the line it prints to
+[`known-copies.txt`](known-copies.txt) with the reason above it; the test also fails on a
+line that is no longer true, so the list only shrinks.
+`cargo run --release -p dupcheck -- --copies` prints the groups as the list writes them.
+
 ## Rust-specific choices
 
 - Rust has a real tokenizer here: nested block comments, raw strings

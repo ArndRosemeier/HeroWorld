@@ -406,11 +406,12 @@ fn crown(out: &mut Vec<Footprint>, look: &Look, o: Rect, y: f64) {
     }
 }
 
-/// The streamline corner tower's centre and radius (as the client draws
-/// it, `buildingmesh::corner_tower`).
+/// The front-right corner tower of streamline buildings: centre and
+/// radius. The client draws it from this too, so it is solid where it shows.
 pub fn corner_tower(plan: &BuildingPlan) -> Option<(DVec2, f64)> {
     let o = plan.floors.first()?.outline;
     let r = (o.size().min_element() * 0.16).clamp(2.2, 3.6);
+    // It stands out of each wall by only half a metre, clear of neighbours.
     Some((DVec2::new(o.max.x - r + 0.5, o.min.y + r - 0.5), r))
 }
 

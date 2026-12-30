@@ -10,6 +10,7 @@
 //! cargo run --release -p dupcheck -- --help
 //! ```
 
+mod copies;
 mod extract;
 mod lex;
 mod names;
@@ -27,6 +28,7 @@ Usage: cargo run --release -p dupcheck -- [options]
   --report-dir DIR   where the two reports go (default: reports)
   --only names|repeated   run one of the two finders
   --tests            include test code (#[test], #[cfg(test)], tests/ and benches/)
+  --copies           print the copied functions as known-copies.txt lists them, and stop
   --max N            entries per section on stdout (default 25; the reports have all)
   --ignore a,b,c     replace the ubiquitous-name list of the name finder
   --no-ignore        list every same-name pair, trait methods included
@@ -43,6 +45,8 @@ struct Args {
     report_dir: PathBuf,
     only: Option<String>,
     tests: bool,
+    /// Print the copied functions (the lines of known-copies.txt) and stop.
+    copies: bool,
     max: usize,
     ignore: Vec<String>,
     generated: Option<String>,
@@ -60,6 +64,7 @@ fn parse_args() -> Result<Args, String> {
         report_dir: root.join("reports"),
         only: None,
         tests: false,
+        copies: false,
         max: 25,
         ignore: names::DEFAULT_IGNORED
             .iter()
@@ -87,6 +92,7 @@ fn parse_args() -> Result<Args, String> {
                 a.only = Some(v);
             }
             "--tests" => a.tests = true,
+            "--copies" => a.copies = true,
             "--max" => a.max = num(val()?)? as usize,
             "--ignore" => {
                 a.ignore = val()?
@@ -459,6 +465,21 @@ fn main() {
         }
     };
     let s = scan(&a);
+    if a.copies {
+        // The copied functions as they stand (the lines of known-copies.txt),
+        // then what the list and the code disagree on.
+        let found = copies::groups(&s.funcs);
+        for g in &found {
+            println!("{g}");
+        }
+        let known = std::fs::read_to_string(repo_root().join("tools/dupcheck/known-copies.txt"))
+            .unwrap_or_default();
+        let wrong = copies::verdict(&found, &copies::listed(&known));
+        for w in &wrong {
+            eprintln!("{w}");
+        }
+        std::process::exit(if wrong.is_empty() { 0 } else { 1 });
+    }
     if let Err(e) = std::fs::create_dir_all(&a.report_dir) {
         eprintln!("dupcheck: cannot create {}: {e}", a.report_dir.display());
         std::process::exit(2);
@@ -476,5 +497,33 @@ fn main() {
     }
     if a.only.as_deref() != Some("names") {
         write("repeated-code.md", repeated_report(&a, &s));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The gate on copied functions: a function whose body is another
+    /// file's but for the names in it stops the check, unless
+    /// `known-copies.txt` lists it. Give the two one home instead; a line on
+    /// the list is for copies that are right (it says why).
+    // Over budget: it reads every source file of the game once (about a second).
+    #[test]
+    fn no_new_copied_functions() {
+        let root = repo_root();
+        let mut paths = Vec::new();
+        list_files(&root.join("crates"), false, &mut paths);
+        assert!(paths.len() > 100, "the crates were not found");
+        let mut funcs = Vec::new();
+        for p in &paths {
+            let text = std::fs::read_to_string(p).expect("a source file reads");
+            let tokens = lex::code_tokens(lex::tokenize(&text), false);
+            funcs.extend(extract::extract_functions(&tokens, &display(p, &root)));
+        }
+        let known = std::fs::read_to_string(root.join("tools/dupcheck/known-copies.txt"))
+            .expect("tools/dupcheck/known-copies.txt reads");
+        let wrong = copies::verdict(&copies::groups(&funcs), &copies::listed(&known));
+        assert!(wrong.is_empty(), "\n{}\n", wrong.join("\n"));
     }
 }

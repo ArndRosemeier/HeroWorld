@@ -19,6 +19,7 @@
 
 use crate::collision::{Obstacles, Solid};
 use crate::combat::ticks;
+use crate::ride::{fly, hold, leg, Leg};
 use crate::{LastChange, Motion, Net, Orientation, DT, TICK_HZ};
 use bevy_ecs::prelude::*;
 use glam::{DVec2, DVec3};
@@ -156,43 +157,6 @@ pub struct Landing {
 }
 
 /// One straight, eased stretch of a cruiser's flight.
-#[derive(Clone, Copy, Debug)]
-struct Leg {
-    a: DVec3,
-    b: DVec3,
-    secs: f64,
-}
-
-fn hold(p: DVec3, secs: f64) -> Leg {
-    Leg { a: p, b: p, secs }
-}
-
-fn leg(a: DVec3, b: DVec3, speed: f64) -> Leg {
-    Leg {
-        a,
-        b,
-        secs: a.distance(b) / speed + 1.5,
-    }
-}
-
-/// Where the legs have got to after `t` seconds, and how fast.
-fn fly(legs: &[Leg], t: f64) -> (DVec3, DVec3) {
-    let at = |t: f64| {
-        let mut left = t.max(0.0);
-        for l in legs {
-            if left <= l.secs {
-                let u = left / l.secs;
-                let e = hw_core::ease::s_curve(u);
-                return l.a.lerp(l.b, e);
-            }
-            left -= l.secs;
-        }
-        legs.last().map_or(DVec3::ZERO, |l| l.b)
-    };
-    let p = at(t);
-    (p, (at(t + DT) - p) / DT)
-}
-
 fn yaw_quat(yaw: f64) -> [f32; 4] {
     let (s, c) = det::sin_cos(yaw * 0.5);
     [0.0, s as f32, 0.0, c as f32]
@@ -1000,8 +964,8 @@ pub fn step(
     let mut done = Vec::new();
     for (i, p) in police.patrols.iter_mut().enumerate() {
         let t = (tick - p.since) as f64 * DT;
-        let total: f64 = p.legs.iter().map(|l| l.secs).sum();
-        let (pos, vel) = fly(&p.legs, t);
+        let total: f64 = crate::ride::secs(&p.legs);
+        let (pos, vel) = fly(&p.legs, t, DT);
         let open = matches!(p.stage, Stage::Opening(_) | Stage::Guard(_));
         if let Ok(mut e) = world.get_entity_mut(p.car) {
             if let Some(mut m) = e.get_mut::<Motion>() {
@@ -1370,7 +1334,7 @@ impl Pickup {
     }
 
     fn done_at(&self) -> u64 {
-        self.since + ticks(self.legs.iter().map(|l| l.secs).sum())
+        self.since + ticks(crate::ride::secs(&self.legs))
     }
 
     /// The tick it stands on its pad from (meaningless once it leaves).
@@ -1398,7 +1362,7 @@ impl Pickup {
         let over = DVec3::new(self.pad.x, high, self.pad.z);
         // From where it is now, if it had not landed yet.
         let t = (tick.saturating_sub(self.since)) as f64 * DT;
-        let now = fly(&self.legs, t).0;
+        let now = fly(&self.legs, t, DT).0;
         self.legs = vec![
             hold(now, wait),
             leg(now, over, SINK),
@@ -1415,7 +1379,7 @@ impl Pickup {
             world.despawn(self.car);
             return true;
         }
-        let (pos, vel) = fly(&self.legs, t);
+        let (pos, vel) = fly(&self.legs, t, DT);
         let open = self.stands(tick);
         if let Some(mut m) = world.get_mut::<Motion>(self.car) {
             m.set_if_neq(Motion(crate::collision::Body {
@@ -1430,7 +1394,7 @@ impl Pickup {
     /// Its box while it stands (what is drawn is what collides).
     pub(crate) fn solid(&self, tick: u64) -> Option<Solid> {
         let t = (tick.saturating_sub(self.since)) as f64 * DT;
-        (fly(&self.legs, t).1.length() < STANDING).then(|| cruiser_solid(self.pad, self.yaw))
+        (fly(&self.legs, t, DT).1.length() < STANDING).then(|| cruiser_solid(self.pad, self.yaw))
     }
 
     /// Where someone climbs in: beside the canopy.

@@ -208,7 +208,7 @@ impl CaseFile {
         let shown = self.shown(cases);
         // The typewriter comes with the title screen's fonts; a game started
         // straight into the street gets them now (from the next frame).
-        if family(ctx, "hw-type") == FontFamily::Proportional {
+        if crate::uikit::family(ctx, "hw-type") == FontFamily::Proportional {
             crate::title::install_fonts(ctx);
         }
         let screen = ctx.screen_rect();
@@ -222,8 +222,8 @@ impl CaseFile {
         );
         let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::new("case-file"));
         let painter = ctx.layer_painter(layer);
-        let type_font = |size: f32| FontId::new(size, family(ctx, "hw-type"));
-        let bold_font = |size: f32| FontId::new(size, family(ctx, "hw-logo"));
+        let type_font = |size: f32| FontId::new(size, crate::uikit::family(ctx, "hw-type"));
+        let bold_font = |size: f32| FontId::new(size, crate::uikit::family(ctx, "hw-logo"));
         let click = |id: egui::Id, r: Rect| -> bool {
             egui::Area::new(id)
                 .order(egui::Order::Tooltip)
@@ -888,7 +888,7 @@ fn rubber_stamp(
         painter,
         at,
         text,
-        FontId::new(size, family(ctx, "hw-logo")),
+        FontId::new(size, crate::uikit::family(ctx, "hw-logo")),
         angle,
         alpha,
     );
@@ -934,7 +934,7 @@ fn stamp_shape(
 
 /// Annie's note: blue ink, a little slanted.
 fn margin_note(painter: &egui::Painter, at: Pos2, text: &str) {
-    let font = FontId::new(17.0, family(painter.ctx(), "hw-logo"));
+    let font = FontId::new(17.0, crate::uikit::family(painter.ctx(), "hw-logo"));
     let g = painter.layout(text.to_string(), font, INK_BLUE, 240.0);
     painter.add(TextShape::new(at, g, INK_BLUE).with_angle(-0.06));
 }
@@ -1220,16 +1220,6 @@ pub fn capitalised(s: &str) -> String {
     match c.next() {
         Some(f) => f.to_uppercase().collect::<String>() + c.as_str(),
         None => String::new(),
-    }
-}
-
-/// The named font family when it is installed, else the plain one.
-fn family(ctx: &egui::Context, name: &str) -> FontFamily {
-    let f = FontFamily::Name(name.into());
-    if ctx.fonts(|fonts| fonts.families().contains(&f)) {
-        f
-    } else {
-        FontFamily::Proportional
     }
 }
 

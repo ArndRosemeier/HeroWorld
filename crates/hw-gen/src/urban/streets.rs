@@ -17,6 +17,7 @@ use super::params::PlanStyle;
 use super::tensor::{Basis, Field};
 use super::trace::{trace, TraceSpec};
 use super::{contains, Piece, Town};
+use crate::geom::bounds;
 use glam::DVec2;
 use hw_core::{det, Noise, Seed};
 
@@ -369,13 +370,6 @@ fn nearest_on(ring: &[DVec2], p: DVec2) -> DVec2 {
         })
         .min_by(|x, y| x.distance(p).total_cmp(&y.distance(p)))
         .unwrap_or(p)
-}
-
-fn bounds(pts: &[DVec2]) -> (DVec2, DVec2) {
-    pts.iter().fold(
-        (DVec2::splat(f64::MAX), DVec2::splat(f64::MIN)),
-        |(lo, hi), q| (lo.min(*q), hi.max(*q)),
-    )
 }
 
 fn choose_style(rng: &mut hw_core::Rng, town: &Town, piece: &Piece) -> StreetStyle {

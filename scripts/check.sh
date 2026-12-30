@@ -132,7 +132,8 @@ case "$mode" in
             c="$(crate_of "$f")"
             [ -z "$c" ] && continue
             if [ "$c" = all ]; then want="$everything"; break; fi
-            want="$want $(users_of "$c")"
+            # dupcheck's test refuses copied functions across all crates.
+            want="$want $(users_of "$c") dupcheck"
         done
         want="$(echo "$want" | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')"
         if [ -z "$want" ]; then

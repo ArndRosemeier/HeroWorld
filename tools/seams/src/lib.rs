@@ -71,7 +71,7 @@ const SEAMS: &[Homed] = &[Homed {
     krate: "hw-core",
     seam: Seam {
         what: "the grid cell of a point",
-        instead: "hw_core::grid::{cell, cell_box, cells}",
+        instead: "hw_core::grid::{cell, cell_box, cells, around}",
         code: &[
             "(_.x / _).floor() as i64, (_.y / _).floor() as i64",
             "DVec2::new(_.0 as f64 + 1.0, _.1 as f64 + 1.0) *",

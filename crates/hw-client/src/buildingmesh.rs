@@ -373,20 +373,12 @@ fn wall_box(c: &mut Ctx, w: &Wall, t: (f64, f64), y: (f64, f64), d: (f64, f64), 
     }
 }
 
-/// The front-right corner tower of streamline buildings: centre and radius.
-fn corner_tower(plan: &BuildingPlan) -> Option<(DVec2, f64)> {
-    let o = plan.floors.first()?.outline;
-    let r = (o.size().min_element() * 0.16).clamp(2.2, 3.6);
-    // It stands out of each wall by only half a metre, clear of neighbours.
-    Some((DVec2::new(o.max.x - r + 0.5, o.min.y + r - 0.5), r))
-}
-
 /// Does an opening fall inside the corner tower?
 fn hidden_by_tower(plan: &BuildingPlan, op: &Opening) -> bool {
     if !plan.look.corner_tower {
         return false;
     }
-    let Some((c, r)) = corner_tower(plan) else {
+    let Some((c, r)) = hw_gen::roofsolid::corner_tower(plan) else {
         return false;
     };
     let (a0, a1) = (op.along - op.width * 0.5, op.along + op.width * 0.5);
@@ -2691,7 +2683,7 @@ fn crown(c: &mut Ctx, o: Rect, y: f64) {
 fn tower(c: &mut Ctx, ts: &[(usize, usize)], shown: usize, roofed: bool, detail: Detail) {
     let plan = c.plan;
     let look = c.look;
-    let Some((ctr, r)) = corner_tower(plan) else {
+    let Some((ctr, r)) = hw_gen::roofsolid::corner_tower(plan) else {
         return;
     };
     let (i, j) = ts[0];

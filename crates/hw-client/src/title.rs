@@ -55,7 +55,7 @@ const SIGN_FONT: &[u8] = include_bytes!("../assets/fonts/Pacifico-Regular.ttf");
 const THEME: &[u8] = include_bytes!("../assets/title/title_theme.ogg");
 
 // The comic palette is the whole game's (`uikit`).
-use crate::uikit::{mix, with_alpha, AETHER, CREAM, GOLD, HERO_RED, NAVY};
+use crate::uikit::{mix, shadow_text, with_alpha, AETHER, CREAM, GOLD, HERO_RED, NAVY};
 
 /// What the player picked on the title.
 #[derive(Clone, Debug, PartialEq)]
@@ -1866,25 +1866,6 @@ pub fn install_fonts(ctx: &egui::Context) {
 /// A number in 0..1 from two integers (fixed sparkle patterns).
 fn hash01(a: u32, b: u32) -> f32 {
     hw_core::seed::unit32(hw_core::seed::pair32(a, b))
-}
-
-fn shadow_text(
-    painter: &egui::Painter,
-    pos: Pos2,
-    align: Align2,
-    text: &str,
-    font: FontId,
-    color: Color32,
-) {
-    let o = (font.size * 0.07).max(1.5);
-    painter.text(
-        pos + vec2(o, o),
-        align,
-        text,
-        font.clone(),
-        Color32::from_black_alpha((170 * color.a() as u32 / 255) as u8),
-    );
-    painter.text(pos, align, text, font, color);
 }
 
 /// A dark wash from the left edge, so the column reads over a bright sky.

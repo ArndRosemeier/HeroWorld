@@ -120,10 +120,12 @@ cargo run -p hw-gen --example city_map -- 1 screenshots/city.svg   # a city plan
 scripts/dupcheck.sh     # duplicated code: same-name functions, body clones, repeated snippets
 ```
 
-Duplicated code: run `scripts/dupcheck.sh` now and then (after a milestone, before adding a
+Copied functions are refused: `check.sh` fails on a function whose body is another file's but for
+the names in it (`tools/dupcheck`, `no_new_copied_functions`); give the two one home, or list them
+with the reason in `tools/dupcheck/known-copies.txt`. Other duplicated code: run `scripts/dupcheck.sh` now and then (after a milestone, before adding a
 helper you suspect exists) and read `reports/repeated-code.md` first. It is a reading list, not
 a gate; how to read it is in [`tools/dupcheck/README.md`](tools/dupcheck/README.md). Shared
-geometry already lives in `hw_gen::geom` (`Polyline`, `signed_area`), `hw_gen::water::segment_distance`
+geometry already lives in `hw_gen::geom` (`Polyline`, `signed_area`, `bounds`), `hw_gen::water::segment_distance`
 and `hw_gen::urban::roadgrid` (roads near a point): use those rather than writing them again.
 
 Playing together on one machine: `HW_HOST=1 cargo run -p hw-client` in one window,

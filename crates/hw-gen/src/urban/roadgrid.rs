@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 /// A grid cell.
 pub(super) type Key = (i64, i64);
-const GRID: f64 = 32.0;
+pub(super) const GRID: f64 = 32.0;
 
 /// The cell holding `p`.
 pub(super) fn key(p: DVec2) -> Key {
@@ -17,8 +17,7 @@ pub(super) fn key(p: DVec2) -> Key {
 
 /// The cells a square of half-size `r` around `p` touches.
 pub(super) fn keys_around(p: DVec2, r: f64) -> impl Iterator<Item = Key> {
-    let (a, b) = (key(p - DVec2::splat(r)), key(p + DVec2::splat(r)));
-    (a.0..=b.0).flat_map(move |x| (a.1..=b.1).map(move |z| (x, z)))
+    hw_core::grid::around(p, r, GRID)
 }
 
 /// Road segments by grid cell: each segment is filed under every cell that

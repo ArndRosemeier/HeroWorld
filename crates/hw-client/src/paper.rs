@@ -71,15 +71,6 @@ impl Lay {
     }
 }
 
-fn family(ctx: &egui::Context, name: &str) -> FontFamily {
-    let f = FontFamily::Name(name.into());
-    if ctx.fonts(|fonts| fonts.families().contains(&f)) {
-        f
-    } else {
-        FontFamily::Proportional
-    }
-}
-
 /// Text centred on (`x`, top `y`) of the page, wrapped at `width`.
 /// Returns its height on the page (at scale 1).
 #[allow(clippy::too_many_arguments)]
@@ -418,7 +409,7 @@ pub fn page(painter: &egui::Painter, lay: &Lay, e: &Edition, fine: bool) {
     lay.fill(painter, sheet.translate(vec2(3.0, 3.0)), NEWSPRINT_DARK);
     lay.fill(painter, sheet, NEWSPRINT);
     // Masthead.
-    let mast = FontId::new(30.0, family(&ctx, "hw-sign"));
+    let mast = FontId::new(30.0, crate::uikit::family(&ctx, "hw-sign"));
     text(
         painter,
         lay,
@@ -429,7 +420,7 @@ pub fn page(painter: &egui::Painter, lay: &Lay, e: &Edition, fine: bool) {
         mast,
         INK,
     );
-    let small = FontId::new(8.5, family(&ctx, "hw-type"));
+    let small = FontId::new(8.5, crate::uikit::family(&ctx, "hw-type"));
     lay.fill(
         painter,
         Rect::from_min_max(pos2(l + 12.0, t + 52.0), pos2(-l - 12.0, t + 54.0)),
@@ -454,7 +445,7 @@ pub fn page(painter: &egui::Painter, lay: &Lay, e: &Edition, fine: bool) {
         INK,
     );
     // Kicker and headline.
-    let kicker = FontId::new(13.0, family(&ctx, "hw-ui"));
+    let kicker = FontId::new(13.0, crate::uikit::family(&ctx, "hw-ui"));
     text(
         painter,
         lay,
@@ -465,7 +456,7 @@ pub fn page(painter: &egui::Painter, lay: &Lay, e: &Edition, fine: bool) {
         kicker,
         RED_INK,
     );
-    let head_family = family(&ctx, "hw-logo");
+    let head_family = crate::uikit::family(&ctx, "hw-logo");
     let size = headline_size(painter, &e.head, &head_family, w - 28.0);
     let head_h = text(
         painter,
@@ -510,7 +501,7 @@ pub fn page(painter: &egui::Painter, lay: &Lay, e: &Edition, fine: bool) {
     let at = |p: &[f32; 2]| lay.at(c.x + p[0] * r, c.y + p[1] * r);
     stamp_with(painter, e.picture, at, r * lay.scale, ink, cut);
     // The line under it, and columns of small print.
-    let body = FontId::new(10.5, family(&ctx, "hw-type"));
+    let body = FontId::new(10.5, crate::uikit::family(&ctx, "hw-type"));
     let sub_h = text(painter, lay, 0.0, bottom + 7.0, w - 30.0, &e.sub, body, INK);
     let mut y = bottom + 7.0 + sub_h + 7.0;
     let grey = Color32::from_rgb(150, 144, 130);

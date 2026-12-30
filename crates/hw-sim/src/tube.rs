@@ -11,6 +11,7 @@
 //! whose `owner` is the passenger; a riding hero carries
 //! [`crate::taxi::Riding`], so the capsule moves it rather than its input.
 
+use crate::ride::seat;
 use crate::{LastChange, Motion, Net, Orientation};
 use bevy_ecs::prelude::*;
 use glam::{DVec2, DVec3};
@@ -288,11 +289,11 @@ pub fn step(world: &mut World, tubes: &mut Tubes, tick: u64, dt: f64) {
                 r.t = 0.0;
                 r.stage = Stage::Riding;
                 world.entity_mut(he).insert(crate::taxi::Riding);
-                seat(world, he, pos, DVec3::ZERO);
+                seat(world, he, pos + SEAT, DVec3::ZERO);
             }
             Stage::Riding => {
                 let Some((he, _, _)) = hero else { continue };
-                seat(world, he, pos, vel);
+                seat(world, he, pos + SEAT, vel);
                 if arrived {
                     r.stage = Stage::Alighting;
                     r.way = vec![pos, pos];
@@ -306,7 +307,7 @@ pub fn step(world: &mut World, tubes: &mut Tubes, tick: u64, dt: f64) {
                     step_out(world, he, hall_spot(net, r.dest));
                     leave(world, r, tick);
                 } else {
-                    seat(world, he, pos, DVec3::ZERO);
+                    seat(world, he, pos + SEAT, DVec3::ZERO);
                 }
             }
             Stage::Leaving if arrived => done.push(i),
@@ -328,12 +329,7 @@ pub fn clear(world: &mut World, tubes: &mut Tubes) {
 
 /// Is this hero sitting in one of the capsules among `all`?
 pub fn riding(hero: &hw_net::EntityState, all: &[hw_net::EntityState]) -> bool {
-    let p = DVec3::from_array(hero.pos);
-    all.iter().any(|t| {
-        t.kind == hw_net::EntityKind::Capsule
-            && t.owner == hero.owner
-            && (DVec3::from_array(t.pos) + SEAT).distance(p) < 0.6
-    })
+    crate::ride::riding(hero, all, hw_net::EntityKind::Capsule, SEAT)
 }
 
 /// Off it goes, on along the tube and out of sight.
@@ -453,16 +449,6 @@ fn along(way: &[DVec3], lengths: &[f64], s: f64) -> (DVec3, DVec2) {
         }
     }
     (way.first().copied().unwrap_or(DVec3::ZERO), DVec2::ZERO)
-}
-
-fn seat(world: &mut World, hero: Entity, at: DVec3, vel: DVec3) {
-    if let Some(mut m) = world.get_mut::<Motion>(hero) {
-        m.set_if_neq(Motion(crate::collision::Body {
-            pos: at + SEAT,
-            vel,
-            grounded: false,
-        }));
-    }
 }
 
 pub(crate) fn flat(p: DVec3) -> DVec2 {

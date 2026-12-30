@@ -253,7 +253,7 @@ fn vents() -> [(usize, DVec3, DVec3); 4] {
 
 /// A spoked valve wheel at `c` turning about `axis`.
 fn valve_wheel(b: &mut MeshBuilder, c: DVec3, axis: DVec3, r: f64) {
-    let (u, v) = basis(axis);
+    let (u, v) = crate::citymesh::basis(axis);
     let ring: Vec<DVec3> = (0..=24)
         .map(|k| {
             let a = TAU * k as f64 / 24.0;
@@ -273,18 +273,6 @@ fn valve_wheel(b: &mut MeshBuilder, c: DVec3, axis: DVec3, r: f64) {
         8,
         |_| metal(brass()),
     );
-}
-
-/// Two unit vectors at right angles to `axis`.
-fn basis(axis: DVec3) -> (DVec3, DVec3) {
-    let axis = axis.normalize();
-    let helper = if axis.y.abs() < 0.9 {
-        DVec3::Y
-    } else {
-        DVec3::X
-    };
-    let u = axis.cross(helper).normalize();
-    (u, axis.cross(u).normalize())
 }
 
 /// The derrick: four box legs leaning in, girts and cross braces in bays,
@@ -1259,7 +1247,7 @@ impl DrillView {
         let bore = make(world, &|b| bore_glow(b, true), false)?;
         let beacon = make(world, &|b| beacon_lens(b, true), false)?;
         let fire = make(world, &fire_glow, false)?;
-        let at = |p: DVec3| world_at(origin, yaw, p);
+        let at = |p: DVec3| crate::landmarkview::world_at(origin, yaw, p);
         let lamp_bore = world.add_lamp(Lamp::point(at(DVec3::Y * 1.2), c3(BORE), 20.0, 25.0))?;
         let lamp_beacon = world.add_lamp(Lamp::point(at(beacon_at()), c3(BEACON), 0.0, 40.0))?;
         Ok(Live {
@@ -1377,7 +1365,7 @@ impl DrillView {
         dt: f32,
     ) -> EngineResult<()> {
         let (origin, yaw) = (live.origin, live.yaw);
-        let at = |p: DVec3| world_at(origin, yaw, p);
+        let at = |p: DVec3| crate::landmarkview::world_at(origin, yaw, p);
         let place = |p: DVec3| {
             let w = at(p);
             Place::new(w.x, w.y, w.z).with_yaw_deg(yaw)
@@ -1510,16 +1498,6 @@ fn stop_emitters(world: &mut World, live: &mut Live) {
     {
         let _ = world.particles_mut().stop(id);
     }
-}
-
-/// The rig's world point at `local` (its own frame).
-fn world_at(origin: Vec3, yaw: f32, local: DVec3) -> Vec3 {
-    let a = (yaw as f64).to_radians();
-    let (s, c) = a.sin_cos();
-    // Local +z is the way it faces, +x its right (see `Landmark::to_plan`).
-    let x = local.x * c + local.z * s;
-    let z = -local.x * s + local.z * c;
-    origin + Vec3::new(x as f32, local.y as f32, z as f32)
 }
 
 /// A linear colour with alpha (particles take linear colours).

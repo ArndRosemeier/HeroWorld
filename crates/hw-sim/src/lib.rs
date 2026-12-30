@@ -45,6 +45,7 @@ pub mod progress;
 pub mod props;
 pub mod quarter;
 pub mod rainmaker;
+pub mod ride;
 pub mod robots;
 pub mod rocket;
 pub mod roosts;

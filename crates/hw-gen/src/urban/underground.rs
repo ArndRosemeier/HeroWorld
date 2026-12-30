@@ -192,16 +192,7 @@ impl Underground {
 
     /// Voids near `p` (within `r`, roughly).
     pub fn near(&self, p: DVec2, r: f64) -> Vec<usize> {
-        let (a, b) = (key(p - DVec2::splat(r)), key(p + DVec2::splat(r)));
-        let mut out = Vec::new();
-        for x in a.0..=b.0 {
-            for (_, list) in self.grid.range((x, a.1)..=(x, b.1)) {
-                out.extend(list.iter().map(|&i| i as usize));
-            }
-        }
-        out.sort();
-        out.dedup();
-        out
+        hw_core::grid::filed_near(&self.grid, p, r, super::roadgrid::GRID)
     }
 
     /// The floor under `p` for something at height `y` below the ground:
@@ -740,20 +731,26 @@ fn signposts(
 
 /// Does the ground cover the void with a roof at least 1.5 m thick?
 fn roofed(w: &TownWorld, v: &Void) -> bool {
+    roofed_by(w, v, 1.5, 4.0)
+}
+
+/// Is the void under at least `cover` of rock everywhere? Looked at every
+/// `step` metres across it, the edges included.
+pub(crate) fn roofed_by(w: &TownWorld, v: &Void, cover: f64, step: f64) -> bool {
     if v.open {
         return true;
     }
     let size = v.max - v.min;
     let (nx, ny) = (
-        (size.x / 4.0).ceil() as usize,
-        (size.y / 4.0).ceil() as usize,
+        (size.x / step).ceil().max(1.0) as usize,
+        (size.y / step).ceil().max(1.0) as usize,
     );
     (0..=nx).all(|i| {
         (0..=ny).all(|j| {
             let l =
                 v.min + DVec2::new(size.x * i as f64 / nx as f64, size.y * j as f64 / ny as f64);
             let p = v.world(l);
-            v.ceiling_at(p).is_none_or(|c| c < w.ground(p) - 1.5)
+            v.ceiling_at(p).is_none_or(|c| c < w.ground(p) - cover)
         })
     })
 }

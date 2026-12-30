@@ -870,7 +870,7 @@ fn fits(ring: &[DVec2], sides: &[Side], own: &[usize], c: &[DVec2; 4]) -> bool {
     if !super::contains(ring, mid) || c.iter().any(|q| !super::contains(ring, *q)) {
         return false;
     }
-    let bounds = bounds_of(c);
+    let bounds = crate::geom::bounds(c);
     sides.iter().enumerate().all(|(k, s)| {
         // A building on a bend may cut a little into its own street's room.
         let need = if own.contains(&k) {
@@ -880,13 +880,6 @@ fn fits(ring: &[DVec2], sides: &[Side], own: &[usize], c: &[DVec2; 4]) -> bool {
         };
         far_apart(bounds, s.a, s.b, need)
             || (0..4).all(|i| segment_gap(c[i], c[(i + 1) % 4], s.a, s.b) >= need)
-    })
-}
-
-/// The box round a footprint's corners.
-fn bounds_of(c: &[DVec2; 4]) -> (DVec2, DVec2) {
-    c.iter().fold((DVec2::MAX, DVec2::MIN), |(lo, hi), p| {
-        (lo.min(*p), hi.max(*p))
     })
 }
 
@@ -907,7 +900,7 @@ fn far_apart(bounds: (DVec2, DVec2), a: DVec2, b: DVec2, need: f64) -> bool {
 /// Does a footprint keep clear of every street near it (a metre's grace,
 /// as on a bend of its own street)?
 fn clear_of_streets(streets: &[(DVec2, DVec2, f64)], c: &[DVec2; 4]) -> bool {
-    let bounds = bounds_of(c);
+    let bounds = crate::geom::bounds(c);
     streets.iter().all(|&(a, b, reach)| {
         // (Far from the footprint's box, `a` is not inside it either.)
         far_apart(bounds, a, b, reach)

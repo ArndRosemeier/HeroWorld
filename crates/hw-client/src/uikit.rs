@@ -55,7 +55,9 @@ pub fn logo_font(ctx: &egui::Context, size: f32) -> FontId {
     FontId::new(size, family(ctx, "hw-logo"))
 }
 
-fn family(ctx: &egui::Context, name: &str) -> FontFamily {
+/// The named font family when it is installed (the title screen installs
+/// them), else the plain one.
+pub fn family(ctx: &egui::Context, name: &str) -> FontFamily {
     let f = FontFamily::Name(name.into());
     if ctx.fonts(|fonts| fonts.families().contains(&f)) {
         f

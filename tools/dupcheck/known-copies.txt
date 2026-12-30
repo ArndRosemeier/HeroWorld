@@ -1,0 +1,21 @@
+# Copied functions that stand today: bodies that are the same but for the lower-case
+# names in them, in different files (tools/dupcheck/src/copies.rs). The test
+# `no_new_copied_functions` fails when the code has a group this list lacks, and when
+# a line here is no longer true, so the list only shrinks. Give a new copy one home;
+# add a line only where two copies are right, with the reason above it.
+# The lines are what `cargo run --release -p dupcheck -- --copies` prints.
+
+# Each view hands its own `build` to the shared streamer; the two lines left are the call.
+crates/hw-client/src/deepview.rs::DeepView::prime = crates/hw-client/src/undergroundview.rs::UndergroundView::prime
+
+# Two worker pools of the same build (skyline and town tiles). One pool type is a refactor of its own.
+crates/hw-client/src/skyline.rs::Workers::drop = crates/hw-client/src/townmesh.rs::Workers::drop
+
+# Lengths along a line, once over DVec2 (gen) and once over DVec3 (sim).
+crates/hw-gen/src/urban/deep/nooks.rs::arcs = crates/hw-sim/src/tube.rs::lengths
+
+# Two types, each with its own frame (`world` and `to_world`).
+crates/hw-gen/src/urban/underground.rs::Void::corners = crates/hw-sim/src/collision.rs::Solid::corners
+
+# Two lazily built patch lists of different things; a shared helper needs both to share a trait.
+crates/hw-sim/src/streetlife.rs::StreetLife::sites_near = crates/hw-sim/src/streetlife/crime.rs::StreetLife::crime_places_near
