@@ -942,12 +942,6 @@ impl Citizens {
         (0..=n).all(|i| on_pavement(from.lerp(to, i as f64 / n as f64)))
             && plan.props.way_clear(from, to, WIBBET_HALF + 0.05)
     }
-
-    /// How near to `p` anything stands on the streets (at most two
-    /// metres): what the animals keep clear of.
-    pub fn standing_clearance(&self, p: DVec2) -> f64 {
-        self.critter_plan().props.clearance(p)
-    }
 }
 
 #[cfg(test)]

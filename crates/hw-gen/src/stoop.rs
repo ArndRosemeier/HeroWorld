@@ -132,13 +132,6 @@ impl Stoop {
     fn overlaps(&self, r: &Rect) -> bool {
         self.stone().any(|b| b.rect.overlap(r) > 1e-6)
     }
-
-    /// Where the way down ends on the ground: the last tread's middle.
-    pub fn flight_end(&self) -> DVec2 {
-        self.treads
-            .last()
-            .map_or(self.foot, |t| (t.rect.min + t.rect.max) * 0.5)
-    }
 }
 
 /// A thin box along an axis-aligned segment.

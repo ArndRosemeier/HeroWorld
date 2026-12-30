@@ -634,19 +634,6 @@ pub fn airship_levels() -> Vec<LodLevel> {
     Lod::levels(airship, [90.0, 400.0, 4000.0])
 }
 
-/// The sky pirates' airship moored over the harbour, a rope ladder down to
-/// their lookouts on the quay (see `hw_sim::roosts`). Returns its LOD set
-/// and the ladder.
-pub fn spawn_roost(
-    world: &mut World,
-    town: &hw_gen::urban::world::TownWorld,
-) -> EngineResult<(Vec<LodId>, Vec<EntityId>)> {
-    match roost_parts(town) {
-        Some(r) => install_roost(world, r),
-        None => Ok((Vec::new(), Vec::new())),
-    }
-}
-
 /// The airship's levels and the ladder, where they go. Pure data, no
 /// `World`: the start makes them on a worker thread.
 pub struct RoostParts {

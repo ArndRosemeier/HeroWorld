@@ -26,10 +26,6 @@ pub const PERIOD: f64 = 480.0;
 /// The first launch's countdown starts between these many seconds into a
 /// session (by the seed): soon, so a new player can catch one.
 pub const FIRST: (f64, f64) = (45.0, 120.0);
-
-/// A launch's timeline, in seconds from the start of its cycle.
-/// Venting (white vapour off the hull, the klaxon) starts the cycle.
-pub const VENT: f64 = 0.0;
 /// The arms swing away over these seconds.
 pub const ARMS_OUT: (f64, f64) = (8.0, 16.0);
 /// The last ten seconds counted on the board: ten at `COUNT`.

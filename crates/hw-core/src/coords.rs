@@ -8,7 +8,7 @@
 //! axes follow Engine's convention.
 
 use crate::det;
-use glam::{DVec3, Vec3};
+use glam::DVec3;
 
 /// Mean radius of the home planet, in metres (Earth-like on purpose).
 pub const HOME_RADIUS_M: f64 = 6_371_000.0;
@@ -141,19 +141,9 @@ impl LocalFrame {
         DVec3::new(d.dot(self.east), d.dot(self.up), -d.dot(self.north))
     }
 
-    /// Like [`Self::to_local`], narrowed to f32 for Engine.
-    pub fn to_local_f32(&self, p: PlanetPos) -> Vec3 {
-        self.to_local(p).as_vec3()
-    }
-
     /// Local coordinates → planet position.
     pub fn to_planet(&self, local: DVec3) -> PlanetPos {
         PlanetPos(self.origin.0 + self.east * local.x + self.up * local.y - self.north * local.z)
-    }
-
-    /// A local direction → planet-fixed direction (no translation).
-    pub fn dir_to_planet(&self, local: DVec3) -> DVec3 {
-        self.east * local.x + self.up * local.y - self.north * local.z
     }
 
     /// How far the planet's surface lies below the tangent plane at a

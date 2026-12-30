@@ -593,10 +593,6 @@ impl CrimeCache {
             crimes: Cache::new(KEEP_CRIMES),
         }
     }
-
-    pub(super) fn held(&self) -> (usize, usize) {
-        (self.patches.len(), self.crimes.len())
-    }
 }
 
 impl StreetLife {
@@ -925,11 +921,6 @@ impl StreetLife {
             }
         }
         out
-    }
-
-    /// How many crime patches and crimes are held (memory stays bounded).
-    pub fn crime_held(&self) -> (usize, usize) {
-        self.crime.lock().expect("crime").held()
     }
 
     /// What crime happens at `place` in slot `slot`, if any (by the hour

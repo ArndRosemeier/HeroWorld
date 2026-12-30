@@ -21,7 +21,7 @@ use super::{contains, Town};
 use crate::style::Region;
 use crate::water::segment_distance;
 use glam::DVec2;
-use hw_core::{Noise, Seed};
+use hw_core::Noise;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -891,15 +891,11 @@ pub fn climate(region: Region) -> (f64, f64) {
     }
 }
 
-/// A stable random number 0..1 for a grid spot (placing blades and tufts).
-pub fn spot_unit(seed: Seed, x: i64, z: i64, salt: u32) -> f64 {
-    seed.cell(x, z).child(salt).unit()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::urban::TownParams;
+    use hw_core::Seed;
 
     #[test]
     #[ignore = "on demand (looks): scripts/check.sh --on-demand"]

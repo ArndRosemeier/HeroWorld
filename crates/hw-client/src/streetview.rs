@@ -171,17 +171,6 @@ impl StreetView {
         &self.shows
     }
 
-    /// Where an act of `act` near the camera is played, and the way its
-    /// pitch faces (for views).
-    pub fn pitch_of(&self, act: Act) -> Option<(Vec3, DVec2)> {
-        let show = self.shows.iter().find(|s| s.act == act)?;
-        let p = show.pitch(0);
-        Some((
-            Vec3::new(p.x as f32, show.site.y as f32, p.y as f32),
-            show.site.face,
-        ))
-    }
-
     /// The nearest act of `act` within `radius` of `around` that is
     /// playing at `time` (`HW_VIEW=act`): its pitch and the way it faces.
     /// On the main thread: a one-off for a view, not for play.

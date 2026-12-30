@@ -533,11 +533,6 @@ impl Soundscape {
         (self.rng >> 11) as f64 / (1u64 << 53) as f64
     }
 
-    /// Decoded clips held now (for the memory checks).
-    pub fn clips_held(&self) -> usize {
-        self.bank.held()
-    }
-
     pub fn update(&mut self, world: &mut World, s: &Scene) {
         self.ambience(world, s);
         self.traffic(world, s);

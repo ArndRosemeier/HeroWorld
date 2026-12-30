@@ -332,11 +332,6 @@ impl HwPack {
         self.entries.is_empty()
     }
 
-    /// Sorted iterator over every normalized entry path in the archive.
-    pub fn entry_names(&self) -> impl Iterator<Item = &str> {
-        self.entries.keys().map(String::as_str)
-    }
-
     /// Decrypts and decompresses a single archive entry strictly in memory.
     pub fn read_entry(&self, name: &str) -> Result<Vec<u8>, String> {
         let norm = normalize_entry_path(name);

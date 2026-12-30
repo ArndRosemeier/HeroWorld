@@ -146,11 +146,6 @@ impl PropView {
         }
     }
 
-    /// The LOD set drawing `kind`.
-    pub fn set_for(&self, kind: PropKind) -> Option<LodId> {
-        self.kinds.binary_search(&kind).ok().map(|k| self.sets[k])
-    }
-
     /// Props loaded now.
     pub fn count(&self) -> usize {
         self.tiles.values().map(|t| t.props.len()).sum()
@@ -815,21 +810,6 @@ fn parked_car_levels(model: CarModel, paint: u8) -> Vec<LodLevel> {
         LodLevel::new(car_mesh(model, paint, Lod::Near, true), 35.0),
         LodLevel::new(car_mesh(model, paint, Lod::Mid, true), 140.0),
         LodLevel::new(car_mesh(model, paint, Lod::Far, true), 650.0),
-    ]
-}
-
-/// A parked car whose doors open: the car without them (wheels on), with
-/// [`car_door_levels`] drawn at their hinges.
-pub fn parked_car_shell_levels(model: CarModel, paint: u8) -> Vec<LodLevel> {
-    let make = |lod: Lod| {
-        let mut b = MeshBuilder::new();
-        crate::carmesh::car_shell_into(&mut b, model, paint, lod, true);
-        b.finish()
-    };
-    vec![
-        LodLevel::new(make(Lod::Near), 35.0),
-        LodLevel::new(make(Lod::Mid), 140.0),
-        LodLevel::new(make(Lod::Far), 650.0),
     ]
 }
 

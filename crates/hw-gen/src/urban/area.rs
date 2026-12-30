@@ -122,16 +122,6 @@ impl Area {
     pub fn contains(&self, p: DVec2) -> bool {
         p.x >= self.lo.x && p.y >= self.lo.y && p.x <= self.hi.x && p.y <= self.hi.y
     }
-
-    /// The prop `id`'s place in [`Self::props`].
-    pub fn prop_index(&self, id: DetailId) -> Option<usize> {
-        self.prop_at.get(&id).copied()
-    }
-
-    /// The building `id`'s place in [`Self::buildings`].
-    pub fn building_index(&self, id: DetailId) -> Option<usize> {
-        self.building_at.get(&id).copied()
-    }
 }
 
 /// Plans units on every core.

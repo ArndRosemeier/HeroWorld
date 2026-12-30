@@ -78,11 +78,6 @@ const _: () = assert!(FIN_REACH < STAND_R);
 const _: () = assert!(ROCKET_H + STAND_H < TOWER_H);
 const _: () = assert!(BOARD_Y + BOARD_HALF.1 < TOWER_H);
 
-/// The pad's middle (local): where the rocket stands.
-pub fn rocket_foot() -> f64 {
-    STAND_H
-}
-
 /// Where the floodlight masts stand (local), on a plinth of radius `plaza`.
 pub fn masts(plaza: f64) -> Vec<DVec2> {
     MAST_ANGLES

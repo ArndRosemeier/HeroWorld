@@ -76,11 +76,6 @@ impl Piece {
     fn half(&self) -> DVec3 {
         (self.max - self.min) * 0.5
     }
-
-    /// An inner wall (it holds slabs up, but is not part of the facade).
-    pub fn is_inner_wall(&self) -> bool {
-        self.kind == ElementKind::Wall && self.outward == DVec2::ZERO
-    }
 }
 
 /// How hard a building's elements are: its main material, and taller

@@ -115,10 +115,6 @@ impl Signal {
             }
         }
     }
-
-    pub fn is_lit(&self) -> bool {
-        self.lit.is_some()
-    }
 }
 
 /// Compass bearing of a direction on the ground, 0 north (-z), clockwise

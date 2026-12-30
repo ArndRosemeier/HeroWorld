@@ -2202,17 +2202,6 @@ impl FightView {
         self.speech.add(Speech::say(head, text, Voice::Me));
     }
 
-    /// Words someone says (`head`: where they stand), in a bubble over
-    /// their head.
-    pub fn say_at(&mut self, head: Vec3, text: &str, voice: Voice) {
-        self.speech.add(Speech::say(head, text, voice));
-    }
-
-    /// Words someone shouts ("Stop, thief!"): a spiky burst over their head.
-    pub fn shout_at(&mut self, head: Vec3, text: &str, voice: Voice) {
-        self.speech.add(Speech::shout(head, text, voice));
-    }
-
     /// A line for the chat, as a bubble over the speaker (a shout when it
     /// carries as far as one).
     pub fn bubble(&mut self, said: &Said) {

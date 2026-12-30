@@ -8,7 +8,7 @@ use hw_core::{NetId, Seed};
 use hw_net::{EntityKind, FxKind, InputState, PlayerId, PowerId};
 use hw_sim::balance::hero_sheet;
 use hw_sim::collision::{Body, Obstacles, Solid};
-use hw_sim::combat::{charmable, freezable, teleport_to, EnemyKind, FROZEN_SECONDS};
+use hw_sim::combat::{charmable, freezable, teleport_to, EnemyKind};
 use hw_sim::{sidekick, Sim, GROUND_Y, TICK_HZ};
 use std::sync::Arc;
 
@@ -121,7 +121,8 @@ fn the_freeze_ray_freezes_minions_and_a_blow_shatters_the_ice() {
     assert!(!f.frozen(sim.tick));
     assert!(f.health < health, "the shattering blow hurt");
     // The ice of the other melts on its own.
-    let rest = (FROZEN_SECONDS * TICK_HZ as f64) as u64;
+    let frozen = hw_sim::powers::def_of(PowerId(16)).fields.freeze;
+    let rest = (frozen * TICK_HZ as f64) as u64;
     press(&mut sim, InputState::default(), rest);
     assert!(!sim.fighter(foes[1]).unwrap().frozen(sim.tick));
 }

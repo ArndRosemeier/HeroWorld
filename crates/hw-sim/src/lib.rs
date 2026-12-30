@@ -2397,12 +2397,6 @@ impl Sim {
         });
     }
 
-    /// Sets `owner`'s element (the debug menu's switch: an element is
-    /// otherwise for good).
-    pub fn set_element(&mut self, owner: PlayerId, element: powers::Element) {
-        self.change_sheet(owner, |s| s.element = element.code());
-    }
-
     fn change_sheet(&mut self, owner: PlayerId, f: impl FnOnce(&mut Sheet)) {
         let mut f = Some(f);
         for (hero, mut p, mut fighter) in self

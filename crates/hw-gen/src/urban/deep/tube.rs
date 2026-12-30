@@ -555,17 +555,6 @@ impl TubeNet {
         })
     }
 
-    /// The station nearest `p` within `r`.
-    pub fn station_near(&self, p: DVec2, r: f64) -> Option<usize> {
-        self.stations
-            .iter()
-            .enumerate()
-            .map(|(i, s)| (i, s.hall_centre().distance(p).min(s.pos.distance(p))))
-            .filter(|x| x.1 <= r)
-            .min_by(|a, b| a.1.total_cmp(&b.1))
-            .map(|x| x.0)
-    }
-
     /// Where a capsule stands at station `s`: the middle of the walkway at
     /// the station's point, and the line's way there.
     pub fn platform(&self, s: usize) -> (DVec3, DVec2) {

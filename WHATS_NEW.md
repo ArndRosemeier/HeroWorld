@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.369 (2026-12-30)
+
+- Housekeeping under the hood: about 230 lines of code nothing used any more are gone. Nothing changes in the game.
+
 ## 0.368 (2026-12-25)
 
 - Quitting on a very busy PC no longer risks losing the last moments of your hero: saving now gets its turn at once.

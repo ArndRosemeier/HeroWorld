@@ -110,10 +110,6 @@ impl<K: Ord + Copy + Send + 'static, B: Send + 'static> TileStream<K, B> {
         self.resident.insert(k)
     }
 
-    pub fn is_resident(&self, k: K) -> bool {
-        self.resident.contains(&k)
-    }
-
     /// Tiles in now.
     pub fn resident(&self) -> usize {
         self.resident.len()

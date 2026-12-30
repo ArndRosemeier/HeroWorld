@@ -149,10 +149,6 @@ pub const UNDER_WAKE: f64 = 70.0;
 pub const LEAD_SHARE: f64 = 0.1;
 /// Groups out in the open: a crew of this many, and side groups.
 pub const OPEN_SIZE: u32 = 3;
-/// A case is planned on a worker thread and opens this many ticks after it
-/// was asked for (or saved), whatever the worker's speed: the server
-/// waits for the plan at that tick if it is not there yet.
-pub const PLAN_TICKS: u64 = 2 * crate::TICK_HZ as u64;
 /// A case opened by hand (tests, screenshots): its variant, never saved.
 pub const FORCED: u8 = 255;
 

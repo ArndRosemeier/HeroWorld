@@ -217,13 +217,6 @@ fn road_box(r: &WorldRoad) -> (DVec2, DVec2) {
     (lo - t, hi + t)
 }
 
-/// Do the drawn strips of `a` and `b` overlap (by more than a touch along
-/// an edge or a flat end)? Points across `a`'s strip about a metre apart
-/// are tried inside `b`'s, and the other way round.
-pub fn roads_meet(a: &WorldRoad, b: &WorldRoad) -> bool {
-    overlap_of(a, b) > 0
-}
-
 /// How much the strips of `a` and `b` overlap: the points about a metre
 /// apart over either that lie inside the other (about the overlap in m²,
 /// counted from both sides).

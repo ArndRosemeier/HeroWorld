@@ -977,13 +977,6 @@ impl Obstacles {
         self.set_damage(prop_collider(prop), broken.then(Vec::new));
     }
 
-    /// How many town tiles are loaded now.
-    pub fn tiles_loaded(&self) -> usize {
-        self.town
-            .as_ref()
-            .map_or(0, |t| t.tiles.read().expect("tiles lock").len())
-    }
-
     /// Adds a free-standing box (tests, props).
     pub fn add(&mut self, solid: Solid) {
         self.add_all(vec![solid]);

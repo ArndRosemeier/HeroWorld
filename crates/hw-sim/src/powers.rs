@@ -436,11 +436,6 @@ impl PowerDef {
         self.delivery() == Delivery::Passive && !self.toggle
     }
 
-    /// Switched on and off with its key (see [`PowerDef::toggle`]).
-    pub fn is_toggle(&self) -> bool {
-        self.toggle
-    }
-
     /// Needs a villain (or a spot) to aim at.
     pub fn aimed(&self) -> bool {
         matches!(
@@ -2869,20 +2864,6 @@ impl Kit {
         let mut k = Kit::bare(sockets, 0, Element::from_code(sheet.element));
         for p in &sheet.powers {
             k.add(p.power);
-        }
-        k
-    }
-
-    /// This kit with `augments` in the sockets of `id` (tests and tools).
-    pub fn with_augments(self, id: PowerId, augments: &[Augment]) -> Self {
-        let mut sockets = self.sockets;
-        for (slot, a) in augments.iter().enumerate().take(SOCKETS) {
-            sockets.put(id, slot, *a);
-        }
-        let owned: Vec<PowerId> = self.owned().collect();
-        let mut k = Kit::bare(sockets, self.on, self.element);
-        for id in owned {
-            k.add(id);
         }
         k
     }

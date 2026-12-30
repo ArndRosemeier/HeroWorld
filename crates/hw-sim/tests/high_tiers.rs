@@ -7,7 +7,7 @@ use hw_core::{NetId, Seed};
 use hw_net::{FxKind, InputState, PlayerId, PowerId, Status};
 use hw_sim::balance::{bot_input, hero_sheet};
 use hw_sim::collision::{Body, Obstacles};
-use hw_sim::combat::{Fighter, METEOR_DELAY, RALLY_RADIUS};
+use hw_sim::combat::Fighter;
 use hw_sim::powers::{def_of, Tree};
 use hw_sim::progress::{self, level_of, MAX_LEVEL};
 use hw_sim::{Sim, GROUND_Y, TICK_HZ};
@@ -161,7 +161,7 @@ fn a_meteor_lands_a_moment_later_on_the_whole_group() {
     let fx = press(
         &mut sim,
         InputState::default(),
-        (METEOR_DELAY * TICK_HZ as f64) as u64 + 2,
+        (hw_sim::powers::def_of(PowerId(26)).fields.delay * TICK_HZ as f64) as u64 + 2,
     );
     let hit = fx
         .iter()
@@ -232,7 +232,7 @@ fn rally_makes_friends_near_hit_harder() {
     let b = sim.spawn_hero_with(PlayerId(2), ground(8.0, 0.0), hero_sheet(20, &[]));
     let far = sim.spawn_hero_with(
         PlayerId(3),
-        ground(RALLY_RADIUS + 30.0, 0.0),
+        ground(hw_sim::powers::AURA_RADIUS + 30.0, 0.0),
         hero_sheet(20, &[]),
     );
     sim.step();

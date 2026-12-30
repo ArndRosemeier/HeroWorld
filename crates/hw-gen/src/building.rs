@@ -36,8 +36,6 @@ pub const MIN_ROOM_WIDTH: f64 = 4.0;
 pub const DOOR_SIZE: DVec2 = DVec2::new(1.8, 2.8);
 /// Main entrance width and height (m).
 pub const ENTRANCE_SIZE: DVec2 = DVec2::new(3.6, 3.6);
-/// Facade bay: one window per this much wall (m).
-pub const WINDOW_BAY: f64 = 3.2;
 /// Width of the entrance hall beside a narrow building's shop (m).
 pub const SIDE_HALL: f64 = 4.0;
 

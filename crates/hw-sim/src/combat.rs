@@ -101,8 +101,6 @@ pub const STROLL_SLOT: f64 = 8.0;
 pub const SLEEP: f64 = 420.0;
 /// Heroes this close to a defeat share its karma.
 pub const REWARD_RADIUS: f64 = 60.0;
-/// A force shield takes this share of every blow.
-pub const SHIELD_BLOCKS: f32 = 0.5;
 /// A lifted thing flies at this speed (m/s across the ground).
 pub const THROW_SPEED: f64 = 22.0;
 /// How far a hero reaches for something to lift.
@@ -115,34 +113,20 @@ pub const RUBBLE_SECONDS: f64 = 20.0;
 /// Gravity in Engine's physics (for the arc of a throw).
 const PHYSICS_GRAVITY: f64 = 9.81;
 
-/// A minion frozen by a freeze ray stays in its ice this long (s); one hit
-/// while frozen shatters it for this much more damage.
-pub const FROZEN_SECONDS: f64 = 3.5;
+/// One hit on a minion frozen in its ice shatters it for this much more
+/// damage.
 pub const SHATTER: f32 = 2.0;
-/// Tougher villains (and the rest of a cone) are chilled instead: slower
-/// on their feet and slower to swing, for this long (s).
-pub const CHILL_SECONDS: f64 = 6.0;
 /// The slow a freeze ray's chill is ([`CHILL_WINDUP`] is for this much).
 pub const CHILL_SLOW: f64 = 0.5;
 pub const CHILL_WINDUP: f64 = 1.6;
 /// How far a teleport reaches (m).
 pub const TELEPORT_RANGE: f64 = 40.0;
-/// How far a rescue bubble reaches (m), and how long it floats (s).
-pub const BUBBLE_RANGE: f64 = 30.0;
+/// A rescue bubble floats this long (s).
 pub const BUBBLE_SECONDS: f64 = 3.0;
-/// A hypnotised minion fights for the hero this long (s); a lieutenant for
-/// this share of it; a boss shrugs it off.
-pub const CHARM_SECONDS: f64 = 8.0;
-pub const CHARM_LIEUTENANT: f64 = 0.4;
 /// A hypnotised villain looks for foes this far round it (m).
 pub const CHARM_REACH: f64 = 25.0;
 
-/// Seconds between calling a meteor down and its landing.
-pub const METEOR_DELAY: f64 = 1.2;
-/// Rally reaches friends this near (m), who then hit this much harder, get
-/// energy back this much faster and their powers recharge sooner.
-pub const RALLY_RADIUS: f64 = 20.0;
-pub const RALLY_DAMAGE: f32 = 1.35;
+/// Friends in a Rally aura get energy back this much faster.
 pub const RALLY_ENERGY: f32 = 1.5;
 /// Powers recharge this much faster in a Rally aura.
 pub const RALLY_HASTE: f64 = 1.4;

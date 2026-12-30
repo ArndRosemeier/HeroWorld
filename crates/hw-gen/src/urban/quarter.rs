@@ -21,7 +21,6 @@
 //! foot, a building's site, a wall's sample). Things are named by
 //! [`DetailId`]: their unit and their number in it, stable for the seed.
 
-use super::graph::signed_area;
 use super::props::Prop;
 use super::streets::{plan_piece, PieceStreets};
 use super::waterfront::{QuayWall, WaterSteps};
@@ -285,9 +284,4 @@ pub(super) fn plan_streets(
         lo,
         hi,
     }
-}
-
-/// Total footprint of a district's blocks.
-pub fn block_area(s: &Streets) -> f64 {
-    s.plan.blocks.iter().map(|b| signed_area(b)).sum()
 }

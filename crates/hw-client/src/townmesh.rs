@@ -827,11 +827,6 @@ impl TownView {
         v
     }
 
-    /// Buildings in the cells built now.
-    pub fn building_count(&self) -> usize {
-        self.buildings.values().map(Vec::len).sum()
-    }
-
     /// Is `id` a building of this town?
     pub fn has_building(&self, id: u64) -> bool {
         town_building(id)
@@ -1278,11 +1273,6 @@ impl TownView {
     /// Lights the skyline's windows for `hour`.
     pub fn set_hour(&mut self, world: &mut World, hour: f32) {
         let _ = self.skyline.set_hour(world, hour);
-    }
-
-    /// Stops the worker threads (cells still being drawn are forgotten).
-    pub fn stop_background(&mut self) {
-        self.workers = None;
     }
 
     /// Cells being drawn on the workers now (for the hitch log).
