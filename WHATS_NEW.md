@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.380 (2026-12-30)
+
+- Under the hood: a daily test that lands a hero on the tallest tower now expects what the game does, standing on the tower's solid crown. Nothing changes in play.
+
 ## 0.379 (2026-12-30)
 
 - The game's own work each frame in town is about a third less: the far skyline went through some 28,000 empty map squares every frame to find the few with houses on them, and now looks only at the town's own.

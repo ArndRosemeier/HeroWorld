@@ -80,9 +80,18 @@ fn take_off_cross_the_city_and_land_on_a_roof() {
         step_hero(&mut body, InputState::default(), solids);
     }
     assert!(body.grounded, "not standing: {}", body.pos);
+    // The roof is solid as it is drawn: over the top floor's ceiling stand
+    // the deck and, on a tower, its crown (`hw_gen::roofsolid`). The hero
+    // stands on the highest of them under it, never below the ceiling.
+    let here = DVec2::new(body.pos.x, body.pos.z);
+    let top_y = solids.floor_under(here, roof_y + 20.0);
     assert!(
-        (body.pos.y - roof_y).abs() < 0.05,
-        "at {} not on roof {roof_y}",
+        top_y >= roof_y,
+        "the roof's top {top_y} is under its ceiling {roof_y}"
+    );
+    assert!(
+        (body.pos.y - top_y).abs() < 0.05,
+        "at {} not on the roof's top {top_y} (ceiling {roof_y})",
         body.pos.y
     );
 }
