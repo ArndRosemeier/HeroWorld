@@ -12,6 +12,8 @@
 #   scripts/check.sh --all      the blocker tests of every crate (CI, every push).
 #   scripts/check.sh --daily    blockers, gameplay and slow tests: CI's first
 #                               run of each day. --full is the same.
+#                               Timing tests (marked "daily (timing, release
+#                               build)") run last, in a release build.
 #   scripts/check.sh --on-demand  only the on-demand tests: looks (z-fighting,
 #                               textures, model budgets, ...) and balance.
 #   scripts/check.sh hw-sim ... the blocker tests of the crates named.
@@ -91,12 +93,29 @@ step "cargo clippy"
 cargo clippy --workspace --all-targets -- -D warnings
 
 if [ "$mode" = full ]; then
-    step "cargo test, daily: everything but the on-demand tests"
+    # Timing tests: #[ignore = "daily (timing, release build): ..."], in a
+    # crate's tests/ folder. Their bounds are for the build players get, so
+    # they run in a release build, alone and one at a time; a debug build
+    # takes about twice as long and would only measure itself.
+    timed=() timed_files=()
+    while read -r file; do
+        timed_files+=(--test "$(basename "$file" .rs)")
+        while read -r name; do timed+=("$name"); done < <(
+            grep -h -A3 '#\[ignore = "daily (timing, release build)' "$file" |
+                sed -nE 's/^ *(pub )?fn ([a-z0-9_]+)\(.*/\2/p')
+    done < <(grep -rl --include='*.rs' '#\[ignore = "daily (timing, release build)' crates/*/tests)
+
+    step "cargo test, daily: everything but the on-demand and timing tests"
     skips=()
-    for n in "${on_demand[@]}"; do skips+=(--skip "$n"); done
-    cargo test --workspace --no-fail-fast -- --include-ignored --skip level_twenty_in_about_ten_hours --skip at_the_climb_tests_pace "${skips[@]}"
+    for n in "${on_demand[@]}" "${timed[@]}"; do skips+=(--skip "$n"); done
+    status=0
+    cargo test --workspace --no-fail-fast -- --include-ignored --skip level_twenty_in_about_ten_hours --skip at_the_climb_tests_pace "${skips[@]}" || status=$?
+    if [ ${#timed[@]} -gt 0 ]; then
+        step "cargo test --release, the ${#timed[@]} timing tests"
+        cargo test --release --workspace --no-fail-fast "${timed_files[@]}" -- --ignored --exact --test-threads=1 "${timed[@]}" || status=$?
+    fi
     step "done"
-    exit 0
+    exit $status
 fi
 
 # Which crates' tests to run.

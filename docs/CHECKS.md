@@ -57,6 +57,12 @@ stay quick (memory over long trips, soak and ten-bot play, the megacity walk, ro
 fold). Run `--daily` yourself when you change what a daily test covers, and `--on-demand`
 when you work on how things look or on balance.
 
+A test that holds the server to a time on the clock is marked
+`#[ignore = "daily (timing, release build): ..."]` and lives in a crate's `tests/` folder.
+`check.sh --daily` runs these after the others, in a release build, alone and one at a time:
+their bounds are for the build players get, and a debug build takes about twice as long. To
+run them yourself: `cargo test --release --workspace --test many_villains -- --ignored --test-threads=1`.
+
 A new test gets the mark of its tier. When in doubt between blocker and gameplay, ask: would
 a player lose their hero, their friends or the game? Then it is a blocker. `check.sh` finds
 on-demand tests by their mark, so the mark must sit in the attributes right above the `fn`.

@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.385 (2026-12-30)
+
+- Under the hood: the daily tests that hold the server to a time on the clock now run in the same optimised build players get, alone and one after another. Their limits are unchanged. Nothing in the game changes.
+
 ## 0.384 (2026-12-30)
 
 - Big fights cost the game less: with 300 villains round a hero, working out one step of the world takes about a third less time (they asked for the height of the ground and for nearby ways underground several times per step, and the road's height went through every piece of road nearby). Cars held up by trouble are found faster too. Nothing behaves differently.

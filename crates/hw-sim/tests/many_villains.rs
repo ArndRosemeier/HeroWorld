@@ -5,8 +5,9 @@
 //!
 //! The blockers count work (path searches and acting villains per tick,
 //! traffic blockers), which is the same on every machine and under any load.
-//! Wall-clock bounds live in the daily tests: tests that run side by side
-//! stretch ticks at random.
+//! Wall-clock bounds live in the daily timing tests, which `check.sh --daily`
+//! runs in a release build, alone and one at a time: tests that run side by
+//! side stretch ticks at random, and a debug build takes about twice as long.
 
 use glam::{DVec2, DVec3};
 use hw_core::Seed;
@@ -130,7 +131,7 @@ fn a_dozen_heroes_among_villains_keep_to_the_caps() {
 
 /// The same checks against the clock, which only a quiet machine can keep.
 #[test]
-#[ignore = "daily (slow blocker): scripts/check.sh --daily"]
+#[ignore = "daily (timing, release build): scripts/check.sh --daily"]
 fn crowds_take_little_time_on_a_quiet_machine() {
     for (groups, heroes, radius, ring, avg_bound) in [
         (60, 1, 25.0, 12.0, 8_000u64),
@@ -158,7 +159,7 @@ fn crowds_take_little_time_on_a_quiet_machine() {
 /// A minute and a half of a town with heroes and a crowd (crimes, incidents,
 /// traffic, alarms, wrecks all run): the step stays cheap.
 #[test]
-#[ignore = "daily (slow blocker): scripts/check.sh --daily"]
+#[ignore = "daily (timing, release build): scripts/check.sh --daily"]
 fn a_long_town_run_with_a_crowd_stays_cheap() {
     let (mut sim, _) = crowd(30, 4, 50.0, 0.0);
     let r = run(&mut sim, u64::from(TICK_HZ) * 90);

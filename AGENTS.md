@@ -151,7 +151,7 @@ Run `check.sh` before every push (the fast default: blocker tests only; `--daily
 what a daily test covers). Tests have three tiers (docs/CHECKS.md): blockers (crash, saves, same
 seed same world, network, memory, walking through solid things) run every time; a gameplay test,
 or a blocker over ~10 s in a debug build, is `#[ignore = "daily (gameplay): ..."]` (or
-`(slow blocker)`); a test that only checks looks or balance (z-fighting, textures, model budgets,
+`(slow blocker)`; `(timing, release build)` for one that holds the server to a time on the clock, which the daily run does in a release build); a test that only checks looks or balance (z-fighting, textures, model budgets,
 levelling pace) is `#[ignore = "on demand (looks): scripts/check.sh --on-demand"]` (or `(balance)`)
 and nothing runs it automatically. For client changes also take a screenshot and look at it.
 On Linux the client needs `libasound2-dev`, and headless screenshots need `xvfb`,
