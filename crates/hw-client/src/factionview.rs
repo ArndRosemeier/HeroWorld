@@ -43,11 +43,7 @@ fn shade(c: Color, k: f64) -> Color {
 
 /// A small deterministic jitter in -1..1 from two numbers.
 fn jitter(a: u32, b: u32) -> f64 {
-    let mut h = a.wrapping_mul(0x9E37_79B9) ^ b.wrapping_mul(0x85EB_CA6B);
-    h ^= h >> 15;
-    h = h.wrapping_mul(0x2C1B_3C6D);
-    h ^= h >> 12;
-    (h as f64 / u32::MAX as f64) * 2.0 - 1.0
+    hw_core::seed::unit32(hw_core::seed::pair32(a, b)) as f64 * 2.0 - 1.0
 }
 
 // ---------------------------------------------------------------- airship

@@ -830,11 +830,7 @@ use hw_core::ease::s_curve as ease;
 /// A jumpy 0..1 value, new 30 times a second.
 fn flicker(time: f32) -> f32 {
     let k = (time * 30.0) as u32;
-    let mut x = k.wrapping_mul(0x9E37_79B9) ^ 0x85EB_CA6B;
-    x ^= x >> 15;
-    x = x.wrapping_mul(0x2C1B_3C6D);
-    x ^= x >> 12;
-    (x & 0xFFFF) as f32 / 65535.0
+    hw_core::seed::unit32(hw_core::seed::pair32(k, 1))
 }
 
 fn amber(alpha: u8) -> egui::Color32 {

@@ -20,6 +20,7 @@ use crate::citymesh::{MeshBuilder, Surf};
 use crate::weathermodel::{self as model, cannon, dial, CANNON_LEN};
 use engine::prelude::*;
 use glam::{DVec2, DVec3, Vec3};
+use hw_core::seed::Xorshift;
 use hw_gen::urban::landmarks::{Landmark, LandmarkKind};
 use hw_gen::urban::weather_tower::{rain_centre, WxDims, WX_CANNONS, WX_RAIN_R};
 use hw_gen::urban::world::TownWorld;
@@ -52,22 +53,6 @@ pub struct Heard {
     pub puffs: Vec<Vec3>,
     pub thunder: Vec<Vec3>,
     pub bow: Option<Vec3>,
-}
-
-/// A tiny xorshift: flashes and puffs need variety, not a seed (nothing in
-/// the world depends on them).
-struct Rng(u64);
-
-impl Rng {
-    fn f(&mut self) -> f32 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        (self.0 >> 40) as f32 / (1u64 << 24) as f32
-    }
-    fn range(&mut self, a: f32, b: f32) -> f32 {
-        a + (b - a) * self.f()
-    }
 }
 
 /// The shapes, built off the main thread.
@@ -107,11 +92,7 @@ pub fn parts(l: &Landmark) -> Parts {
 
 /// A hash of two numbers to 0..1 (the curtain's streaks).
 fn hash01(a: u32, b: u32) -> f32 {
-    let mut h = a.wrapping_mul(0x9e37_79b9) ^ b.wrapping_mul(0x85eb_ca6b);
-    h ^= h >> 15;
-    h = h.wrapping_mul(0x2c1b_3c6d);
-    h ^= h >> 12;
-    (h & 0xffff) as f32 / 65535.0
+    hw_core::seed::unit32(hw_core::seed::pair32(a, b))
 }
 
 /// The curtain of rain under the cloud, seen from afar: two rings of
@@ -276,7 +257,7 @@ pub struct WeatherView {
     pending: Option<Receiver<Parts>>,
     parts: Option<Parts>,
     live: Option<Live>,
-    rng: Rng,
+    rng: Xorshift,
     /// The anemometer's turn (degrees) and the needle's swing.
     spin: f32,
     needle: f32,
@@ -338,7 +319,7 @@ impl WeatherView {
             pending,
             parts: None,
             live: None,
-            rng: Rng(0x7ea7_4e12_0000_0001),
+            rng: Xorshift(0x7ea7_4e12_0000_0001),
             spin: 0.0,
             needle: 40.0,
             cloud_in: 0.0,
@@ -590,7 +571,7 @@ impl WeatherView {
             if self.cannon_in <= 0.0 {
                 self.cannon_in = self.rng.range(0.8, 1.5);
                 let k = self.next_cannon;
-                self.next_cannon = (k + 1 + (self.rng.f() * 2.0) as usize) % WX_CANNONS;
+                self.next_cannon = (k + 1 + (self.rng.f32() * 2.0) as usize) % WX_CANNONS;
                 let (base, axis) = cannon(&d, k);
                 let mouth = Self::world_at(live, base + axis * CANNON_LEN);
                 let dir = Self::world_at(live, base + axis * (CANNON_LEN + 1.0)) - mouth;
@@ -658,7 +639,7 @@ impl WeatherView {
                 let c = Color::rgb01_unchecked(grey * 0.97, grey * 0.98, grey);
                 // Fewer puffs as the cloud thins (a burst now and then).
                 let want = n * s.cloud as f32;
-                let count = want.floor() as u32 + (self.rng.f() < want.fract()) as u32;
+                let count = want.floor() as u32 + (self.rng.f32() < want.fract()) as u32;
                 if count == 0 {
                     continue;
                 }

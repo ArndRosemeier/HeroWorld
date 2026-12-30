@@ -239,11 +239,8 @@ pub fn phase(t: f64) -> Phase {
 
 /// A number in 0..1 from `x` (splitmix64).
 fn hash01(x: u64) -> f64 {
-    let mut z = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
-    z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-    z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-    z ^= z >> 31;
-    (z >> 11) as f64 / (1u64 << 53) as f64
+    let mut state = x;
+    hw_core::seed::unit_f64(hw_core::seed::splitmix64(&mut state))
 }
 
 /// How high the bit's tip is over the plinth at a phase.

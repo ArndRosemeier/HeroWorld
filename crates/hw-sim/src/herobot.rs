@@ -99,12 +99,7 @@ impl Rng {
     }
 
     pub fn roll(&mut self) -> u64 {
-        let mut x = self.0;
-        x ^= x << 13;
-        x ^= x >> 7;
-        x ^= x << 17;
-        self.0 = x;
-        x
+        hw_core::seed::xorshift64(&mut self.0)
     }
 
     fn below(&mut self, n: u64) -> u64 {

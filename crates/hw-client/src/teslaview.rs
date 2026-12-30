@@ -17,6 +17,7 @@ use crate::landmarkview::{strut, tesla_ball, tesla_core, tesla_dims, tesla_rim, 
 use engine::parallel::Job;
 use engine::prelude::*;
 use glam::{DVec3, Vec3};
+use hw_core::seed::Xorshift;
 use hw_gen::urban::landmarks::{tesla_rods, Landmark, LandmarkKind, TESLA_ROD_TIP};
 use hw_gen::urban::world::TownWorld;
 
@@ -49,32 +50,13 @@ pub struct Heard {
     pub strikes: Vec<(Vec3, f32)>,
 }
 
-/// A tiny xorshift: the sparks need no seed (nothing in the world depends
-/// on them), only variety.
-struct Rng(u64);
-
-impl Rng {
-    fn f(&mut self) -> f32 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        (self.0 >> 40) as f32 / (1u64 << 24) as f32
-    }
-    fn range(&mut self, a: f32, b: f32) -> f32 {
-        a + (b - a) * self.f()
-    }
-    fn pick(&mut self, n: usize) -> usize {
-        ((self.f() * n as f32) as usize).min(n - 1)
-    }
-}
-
 /// A deterministic random stream for building shapes.
-fn shape_rng(k: u64) -> Rng {
-    Rng(0x2545_f491_4f6c_dd1d ^ (k.wrapping_add(1)).wrapping_mul(0x9e37_79b9_7f4a_7c15))
+fn shape_rng(k: u64) -> Xorshift {
+    Xorshift(0x2545_f491_4f6c_dd1d ^ (k.wrapping_add(1)).wrapping_mul(0x9e37_79b9_7f4a_7c15))
 }
 
 /// A jagged bolt from `a` to `b` (midpoint displacement), as points.
-fn bolt_path(a: DVec3, b: DVec3, rough: f64, depth: u32, rng: &mut Rng) -> Vec<DVec3> {
+fn bolt_path(a: DVec3, b: DVec3, rough: f64, depth: u32, rng: &mut Xorshift) -> Vec<DVec3> {
     let mut pts = vec![a, b];
     let mut amp = a.distance(b) * rough;
     for _ in 0..depth {
@@ -86,7 +68,7 @@ fn bolt_path(a: DVec3, b: DVec3, rough: f64, depth: u32, rng: &mut Rng) -> Vec<D
             let s = d.cross(u).normalize();
             let t = d.cross(s).normalize();
             let off =
-                s * (rng.f() as f64 - 0.5) * 2.0 * amp + t * (rng.f() as f64 - 0.5) * 2.0 * amp;
+                s * (rng.f32() as f64 - 0.5) * 2.0 * amp + t * (rng.f32() as f64 - 0.5) * 2.0 * amp;
             next.push(p);
             next.push((p + q) * 0.5 + off);
         }
@@ -99,7 +81,7 @@ fn bolt_path(a: DVec3, b: DVec3, rough: f64, depth: u32, rng: &mut Rng) -> Vec<D
 
 /// A bolt with forks: the main path `w` thick, and `forks` thinner side
 /// branches that die out in the air.
-fn bolt(b: &mut MeshBuilder, a: DVec3, c: DVec3, w: f64, forks: usize, rng: &mut Rng) {
+fn bolt(b: &mut MeshBuilder, a: DVec3, c: DVec3, w: f64, forks: usize, rng: &mut Xorshift) {
     let core = rgb(215, 255, 190);
     let pts = bolt_path(a, c, 0.16, 5, rng);
     let n = pts.len();
@@ -114,9 +96,9 @@ fn bolt(b: &mut MeshBuilder, a: DVec3, c: DVec3, w: f64, forks: usize, rng: &mut
         let along = (c - a).normalize_or(DVec3::NEG_Y);
         let len = a.distance(c) * rng.range(0.12, 0.3) as f64;
         let side = DVec3::new(
-            rng.f() as f64 - 0.5,
-            rng.f() as f64 * 0.4 - 0.3,
-            rng.f() as f64 - 0.5,
+            rng.f32() as f64 - 0.5,
+            rng.f32() as f64 * 0.4 - 0.3,
+            rng.f32() as f64 - 0.5,
         )
         .normalize_or(DVec3::X);
         let to = from + (along + side * 1.2).normalize() * len;
@@ -267,7 +249,7 @@ pub struct TeslaView {
     live: Option<Live>,
     /// The live part's meshes on their way from a worker thread.
     making: Option<Job<Made>>,
-    rng: Rng,
+    rng: Xorshift,
     clock: f32,
     charge: f32,
     /// Seconds until the next bolt onto a rod.
@@ -300,7 +282,7 @@ impl TeslaView {
             tower,
             live: None,
             making: None,
-            rng: Rng(0x5eed_7e51_a000_0001),
+            rng: Xorshift(0x5eed_7e51_a000_0001),
             clock: 0.0,
             charge: 0.3,
             next_strike: 4.0,
@@ -514,7 +496,7 @@ impl TeslaView {
                     // Down near an axis of the lab, where it is narrowest.
                     s.yaw = 90.0 * r.pick(4) as f32 + r.range(-28.0, 28.0);
                     s.bright = 1.0;
-                    if r.f() < 0.6 {
+                    if r.f32() < 0.6 {
                         if let Some(live) = &self.live {
                             let a = (s.yaw as f64).to_radians();
                             let p = Self::world_at(
@@ -536,7 +518,7 @@ impl TeslaView {
                 s.pitch = r.range(-35.0, 50.0);
                 s.hop = r.range(0.05, 0.14);
                 // Now and then a tendril goes dark for a moment.
-                s.life = if r.f() < 0.25 + 0.6 * self.charge {
+                s.life = if r.f32() < 0.25 + 0.6 * self.charge {
                     1.0
                 } else {
                     0.0

@@ -707,13 +707,8 @@ mod tests {
         // run along and end on one another: the segment-by-segment count
         // must match the plain one exactly (it decides the road heights,
         // and so what a seed produces).
-        let mut x = 0x9e37_79b9_7f4a_7c15u64;
-        let mut rnd = move || {
-            x ^= x << 13;
-            x ^= x >> 7;
-            x ^= x << 17;
-            (x >> 11) as f64 / (1u64 << 53) as f64
-        };
+        let mut x = hw_core::seed::Xorshift(0x9e37_79b9_7f4a_7c15);
+        let mut rnd = move || x.f64();
         let roads: Vec<WorldRoad> = (0..40)
             .map(|k| {
                 let mut p = DVec2::new(rnd() * 80.0, rnd() * 80.0);

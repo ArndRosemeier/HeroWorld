@@ -23,6 +23,7 @@ use crate::skins::Tex;
 use engine::prelude::*;
 use engine::texgen::{FacadeLayer, RoofLayer};
 use glam::{DVec2, DVec3, Vec3};
+use hw_core::seed::Xorshift;
 use hw_gen::urban::atomic::*;
 use hw_gen::urban::landmarks::{Landmark, LandmarkKind};
 use hw_gen::urban::world::TownWorld;
@@ -1181,21 +1182,6 @@ pub struct Heard {
     pub vents: Vec<Vec3>,
 }
 
-/// A tiny xorshift: the plant's moods need variety, not a seed.
-struct Rng(u64);
-
-impl Rng {
-    fn f(&mut self) -> f32 {
-        self.0 ^= self.0 << 13;
-        self.0 ^= self.0 >> 7;
-        self.0 ^= self.0 << 17;
-        (self.0 >> 40) as f32 / (1u64 << 24) as f32
-    }
-    fn range(&mut self, a: f32, b: f32) -> f32 {
-        a + (b - a) * self.f()
-    }
-}
-
 struct Live {
     origin: Vec3,
     yaw: f32,
@@ -1211,7 +1197,7 @@ struct Live {
 pub struct AtomView {
     plant: Option<Landmark>,
     live: Option<Live>,
-    rng: Rng,
+    rng: Xorshift,
     clock: f32,
     /// A surge in the reactor's light (decays to 0).
     surge: f32,
@@ -1236,7 +1222,7 @@ impl AtomView {
         Self {
             plant,
             live: None,
-            rng: Rng(0xa70b_1c5e_ed00_0001),
+            rng: Xorshift(0xa70b_1c5e_ed00_0001),
             clock: 0.0,
             surge: 0.0,
             next_surge: 9.0,

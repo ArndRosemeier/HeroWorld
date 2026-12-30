@@ -40,14 +40,7 @@ fn enamel() -> Color {
     rgb(26, 74, 82)
 }
 
-/// A small hash for looks.
-fn h(x: u32, k: u32) -> u32 {
-    let mut v = x.wrapping_mul(0x9E37_79B1) ^ k.wrapping_mul(0x85EB_CA77);
-    v ^= v >> 15;
-    v = v.wrapping_mul(0x2C1B_3C6D);
-    v ^= v >> 12;
-    v
-}
+use hw_core::seed::pair32 as h;
 
 #[allow(clippy::too_many_arguments)]
 /// A flat polygon round `c` in the plane of `s` (across) and `u` (up),

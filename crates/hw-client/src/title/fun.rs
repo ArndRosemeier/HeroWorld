@@ -302,13 +302,8 @@ impl Fun {
     }
 
     fn rand(&mut self) -> f32 {
-        // xorshift: playful timing only.
-        let mut x = self.rng;
-        x ^= x << 13;
-        x ^= x >> 17;
-        x ^= x << 5;
-        self.rng = x;
-        (x & 0xFF_FFFF) as f32 / 0x100_0000 as f32
+        // Playful timing only.
+        hw_core::seed::unit32(hw_core::seed::xorshift32(&mut self.rng))
     }
 
     fn texture(&self, pic: Pic) -> Option<&TextureHandle> {

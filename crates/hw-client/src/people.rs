@@ -382,12 +382,7 @@ pub fn allow(hero: bool) -> AllowOptions {
 /// A stable number from a name (FNV-1a), so a hero looks the same on
 /// every machine and every start.
 pub fn name_seed(name: &str) -> u32 {
-    let mut h: u32 = 0x811c_9dc5;
-    for b in name.bytes() {
-        h ^= b as u32;
-        h = h.wrapping_mul(0x0100_0193);
-    }
-    h
+    hw_core::seed::fnv1a_32(name.as_bytes())
 }
 
 impl People {

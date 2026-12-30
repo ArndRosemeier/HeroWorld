@@ -57,7 +57,7 @@ impl Seed {
 
     /// One uniform float in `[0, 1)` straight from the seed.
     pub fn unit(self) -> f64 {
-        to_unit(mix64(self.0))
+        unit_f64(mix64(self.0))
     }
 }
 
@@ -73,20 +73,118 @@ pub const fn combine(parent: u64, key: u64) -> u64 {
     mix64(parent ^ mix64(key.wrapping_add(0x9e37_79b9_7f4a_7c15)).rotate_left(17))
 }
 
-/// Stable byte hash (FNV-1a 64 followed by an avalanche).
-pub const fn hash_bytes(bytes: &[u8]) -> u64 {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+/// FNV-1a over `bytes`, going on from `h` ([`FNV_START`] for a fresh hash).
+pub const fn fnv1a_more(mut h: u64, bytes: &[u8]) -> u64 {
     let mut i = 0;
     while i < bytes.len() {
         h ^= bytes[i] as u64;
         h = h.wrapping_mul(0x0000_0100_0000_01b3);
         i += 1;
     }
-    mix64(h)
+    h
 }
 
-fn to_unit(x: u64) -> f64 {
+/// Where an FNV-1a hash starts.
+pub const FNV_START: u64 = 0xcbf2_9ce4_8422_2325;
+
+/// Plain FNV-1a 64 of `bytes`: a key for a table, not a seed (use
+/// [`hash_bytes`] where the bits must be well mixed).
+pub const fn fnv1a(bytes: &[u8]) -> u64 {
+    fnv1a_more(FNV_START, bytes)
+}
+
+/// Plain FNV-1a 32 of `bytes`.
+pub const fn fnv1a_32(bytes: &[u8]) -> u32 {
+    let mut h: u32 = 0x811c_9dc5;
+    let mut i = 0;
+    while i < bytes.len() {
+        h ^= bytes[i] as u32;
+        h = h.wrapping_mul(0x0100_0193);
+        i += 1;
+    }
+    h
+}
+
+/// Stable byte hash (FNV-1a 64 followed by an avalanche).
+pub const fn hash_bytes(bytes: &[u8]) -> u64 {
+    mix64(fnv1a(bytes))
+}
+
+/// One step of SplitMix64: moves `state` on and gives its next number.
+pub const fn splitmix64(state: &mut u64) -> u64 {
+    *state = state.wrapping_add(0x9e37_79b9_7f4a_7c15);
+    mix64(*state)
+}
+
+/// One step of xorshift64: moves `state` on and gives it. For things that
+/// need variety and no seed (sparks, sounds, timing). Zero stays zero.
+pub const fn xorshift64(state: &mut u64) -> u64 {
+    *state ^= *state << 13;
+    *state ^= *state >> 7;
+    *state ^= *state << 17;
+    *state
+}
+
+/// One step of xorshift32, as [`xorshift64`].
+pub const fn xorshift32(state: &mut u32) -> u32 {
+    *state ^= *state << 13;
+    *state ^= *state >> 17;
+    *state ^= *state << 5;
+    *state
+}
+
+/// The top 53 bits of `x` as a number in `[0, 1)`.
+pub const fn unit_f64(x: u64) -> f64 {
     (x >> 11) as f64 * (1.0 / (1u64 << 53) as f64)
+}
+
+/// The top 24 bits of `x` as a number in `[0, 1)`.
+pub const fn unit_f32(x: u64) -> f32 {
+    (x >> 40) as f32 / (1u64 << 24) as f32
+}
+
+/// A well mixed number from two: for looks picked by an index (which
+/// colour, which sparkle), where nothing but the picture depends on it.
+pub const fn pair32(a: u32, b: u32) -> u32 {
+    let mut x = a.wrapping_mul(0x9E37_79B9) ^ b.wrapping_mul(0x85EB_CA6B);
+    x ^= x >> 15;
+    x = x.wrapping_mul(0x2C1B_3C6D);
+    x ^= x >> 12;
+    x = x.wrapping_mul(0x297A_2D39);
+    x ^ (x >> 15)
+}
+
+/// The low 24 bits of `x` as a number in `[0, 1)`.
+pub const fn unit32(x: u32) -> f32 {
+    (x & 0xFF_FFFF) as f32 / 0x100_0000 as f32
+}
+
+/// A throwaway random stream (xorshift64) for what needs variety and no
+/// seed: nothing in the world may depend on it. Start it with any number
+/// but zero.
+#[derive(Clone, Debug)]
+pub struct Xorshift(pub u64);
+
+impl Xorshift {
+    pub fn next_u64(&mut self) -> u64 {
+        xorshift64(&mut self.0)
+    }
+    /// In `[0, 1)`.
+    pub fn f32(&mut self) -> f32 {
+        unit_f32(self.next_u64())
+    }
+    /// In `[0, 1)`.
+    pub fn f64(&mut self) -> f64 {
+        unit_f64(self.next_u64())
+    }
+    /// Between `a` and `b`.
+    pub fn range(&mut self, a: f32, b: f32) -> f32 {
+        a + (b - a) * self.f32()
+    }
+    /// One of `0..n` (`n` at least 1).
+    pub fn pick(&mut self, n: usize) -> usize {
+        ((self.f32() * n as f32) as usize).min(n - 1)
+    }
 }
 
 /// A small, fast PRNG (xoshiro256**). Use one per plan step, seeded from that
@@ -99,10 +197,7 @@ pub struct Rng {
 impl Rng {
     pub fn new(seed: Seed) -> Self {
         let mut z = seed.0;
-        let mut next = || {
-            z = z.wrapping_add(0x9e37_79b9_7f4a_7c15);
-            mix64(z)
-        };
+        let mut next = || splitmix64(&mut z);
         Self {
             s: [next(), next(), next(), next()],
         }
@@ -122,7 +217,7 @@ impl Rng {
 
     /// Uniform in `[0, 1)`.
     pub fn unit(&mut self) -> f64 {
-        to_unit(self.next_u64())
+        unit_f64(self.next_u64())
     }
 
     /// Uniform in `[lo, hi)`.

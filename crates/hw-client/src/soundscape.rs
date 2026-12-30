@@ -527,10 +527,7 @@ impl Soundscape {
     /// A random number in 0..1 (sounds need no seed: nothing in the
     /// world depends on them).
     fn rand(&mut self) -> f64 {
-        self.rng ^= self.rng << 13;
-        self.rng ^= self.rng >> 7;
-        self.rng ^= self.rng << 17;
-        (self.rng >> 11) as f64 / (1u64 << 53) as f64
+        hw_core::seed::unit_f64(hw_core::seed::xorshift64(&mut self.rng))
     }
 
     pub fn update(&mut self, world: &mut World, s: &Scene) {
@@ -1723,10 +1720,7 @@ impl Music {
     }
 
     fn rand(&mut self) -> f64 {
-        self.rng ^= self.rng << 13;
-        self.rng ^= self.rng >> 7;
-        self.rng ^= self.rng << 17;
-        (self.rng >> 11) as f64 / (1u64 << 53) as f64
+        hw_core::seed::unit_f64(hw_core::seed::xorshift64(&mut self.rng))
     }
 
     fn stop(&mut self, world: &mut World) {

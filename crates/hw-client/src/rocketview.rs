@@ -185,10 +185,7 @@ impl RocketView {
     }
 
     fn rand(&mut self) -> f32 {
-        self.rng ^= self.rng << 13;
-        self.rng ^= self.rng >> 7;
-        self.rng ^= self.rng << 17;
-        (self.rng >> 40) as f32 / (1u64 << 24) as f32
+        hw_core::seed::unit_f32(hw_core::seed::xorshift64(&mut self.rng))
     }
 
     fn spawn(world: &mut World, b: Built) -> EngineResult<Live> {

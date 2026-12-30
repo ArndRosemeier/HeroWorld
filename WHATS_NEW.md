@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.372 (2026-12-30)
+
+- Tidying inside: the small random numbers behind sparks, sounds and decoration come from one place now. A few decorative details (which rat scurries where, which lamp in a tunnel is dim) are dealt differently than before.
+
 ## 0.371 (2026-12-30)
 
 - More housekeeping under the hood: an old way of finding the MetaHuman files and a few more unused pieces of code are gone. Nothing changes in the game.

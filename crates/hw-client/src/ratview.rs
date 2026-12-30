@@ -24,12 +24,7 @@ const COATS: [&str; 2] = ["brown", "dark"];
 /// The ground speed of the model's running clip (m/s).
 const CLIP_MPS: f32 = 1.13;
 
-fn hash(a: u32, b: u32) -> u32 {
-    let mut h = a.wrapping_mul(0x9e37_79b1) ^ b.wrapping_mul(0x85eb_ca6b);
-    h ^= h >> 15;
-    h = h.wrapping_mul(0x2c1b_3c6d);
-    h ^ (h >> 12)
-}
+use hw_core::seed::pair32 as hash;
 
 /// Where along `a..b` (`length` m) a rat is at `t`, which way it faces and
 /// whether it is running: out, a pause, back, a pause.

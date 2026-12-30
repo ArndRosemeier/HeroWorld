@@ -757,7 +757,7 @@ fn skin_seed(s: Skin) -> u64 {
     use std::hash::Hash;
     // DefaultHasher is not stable across Rust versions, but the layers
     // only have to agree within one run; still, keep it simple and fixed.
-    let mut h = FixedHasher(0xCBF2_9CE4_8422_2325);
+    let mut h = FixedHasher(hw_core::seed::FNV_START);
     s.hash(&mut h);
     h.0
 }
@@ -770,10 +770,7 @@ impl std::hash::Hasher for FixedHasher {
         self.0
     }
     fn write(&mut self, bytes: &[u8]) {
-        for &b in bytes {
-            self.0 ^= b as u64;
-            self.0 = self.0.wrapping_mul(0x0100_0000_01B3);
-        }
+        self.0 = hw_core::seed::fnv1a_more(self.0, bytes);
     }
 }
 

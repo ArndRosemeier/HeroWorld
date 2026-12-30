@@ -1865,13 +1865,7 @@ pub fn install_fonts(ctx: &egui::Context) {
 
 /// A number in 0..1 from two integers (fixed sparkle patterns).
 fn hash01(a: u32, b: u32) -> f32 {
-    let mut x = a.wrapping_mul(0x9E37_79B9) ^ b.wrapping_mul(0x85EB_CA6B);
-    x ^= x >> 15;
-    x = x.wrapping_mul(0x2C1B_3C6D);
-    x ^= x >> 12;
-    x = x.wrapping_mul(0x297A_2D39);
-    x ^= x >> 15;
-    (x & 0xFF_FFFF) as f32 / 0x100_0000 as f32
+    hw_core::seed::unit32(hw_core::seed::pair32(a, b))
 }
 
 fn shadow_text(

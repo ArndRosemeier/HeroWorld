@@ -17,12 +17,7 @@ use std::f64::consts::TAU;
 const STREAM_HALF: f64 = 0.5;
 const STREAM_UP: f64 = 0.035;
 
-fn hash(a: u32, b: u32) -> u32 {
-    let mut h = a.wrapping_mul(0x9e37_79b1) ^ b.wrapping_mul(0x85eb_ca6b);
-    h ^= h >> 15;
-    h = h.wrapping_mul(0x2c1b_3c6d);
-    h ^ (h >> 12)
-}
+use hw_core::seed::pair32 as hash;
 
 /// A tunnel lamp's colour and strength: mostly warm, some sodium orange,
 /// a few red emergency lamps, a few weak and dim, so no two stretches match.

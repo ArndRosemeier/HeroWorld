@@ -17,14 +17,7 @@ use glam::{DVec2, DVec3};
 use hw_gen::urban::deep::{Fixture, FixtureKind, Livery};
 use std::f64::consts::{PI, TAU};
 
-/// A small hash for looks.
-fn h(x: u32, k: u32) -> u32 {
-    let mut v = x.wrapping_mul(0x9E37_79B1) ^ k.wrapping_mul(0x85EB_CA77);
-    v ^= v >> 15;
-    v = v.wrapping_mul(0x2C1B_3C6D);
-    v ^= v >> 12;
-    v
-}
+use hw_core::seed::pair32 as h;
 
 fn pick(x: u32, k: u32, n: usize) -> usize {
     (h(x, k) % n as u32) as usize

@@ -27,6 +27,23 @@ const SEAMS: &[Homed] = &[Homed {
         code: &["(3.0 - 2.0 * _)", "* 6.0 - 15.0", "1.70158"],
         home: &["ease.rs"],
     },
+}, Homed {
+    krate: "hw-core",
+    seam: Seam {
+        what: "a random number generator or a small hash",
+        instead: "hw_core::seed::{splitmix64, xorshift64, Xorshift, pair32, unit_f32, unit_f64, unit32, fnv1a, fnv1a_32, hash_bytes} (seeded choices: Seed::child and Rng)",
+        code: &[
+            "<< 13;",
+            "^ (_ >> 27)).wrapping_mul(",
+            "0x2C1B_3C6D",
+            "0x0100_0000_01b3",
+            "0x0000_0100_0000_01b3",
+            "0x0100_0193",
+            "0xcbf2_9ce4_8422_2325",
+            "0x811c_9dc5",
+        ],
+        home: &["seed.rs"],
+    },
 }];
 
 /// The seams as `krate` must keep them: at home only in their own crate.
