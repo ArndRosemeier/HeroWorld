@@ -1461,9 +1461,6 @@ pub struct Fights {
     pub rescue_points: Vec<DVec3>,
     /// Rescue bubbles sent this tick (the incidents carry them out).
     pub rescues: Vec<Rescue>,
-    /// Freeze-ray cones this tick: (from, direction, length); a fire in
-    /// one goes out.
-    pub cold: Vec<(DVec3, DVec3, f64)>,
     /// Grenadiers' bombs in the air.
     pub bombs: Vec<Bomb>,
     /// Where Hero's Return takes a hero (Hero Hall's plaza, else the
@@ -1584,7 +1581,6 @@ impl Default for Fights {
             routes: BTreeMap::new(),
             rescue_points: Vec::new(),
             rescues: Vec::new(),
-            cold: Vec::new(),
             bombs: Vec::new(),
             home: None,
             home_is_hall: false,
@@ -2066,8 +2062,6 @@ struct Out {
     summons: Vec<Summon>,
     /// Rescue bubbles sent (see [`Fights::rescues`]).
     rescues: Vec<Rescue>,
-    /// Freeze-ray cones (see [`Fights::cold`]).
-    cold: Vec<(DVec3, DVec3, f64)>,
 }
 
 /// A sidekick called.
@@ -2108,7 +2102,6 @@ pub(crate) fn step(world: &mut World, tick: u64) {
     world.resource_mut::<Fights>().deeds.clear();
     world.resource_mut::<Fights>().friends.clear();
     world.resource_mut::<Fights>().rescues.clear();
-    world.resource_mut::<Fights>().cold.clear();
     let solids = world.resource::<Solids>().0.clone();
     let mut actors: Vec<Actor> = world
         .query::<(
@@ -2885,7 +2878,6 @@ pub(crate) fn step(world: &mut World, tick: u64) {
     f.deeds = out.deeds;
     f.city = city;
     f.rescues = out.rescues;
-    f.cold = out.cold;
 }
 
 pub(crate) fn event(tick: u64, kind: FxKind, from: NetId, to: NetId, at: impl Into<DVec3>) -> Fx {
@@ -4280,10 +4272,6 @@ fn heroes_act(
                     blow(actors, i, k, damage, power, pos, false, tick, out);
                 }
                 actors[i].f.last_combat = tick;
-                // A freezing cone puts fires out.
-                if f.freeze > 0.0 {
-                    out.cold.push((from, dir, len));
-                }
                 out.fx.push(event_of(look(d), me_id, from + dir * len));
             }
             Delivery::Burst => {

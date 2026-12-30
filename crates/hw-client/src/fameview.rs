@@ -467,7 +467,7 @@ impl FameView {
         let old = [
             Deed::Fame(Fame::Noticed),
             Deed::StreetCrime,
-            Deed::Incident(K::Fire),
+            Deed::Incident(K::Collapse),
             Deed::Fame(Fame::Local),
             Deed::Incident(K::Rampage),
             Deed::Chapter(2, 7),

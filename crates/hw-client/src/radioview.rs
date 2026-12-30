@@ -1,9 +1,9 @@
 //! The wrist radio: incidents in town as a list (what, how far, which way
 //! as a clock direction, how tough against you); the police visor
 //! ([`crate::visor`]) marks where each one is. Rescues show on the
-//! spot: a crash's two smashed cars smoking, a house's front in flames, and
-//! the people still trapped (pinned by the legs in a wreck or rubble,
-//! waving for help at a fire). The last one out is hurt: an
+//! spot: a crash's two smashed cars smoking, a fallen building's dust, and
+//! the people still trapped (pinned by the legs in a wreck or rubble).
+//! The last one out is hurt: an
 //! ambulance pulls up down the street, and the hero carries them there.
 
 use crate::fightview::con_colour;
@@ -37,8 +37,6 @@ pub struct Call {
     /// said (sixteenths), and the bar as shown (0-1, eased between).
     pub held: u8,
     pub bar: f32,
-    /// A fire put out by a freeze ray.
-    pub doused: bool,
     /// Nobody came: its crooks are making off.
     pub fleeing: bool,
 }
@@ -134,15 +132,9 @@ impl Cast {
     }
 }
 
-/// What the still trapped at a `kind` of rescue play: "trapped" (sat
-/// pinned by the legs, tugging to get free) at a crash or in rubble,
-/// "wave" (calling for help) at a fire.
-fn trapped_clip(kind: IncidentKind) -> &'static str {
-    match kind {
-        IncidentKind::CarCrash | IncidentKind::Collapse => "trapped",
-        _ => "wave",
-    }
-}
+/// What the still trapped at a rescue play: sat pinned by the legs in the
+/// wreck or the rubble, tugging to get free.
+const TRAPPED_CLIP: &str = "trapped";
 
 /// The townsfolk look of the `k`th person trapped at incident `id` (the
 /// first, `k` 0, is the last out: the hurt one).
@@ -266,7 +258,6 @@ const MEDIC_WORDS: [&str; 3] = [
 fn rescued_name(kind: IncidentKind) -> &'static str {
     match kind {
         IncidentKind::CarCrash => "A driver",
-        IncidentKind::Fire => "A resident",
         IncidentKind::Collapse => "A survivor",
         _ => "A townsperson",
     }
@@ -302,11 +293,11 @@ fn in_sight(world: &World, p: Vec3) -> bool {
     look.dot(d / far) > 0.3
 }
 
-/// What stands at a rescue: wrecked cars, flames and smoke, the people.
+/// What stands at a rescue: wrecked cars, smoke or dust, the people.
 #[derive(Default)]
 struct Scene {
     cars: Vec<LodId>,
-    fire: Vec<EmitterId>,
+    smoke: Vec<EmitterId>,
     /// The people still trapped, in the order of [`victims`], and where
     /// each stands.
     people: Vec<(Shown, Place)>,
@@ -413,7 +404,6 @@ pub fn call_colour(kind: IncidentKind) -> (u8, u8, u8) {
         IncidentKind::Rampage => (255, 80, 70),
         IncidentKind::Breakout => (150, 255, 110),
         IncidentKind::CarCrash => (120, 200, 255),
-        IncidentKind::Fire => (255, 130, 40),
         IncidentKind::Colossus => (255, 40, 60),
         IncidentKind::Collapse => (230, 210, 170),
         IncidentKind::Surfacing => (200, 150, 255),
@@ -501,9 +491,8 @@ impl Radio {
         let at = Vec3::from_array(*at);
         let a = hw_sim::props::byte_to_yaw(*yaw);
         let facing = DVec2::new(a.sin(), a.cos());
-        let doused = *state == hw_sim::incidents::DOUSED;
         let fleeing = *state == hw_sim::incidents::GETTING_AWAY;
-        if *state == 0 || doused || fleeing {
+        if *state == 0 || fleeing {
             if let Some(c) = self.calls.get_mut(id) {
                 c.held = *held;
                 // A call that moves (the walking colossus) sends where it
@@ -520,11 +509,6 @@ impl Radio {
                         };
                         self.flash = Some((word, 4.0));
                     }
-                    return true;
-                }
-                if doused && !c.doused {
-                    c.doused = true;
-                    self.put_out(world, *id);
                     return true;
                 }
                 let c = self.calls.get_mut(id).expect("just found");
@@ -555,15 +539,11 @@ impl Radio {
                     casualty: None,
                     held: *held,
                     bar: 0.0,
-                    doused,
                     fleeing,
                 },
             );
             if kind.trapped() > 0 {
                 self.stage(world, *id);
-                if doused {
-                    self.put_out(world, *id);
-                }
             } else {
                 self.set_piece(world, *id);
             }
@@ -634,7 +614,7 @@ impl Radio {
                     ParticleEmitter::smoke(p + Vec3::Y * 2.5, 1.4)
                         .with_color(Color::rgba(60, 58, 56, 140)),
                 ) {
-                    scene.fire.push(e);
+                    scene.smoke.push(e);
                 }
                 let _ = ps.burst(ParticleEmitter::dust(
                     p + Vec3::Y * 0.5,
@@ -680,7 +660,7 @@ impl Radio {
                     .with_color(Color::rgb(170, 255, 200))
                     .with_secondary_color(Color::rgb(90, 255, 160));
                 if let Ok(e) = world.particles_mut().start(motes) {
-                    scene.fire.push(e);
+                    scene.smoke.push(e);
                 }
             }
             IncidentKind::PirateRaid => {
@@ -1079,7 +1059,7 @@ impl Radio {
     /// Stand-ins become the townsfolk once their looks are built.
     fn recast(&mut self, world: &mut World) {
         for (id, scene) in self.scenes.iter_mut() {
-            let clip = self.calls.get(id).map_or("wave", |c| trapped_clip(c.kind));
+            let clip = self.calls.get(id).map_or("wave", |_| TRAPPED_CLIP);
             for (k, (who, place)) in scene.people.iter_mut().enumerate() {
                 let look = Some(rescued_look(*id, k));
                 if who.real || !self.cast.ready(look) {
@@ -1105,7 +1085,7 @@ impl Radio {
         }
     }
 
-    /// A rescue's scene: cars or flames, then the people.
+    /// A rescue's scene: cars or rubble dust, then the people.
     fn stage(&mut self, world: &mut World, id: u32) {
         let Some(c) = self.calls.get(&id).copied() else {
             return;
@@ -1151,7 +1131,7 @@ impl Radio {
                 }
                 let p = world.particles_mut();
                 if let Ok(e) = p.start(ParticleEmitter::smoke(c.at + Vec3::Y * 1.0, 1.6)) {
-                    scene.fire.push(e);
+                    scene.smoke.push(e);
                 }
                 let _ = p.burst(ParticleEmitter::sparks(
                     c.at + Vec3::Y * 0.8,
@@ -1169,46 +1149,24 @@ impl Radio {
                         .with_color(Color::rgba(150, 140, 125, 120))
                         .with_secondary_color(Color::rgba(200, 192, 178, 50));
                     if let Ok(e) = p.start(dust) {
-                        scene.fire.push(e);
+                        scene.smoke.push(e);
                     }
                 }
                 let _ = p.burst(ParticleEmitter::dust(pile, 4.0, Color::rgb(158, 148, 133)));
             }
-            _ => {
-                // The front of the house ablaze: flames at the door and up
-                // the wall, smoke over the roof.
-                let wall = c.at - f * 3.0;
-                let p = world.particles_mut();
-                for (dx, up, size) in [(0.0, 0.5, 2.2), (-3.5, 4.0, 1.8), (3.5, 6.5, 1.8)] {
-                    let at = wall + side * dx + Vec3::Y * up;
-                    if let Ok(e) = p.start(ParticleEmitter::flames(at, size)) {
-                        scene.fire.push(e);
-                    }
-                }
-                for (up, size) in [(8.0, 3.5), (16.0, 5.0)] {
-                    if let Ok(e) = p.start(ParticleEmitter::smoke(wall + Vec3::Y * up, size)) {
-                        scene.fire.push(e);
-                    }
-                }
-                if let Ok(e) = p.start(ParticleEmitter::embers(wall + Vec3::Y * 3.0, 2.0)) {
-                    scene.fire.push(e);
-                }
-            }
+            _ => {}
         }
         self.scenes.insert(id, scene);
         self.people(world, id);
     }
 
-    /// The people still trapped: pinned at a crash or in rubble, waving
-    /// for help at a fire.
+    /// The people still trapped: pinned at a crash or in rubble.
     fn people(&mut self, world: &mut World, id: u32) {
         let Some(c) = self.calls.get(&id).copied() else {
             return;
         };
-        let clip = trapped_clip(c.kind);
         // The pinned face the wreck or the rubble, their legs under it.
-        let turn = if clip == "trapped" { 180.0 } else { 0.0 };
-        let yaw = engine::flat::yaw_of(c.facing) as f32 + turn;
+        let yaw = engine::flat::yaw_of(c.facing) as f32 + 180.0;
         let mut shown = Vec::new();
         for (k, p) in victims(c.kind, c.at.as_dvec3(), c.facing, c.left)
             .into_iter()
@@ -1217,7 +1175,7 @@ impl Radio {
             let place = Place::new(p.x as f32, p.y as f32, p.z as f32).with_yaw_deg(yaw);
             if let Some(s) = self
                 .cast
-                .spawn(world, Some(rescued_look(id, k)), clip, place)
+                .spawn(world, Some(rescued_look(id, k)), TRAPPED_CLIP, place)
             {
                 shown.push((s, place));
             }
@@ -1569,34 +1527,12 @@ impl Radio {
                 world.despawn_lod(l);
             }
             let p = world.particles_mut();
-            for e in scene.fire {
+            for e in scene.smoke {
                 let _ = p.stop(e);
             }
             for (s, _) in scene.people {
                 world.despawn(s.e);
             }
-        }
-    }
-
-    /// A fire put out with a freeze ray: the flames die, a white steam
-    /// hangs over the house front.
-    fn put_out(&mut self, world: &mut World, id: u32) {
-        let Some(c) = self.calls.get(&id).copied() else {
-            return;
-        };
-        let Some(scene) = self.scenes.get_mut(&id) else {
-            return;
-        };
-        let p = world.particles_mut();
-        for e in scene.fire.drain(..) {
-            let _ = p.stop(e);
-        }
-        let f = Vec3::new(c.facing.x as f32, 0.0, c.facing.y as f32);
-        let steam = ParticleEmitter::smoke(c.at - f * 3.0 + Vec3::Y * 4.0, 2.5)
-            .with_color(Color::rgba(235, 240, 245, 90))
-            .with_secondary_color(Color::rgba(255, 255, 255, 30));
-        if let Ok(e) = p.start(steam) {
-            scene.fire.push(e);
         }
     }
 
@@ -1654,8 +1590,6 @@ impl Radio {
                     hw_sim::incidents::CALM_SECONDS
                 } else if c.casualty.is_some_and(|k| k.state == 0) {
                     hw_sim::incidents::LIFT_SECONDS
-                } else if c.doused {
-                    c.kind.rescue_seconds() * hw_sim::incidents::DOUSED_QUICKER
                 } else {
                     c.kind.rescue_seconds()
                 };

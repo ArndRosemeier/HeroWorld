@@ -364,9 +364,7 @@ impl Shelf {
     /// new on the shelf.
     pub fn note(&mut self, deed: &Deed) -> Option<(Trophy, bool)> {
         let (t, whose) = match deed {
-            Deed::Incident(
-                IncidentKind::Fire | IncidentKind::CarCrash | IncidentKind::Collapse,
-            ) => (Trophy::Medal, ""),
+            Deed::Incident(IncidentKind::CarCrash | IncidentKind::Collapse) => (Trophy::Medal, ""),
             Deed::Case(gang) => {
                 let k = hw_sim::missions::GANGS
                     .iter()
@@ -493,7 +491,7 @@ mod tests {
         assert_eq!(s.note(&Deed::StreetCrime), None);
         assert_eq!(s.note(&Deed::Incident(IncidentKind::Mugging)), None);
         assert_eq!(
-            s.note(&Deed::Incident(IncidentKind::Fire)),
+            s.note(&Deed::Incident(IncidentKind::Collapse)),
             Some((Trophy::Medal, true))
         );
         assert_eq!(s.note(&Deed::Chapter(3, 7)), None);

@@ -116,18 +116,26 @@ fn an_unanswered_incident_times_out_and_more_follow() {
 
 #[test]
 #[ignore = "daily (gameplay): scripts/check.sh --daily, and CI's first run of the day"]
-fn heroes_get_people_out_of_a_fire_one_by_one() {
+fn heroes_get_people_out_of_the_rubble_one_by_one() {
     use hw_net::InputState;
     use hw_sim::incidents::IncidentKind;
     let town = GeneratedTown::generate(Seed(3), 20_000.0);
     let mut sim = Sim::for_town(Seed(3), &town);
     let me = PlayerId(1);
-    let hero = sim.spawn_hero(me, sim.spawn_point(1));
-    sim.incidents.next_kind = Some(IncidentKind::Fire);
+    let at = sim.spawn_point(1);
+    let hero = sim.spawn_hero(me, at);
+    // The building nearest the hero comes down: three are trapped.
+    let solids = sim.solids();
+    let b = solids
+        .buildings_near(glam::DVec2::new(at.x, at.z), 80.0)
+        .into_iter()
+        .find(|&i| solids.building(i).is_some())
+        .expect("a building near");
+    sim.incidents.collapsed(b);
     let mut news = Vec::new();
-    run(&mut sim, incidents::FIRST_SECONDS + 2.0, &mut news);
+    run(&mut sim, 1.5, &mut news);
     let inc = sim.incidents.open[0].clone();
-    assert_eq!(inc.kind, IncidentKind::Fire);
+    assert_eq!(inc.kind, IncidentKind::Collapse);
     assert_eq!(inc.left, 3);
     let karma = sim.sheet(me).unwrap().karma;
     // Standing by does nothing; holding the help key next to each gets
@@ -154,7 +162,7 @@ fn heroes_get_people_out_of_a_fire_one_by_one() {
         );
         run(
             &mut sim,
-            IncidentKind::Fire.rescue_seconds() + 0.5,
+            IncidentKind::Collapse.rescue_seconds() + 0.5,
             &mut news,
         );
         if k > 0 {
@@ -208,7 +216,7 @@ fn heroes_get_people_out_of_a_fire_one_by_one() {
     run(&mut sim, 1.5, &mut news);
     assert!(
         news.iter().any(|n| n.0 == inc.id && n.3 == 1),
-        "the fire incident was not resolved"
+        "the collapse was not resolved"
     );
     assert!(sim.sheet(me).unwrap().karma > karma + 30, "no karma for it");
 }
@@ -379,7 +387,7 @@ fn the_debug_menu_starts_any_incident_at_once() {
     // Long before the first would come, and beyond how many may be open.
     for kind in [
         IncidentKind::Mugging,
-        IncidentKind::Fire,
+        IncidentKind::CarCrash,
         IncidentKind::Rampage,
         IncidentKind::Colossus,
     ] {
@@ -394,77 +402,6 @@ fn the_debug_menu_starts_any_incident_at_once() {
         );
         assert_eq!(sim.incidents.open.last().unwrap().kind, kind);
     }
-}
-
-#[test]
-#[ignore = "daily (gameplay): scripts/check.sh --daily, and CI's first run of the day"]
-fn the_freeze_ray_douses_a_fire() {
-    use hw_net::{InputState, PowerId};
-    use hw_sim::incidents::IncidentKind;
-    let town = GeneratedTown::generate(Seed(3), 20_000.0);
-    let mut sim = Sim::for_town(Seed(3), &town);
-    let me = PlayerId(1);
-    let sheet = hw_sim::balance::hero_sheet(10, &[PowerId(16)]);
-    let hero = sim.spawn_hero_with(me, sim.spawn_point(1), sheet);
-    sim.incidents.next_kind = Some(IncidentKind::Fire);
-    let mut news = Vec::new();
-    run(&mut sim, incidents::FIRST_SECONDS + 2.0, &mut news);
-    let inc = sim.incidents.open[0].clone();
-    assert_eq!((inc.kind, inc.left), (IncidentKind::Fire, 3));
-    // In the street in front, facing the burning front.
-    let f = DVec3::new(inc.facing.x, 0.0, inc.facing.y).normalize_or(DVec3::X);
-    // (On the ground there: the street may climb a hill. And with
-    // nothing between the hero and the burning front: this side of a
-    // front garden's hedge, not behind it.)
-    let solids = sim.solids();
-    let front = inc.at - f * 3.0 + DVec3::Y * 2.0;
-    let stand = [10.0, 6.0, 3.0, 0.0]
-        .into_iter()
-        .map(|d| {
-            let p = inc.at + f * d;
-            DVec3::new(p.x, solids.ground_at(glam::DVec2::new(p.x, p.z)), p.z)
-        })
-        .find(|p| {
-            // (The cone leaves at chest height: a hedge stops it.)
-            [0.9, 1.1, 1.3].into_iter().all(|up| {
-                let from = *p + DVec3::Y * up;
-                let (dir, len) = ((front - from).normalize(), from.distance(front));
-                (1..((len - 1.0) / 0.5) as usize)
-                    .all(|k| !solids.solid_at(from + dir * (k as f64 * 0.5)))
-            })
-        })
-        .expect("somewhere in front of the fire");
-    let place = |sim: &mut Sim| {
-        sim.set_body(
-            hero,
-            Body {
-                pos: stand + DVec3::Y * 0.1,
-                vel: DVec3::ZERO,
-                grounded: true,
-            },
-        );
-    };
-    place(&mut sim);
-    let aim_at = |p: DVec3| {
-        (p - (stand + DVec3::Y * 1.3))
-            .normalize()
-            .as_vec3()
-            .to_array()
-    };
-    // A freeze cone at the front puts the fire out (the news says so).
-    sim.set_input(
-        me,
-        InputState {
-            power: PowerId(16).0,
-            aim: aim_at(front),
-            ..Default::default()
-        },
-    );
-    run(&mut sim, 0.5, &mut news);
-    assert!(sim.incidents.open[0].doused, "not doused");
-    assert!(news
-        .iter()
-        .any(|n| n.0 == inc.id && n.3 == incidents::DOUSED));
 }
 
 /// A robbery near the hero, won at once (a cheat), after the hero broke

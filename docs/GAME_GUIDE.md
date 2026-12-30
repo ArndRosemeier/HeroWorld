@@ -1288,7 +1288,6 @@ clear place within 12 m instead.
 | Mutant rampage | 15% | a Mutant Alpha leading 3 brutes | +2 | 16 m | ×2.0 |
 | Lab breakout | 12% | a Robo-Sentry leading 5 technicians at one of the Doctor's labs | +2 | 18 m | ×2.5 |
 | Car crash, someone trapped | 14% | two smashed, smoking cars, 1 driver pinned by the legs (4 s) | – | – | 6 |
-| Fire, people inside | parked (0%; HW_INCIDENT=fire forces it) | a house in flames, 3 people (3 s each) | – | – | 2.5 per person |
 | The colossus is loose! | city event only (0%; `HW_INCIDENT=colossus` forces it) | the walking tank: it comes as the city event "The colossus marches on the city" (below) | +3 | everyone | ×1.5 |
 | Building collapse | follows a collapse | 3 people in the rubble (5 s each digging) | – | – | 3 per person |
 | Flying saucer beaming people up | 7% (team level 2+) | a Zorrak Overlord with grabbers and zappers under their saucer, two townsfolk in its tractor beam; the beam goes off and the saucer zips away when it ends (`HW_VIEW=saucer` looks at it) | +2 | 20 m | ×3.0 |
@@ -1317,8 +1316,7 @@ crime and not fighting, they menace it: brawlers jab a finger at their victims (
 gunmen hold their guns up.
 
 **Rescues:** stand within 3.5 m of the next trapped person and hold **E**; a bar under the
-prompt fills while you hold it (4 s for a crash, 5 s digging out of rubble, 3 s at a fire, 60%
-of that at a fire put out with a freeze ray). Let go and it drains again. Freed people turn to
+prompt fills while you hold it (4 s for a crash, 5 s digging out of rubble). Let go and it drains again. Freed people turn to
 their hero, thank them out loud (over their head and in the Local chat) with a hand on the heart
 and a wave for about 3 s, then walk off out of the way. The last one out is hurt, and an **ambulance** drives up the street and parks
 at a kerb about 50 m away: the hero who freed them carries them there in both arms (knees over one forearm, back over the other) (a red cross
@@ -1708,8 +1706,7 @@ sound); clearing 185-215 s; a rainbow 195-260 s, in daylight only, always turned
 looks at it. The anemometer races and the needle swings to RAIN in the storm; under the cloud
 the sky greys over and the sun goes in. No rain falls indoors or underground.
 
-Gameplay: a house fire under the rain (rain over half strength) burns at half pace, so the
-people inside hold out twice as long. Sound: the machinery's whirr (160 m), a whoomp per cannon
+Sound: the machinery's whirr (160 m), a whoomp per cannon
 shot (300 m), the rain's rush (all round you under the shower, 250 m), thunder (1.5 km), a
 sparkle as the rainbow comes out. Each thunder is a lightning flash of Engine's (0.337,
 `World::trigger_lightning`): the cloud lit from inside, the streets within 260 m flashing,
@@ -2216,7 +2213,7 @@ bell is waiting for. A new trophy is announced in the chat ("... stands in your 
 
 | Plinth | Trophy | Won by |
 | --- | --- | --- |
-| 1 | The Lifesaver's Medal | a rescue from a fire, a car crash or a collapse |
+| 1 | The Lifesaver's Medal | a rescue from a car crash or a collapse |
 | 2, 3, 4, 10, 11 | a robo-sentry's eye, the Syndicate's strongbox, a sky pirate's ship's wheel, a legionary's iron mask, a Zorrak ray gun | a closed case against that gang (`Trophy::of_gang`) |
 | 5, 6, 8, 9 | the mothership to scale, the colossus's eye, the borer's drill point, the pirate flagship to scale | winning that city event (`Trophy::of_event`); it counts only if the event was won while you were in the game |
 | 7 | the Doctor's thinking helmet | finishing the Doctor's story |
@@ -2553,7 +2550,7 @@ run, or put them in a `.bat`.
 | Variable | Effect |
 | --- | --- |
 | `HW_INCIDENT=1` | The first incident starts at once. |
-| `HW_INCIDENT=mugging\|robbery\|rampage\|breakout\|crash\|fire\|colossus\|moles\|pirates\|iron\|saucer` | ...and of that kind. |
+| `HW_INCIDENT=mugging\|robbery\|rampage\|breakout\|crash\|colossus\|moles\|pirates\|iron\|saucer` | ...and of that kind. |
 | `HW_EVENT=invasion\|skyraid\|march\|breach` | That city event starts at once (section 7); `HW_VIEW=mothership\|borer\|event` looks at it, `HW_VIEW_D=<m>` from how far. |
 | `HW_TIMEOUT=s` | Calls end unanswered after s seconds (and their crooks make off). |
 | `HW_CRIME=snatch\|hassle\|shakedown\|protection\|tagging\|vandals` | Every place of that kind has that street crime, every hour. |
@@ -2561,7 +2558,7 @@ run, or put them in a `.bat`.
 | `HW_VIEW=getaway` | With `HW_INCIDENT` and `HW_TIMEOUT`: follows the crooks making off. |
 | `HW_VISOR=1` | The police visor stays down; `HW_VISOR=0.4` freezes it part way in (screenshots). |
 | `HW_POLICE=s` | s seconds in, a Sky Patrol cruiser is called to where the hero stands and sets down at once (screenshots; frame 360 has the officers out); `HW_VIEW=police` looks at it (`HW_POLICE_CAM="side,up,ahead"`, `HW_POLICE_AT=officer` for the first officer). |
-| `HW_CARRY=1` | With `HW_INCIDENT=fire\|crash`: start with the hurt one in your arms. |
+| `HW_CARRY=1` | With `HW_INCIDENT=crash`: start with the hurt one in your arms. |
 | `HW_CASE=<job>[@<place>]` | Cases open at once, the hero at the first (a little way off in the open; at the way down underground); with `HW_VIEW=hero`. Jobs `takeover`, `evidence`, `hostages`, `crew`; places `building` (default, one to a building), `street`, `plaza`, `tunnel`, `station`, `grotto`, `ruin`, `lair`. Comma-separated for several (`hostages,crew@street`); `chain` is a whole case as Annie plans it; `heist`, `chase`, `rooftop` and `tail` open the first crime of that shape as the board deals it (the hero a little way off, on the roof's edge, or behind the courier). `HW_VIEW=getaway` looks at the getaway car close up (`HW_GETAWAY_CAM="side,up,ahead"`). |
 | `HW_CASEFILE=case\|doctor\|closed` | The case file open on that tab (screenshots). |
 | `HW_NEMESIS=<gang>[,<beaten>]` | Your hero has a nemesis who strikes at once: gang 0 Jackets, 1 Syndicate, 2 lab, 3 sky pirates; beaten 0 to 3 times before (3: the last stand). `HW_VIEW=villain HW_VILLAIN=nemesis` looks at them. The debug menu has the same under "Your nemesis". `HW_NEMESIS_UI=1` shows the radio panel and the name card (screenshots). Showroom: `HW_SHOW=nemesis` or `nemesis<look>-<look>`. |

@@ -75,14 +75,6 @@ pub const RESCUE_REACH: f64 = 3.5;
 const MEDIC_CLEAR: f64 = 15.0;
 /// Carrying the hurt this near the medic hands them over (m).
 pub const MEDIC_REACH: f64 = 5.0;
-/// The state an open fire's news carries once a freeze ray put it out.
-pub const DOUSED: u8 = 3;
-/// A doused fire: this much longer before it ends on its own (s), and the
-/// people come out this much quicker.
-pub const DOUSED_GRACE: f64 = 120.0;
-pub const DOUSED_QUICKER: f64 = 0.6;
-/// A freeze ray puts out a fire whose front it passes this near (m).
-pub const DOUSE_REACH: f64 = 4.5;
 /// Seconds of holding the help key to lift someone lying hurt.
 pub const LIFT_SECONDS: f64 = 1.0;
 /// The ambulance waits about this far from a rescue (m).
@@ -145,10 +137,10 @@ pub enum IncidentKind {
     Breakout,
     /// Two cars smashed together, people trapped inside.
     CarCrash,
-    /// A house on fire, people inside.
-    Fire,
-    /// The mad scientist's walking tank marches out of his quarter.
-    Colossus,
+    /// The mad scientist's walking tank marches out of his quarter. (Its
+    /// number stays 6: 5 was a house fire, and heroes' files keep these
+    /// numbers.)
+    Colossus = 6,
     /// A building brought down in a fight (by heroes or the colossus),
     /// people trapped in the rubble. Never rolled: it follows a collapse.
     Collapse,
@@ -167,13 +159,12 @@ pub enum IncidentKind {
 }
 
 impl IncidentKind {
-    pub const ALL: [IncidentKind; 12] = [
+    pub const ALL: [IncidentKind; 11] = [
         IncidentKind::Mugging,
         IncidentKind::Robbery,
         IncidentKind::Rampage,
         IncidentKind::Breakout,
         IncidentKind::CarCrash,
-        IncidentKind::Fire,
         IncidentKind::Colossus,
         IncidentKind::Collapse,
         IncidentKind::Surfacing,
@@ -187,7 +178,7 @@ impl IncidentKind {
     }
 
     pub fn from_code(c: u8) -> Option<Self> {
-        Self::ALL.get(c as usize).copied()
+        Self::ALL.into_iter().find(|k| k.code() == c)
     }
 
     /// What the wrist radio calls it.
@@ -198,7 +189,6 @@ impl IncidentKind {
             IncidentKind::Rampage => "Mutant rampage",
             IncidentKind::Breakout => "Lab breakout",
             IncidentKind::CarCrash => "Car crash, someone trapped",
-            IncidentKind::Fire => "Fire, people inside",
             IncidentKind::Colossus => "The colossus is loose!",
             IncidentKind::Collapse => "Building collapse, people trapped",
             IncidentKind::Surfacing => "Mole folk surfacing",
@@ -213,7 +203,7 @@ impl IncidentKind {
         match self {
             // One: the hero carries them out, and only one at a time.
             IncidentKind::CarCrash => 1,
-            IncidentKind::Fire | IncidentKind::Collapse => 3,
+            IncidentKind::Collapse => 3,
             _ => 0,
         }
     }
@@ -240,7 +230,7 @@ impl IncidentKind {
             IncidentKind::PirateRaid => (5, None, 1),
             IncidentKind::IronLanding => (5, None, 2),
             IncidentKind::SaucerRaid => (5, None, 2),
-            IncidentKind::CarCrash | IncidentKind::Fire | IncidentKind::Collapse => (0, None, 0),
+            IncidentKind::CarCrash | IncidentKind::Collapse => (0, None, 0),
         }
     }
 
@@ -273,7 +263,6 @@ impl IncidentKind {
             // Per person got out (a crash has one: as much as two used
             // to pay).
             IncidentKind::CarCrash => 6.0,
-            IncidentKind::Fire => 2.5,
             IncidentKind::Colossus => 1.5,
             IncidentKind::Collapse => 3.0,
             // Fought rather than talked down: a small thanks from the
@@ -304,7 +293,7 @@ impl IncidentKind {
             IncidentKind::IronLanding => 20.0,
             // The same: they guard the people in the beam.
             IncidentKind::SaucerRaid => 20.0,
-            IncidentKind::CarCrash | IncidentKind::Fire | IncidentKind::Collapse => 0.0,
+            IncidentKind::CarCrash | IncidentKind::Collapse => 0.0,
         }
     }
 
@@ -421,9 +410,6 @@ pub struct Incident {
     pub nearest: f64,
     /// A hero is on the way until this tick (see [`COMING_REACH`]).
     pub coming_until: u64,
-    /// A fire put out by a freeze ray: it burns no longer (the people
-    /// inside hold out much longer, and come out sooner).
-    pub doused: bool,
     /// Each player's collateral tally when it started: what they break
     /// before it is won decides the careful-hero bonus.
     pub collateral_from: BTreeMap<PlayerId, f64>,
@@ -486,7 +472,6 @@ impl Incident {
             level: self.level,
             state: match self.state {
                 State::Open if self.fleeing.is_some() => GETTING_AWAY,
-                State::Open if self.doused => DOUSED,
                 s => s.code(),
             },
             yaw: crate::props::yaw_to_byte(self.facing.x.atan2(self.facing.y)),
@@ -502,8 +487,6 @@ impl Incident {
             CALM_SECONDS
         } else if matches!(self.hurt, Some(Hurt::Lying(_))) {
             LIFT_SECONDS
-        } else if self.doused {
-            self.kind.rescue_seconds() * DOUSED_QUICKER
         } else {
             self.kind.rescue_seconds()
         };
@@ -536,7 +519,7 @@ impl Incident {
 }
 
 /// Where the trapped people of an incident are: a crash's at the door
-/// of its first car (a second would be at the other's), a fire's at the door and windows of the house.
+/// of its first car (a second would be at the other's), a collapse's in a row before the rubble.
 /// The server and every client place them alike.
 pub fn victims(kind: IncidentKind, at: DVec3, facing: DVec2, left: u8) -> Vec<DVec3> {
     let f = DVec3::new(facing.x, 0.0, facing.y).normalize_or(DVec3::X);
@@ -947,7 +930,6 @@ impl Incidents {
         if self.town.is_none() {
             return;
         }
-        self.douse(world, tick);
         self.bubbles(world, tick);
         self.rescue(world);
         self.publish_rescue_points(world);
@@ -1073,7 +1055,6 @@ impl Incidents {
             calmed: None,
             nearest: f64::INFINITY,
             coming_until: 0,
-            doused: false,
             collateral_from: self.collateral.clone(),
             held_sent: 0,
             strayed: None,
@@ -1088,32 +1069,6 @@ impl Incidents {
     /// Heroes holding the help key next to the next trapped person get
     /// them out, one after another; the last one out is carried to the
     /// medic.
-    /// Freeze-ray cones this tick put out the fires they pass.
-    fn douse(&mut self, world: &mut World, tick: u64) {
-        let cold = world.resource::<Fights>().cold.clone();
-        if cold.is_empty() {
-            return;
-        }
-        for inc in self
-            .open
-            .iter_mut()
-            .filter(|i| i.kind == IncidentKind::Fire && !i.doused && i.state == State::Open)
-        {
-            let f = DVec3::new(inc.facing.x, 0.0, inc.facing.y).normalize_or(DVec3::X);
-            let front = inc.at - f * 3.0 + DVec3::Y * 2.0;
-            let hit = cold.iter().any(|&(from, dir, len)| {
-                let along = (front - from).dot(dir).clamp(0.0, len);
-                (from + dir * along).distance(front) < DOUSE_REACH
-            });
-            if hit {
-                inc.doused = true;
-                inc.answered = true;
-                inc.expires = inc.expires.max(tick) + ticks(DOUSED_GRACE);
-                self.news.push(inc.news());
-            }
-        }
-    }
-
     /// Rescue bubbles sent this tick: each takes the trapped person it was
     /// sent to out to the street (karma as if freed by hand), or the hurt
     /// one straight to the ambulance (the rescue done).
@@ -1288,8 +1243,7 @@ impl Incidents {
             };
             inc.answered = true;
             inc.freeing += DT;
-            let quicker = if inc.doused { DOUSED_QUICKER } else { 1.0 };
-            if inc.freeing + 1e-9 < inc.kind.rescue_seconds() * quicker {
+            if inc.freeing + 1e-9 < inc.kind.rescue_seconds() {
                 continue;
             }
             inc.freeing = 0.0;
@@ -1460,25 +1414,6 @@ impl Incidents {
             if at.distance(inc.at) > 20.0 {
                 inc.at = at;
                 self.news.push(inc.news());
-            }
-        }
-        // A fire under the weather tower's rain burns at half pace: the
-        // people inside hold out longer.
-        let wx = self.town.as_ref().and_then(|t| {
-            t.world
-                .landmarks
-                .iter()
-                .find(|l| l.kind == LandmarkKind::WeatherTower)
-                .cloned()
-        });
-        if let Some(wx) = &wx {
-            let now = tick as f64 * DT;
-            for inc in self.open.iter_mut() {
-                if inc.kind == IncidentKind::Fire
-                    && crate::rainmaker::rain_at(wx, DVec2::new(inc.at.x, inc.at.z), now) > 0.5
-                {
-                    inc.expires += TICK_HZ as u64 / 2;
-                }
             }
         }
         // Where each fight's villains are: (spot, place, beaten: lying
@@ -1929,11 +1864,6 @@ impl Incidents {
             .into_iter()
             .filter(|(p, _)| !held(*p))
             .collect();
-        let homes: Vec<_> = fronts(BuildingUse::Apartments)
-            .into_iter()
-            .chain(fronts(BuildingUse::House))
-            .chain(fronts(BuildingUse::Tenement))
-            .collect();
         let streets: Vec<(DVec2, DVec2)> = town
             .roads
             .iter()
@@ -1950,11 +1880,6 @@ impl Incidents {
             (IncidentKind::Rampage, if hot { 0.05 } else { 0.15 }),
             (IncidentKind::Breakout, if hot { 0.04 } else { 0.12 }),
             (IncidentKind::CarCrash, 0.14),
-            // Parked (Arnd 2026-11-10): rescuing people from a fire was the
-            // car crash again. Only forced (HW_INCIDENT=fire, tests) until it
-            // is redesigned as a city event the brigade handles; then give it
-            // its weight back (was 0.14).
-            (IncidentKind::Fire, 0.0),
             // The walking tank is a city event now (see [`crate::events`]:
             // the March): it comes out with its escort when the town's
             // alarm goes, not as one more call. Here only when forced
@@ -1987,7 +1912,6 @@ impl Incidents {
             IncidentKind::Robbery | IncidentKind::PirateRaid => !shops.is_empty(),
             IncidentKind::IronLanding => iron_ok && !streets.is_empty(),
             IncidentKind::SaucerRaid => saucer_ok && !streets.is_empty(),
-            IncidentKind::Fire => self.next_kind == Some(IncidentKind::Fire) && !homes.is_empty(),
             IncidentKind::Colossus => colossus_ok && self.next_kind == Some(IncidentKind::Colossus),
             IncidentKind::Surfacing => {
                 self.next_kind == Some(IncidentKind::Surfacing) && !streets.is_empty()
@@ -2016,7 +1940,6 @@ impl Incidents {
         let places = match kind {
             IncidentKind::Breakout => &labs,
             IncidentKind::Robbery | IncidentKind::PirateRaid => &shops,
-            IncidentKind::Fire => &homes,
             IncidentKind::Colossus => &tower_place,
             _ => &streets,
         };
@@ -2203,7 +2126,6 @@ impl Incidents {
             calmed: None,
             nearest: f64::INFINITY,
             coming_until: 0,
-            doused: false,
             collateral_from: self.collateral.clone(),
             held_sent: 0,
             strayed: None,

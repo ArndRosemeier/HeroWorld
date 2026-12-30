@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.389 (2026-12-30)
+
+- The house fire is gone from the game's code. It was parked and never came up in play; car crashes, collapses and the other calls are as before.
+
 ## 0.388 (2026-12-30)
 
 - A Herobot you wake joins promptly on a busy computer too. Its thread used to give way to everything else, so on a loaded machine it could take a minute to join, or never make it.

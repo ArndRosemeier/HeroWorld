@@ -147,7 +147,6 @@ impl Session {
                 "rampage" => Some(IncidentKind::Rampage),
                 "breakout" => Some(IncidentKind::Breakout),
                 "crash" => Some(IncidentKind::CarCrash),
-                "fire" => Some(IncidentKind::Fire),
                 "colossus" => Some(IncidentKind::Colossus),
                 "moles" => Some(IncidentKind::Surfacing),
                 "pirates" => Some(IncidentKind::PirateRaid),

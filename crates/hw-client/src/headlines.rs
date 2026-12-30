@@ -230,15 +230,6 @@ pub fn write(deed: &Deed, fame: Fame, name: &str, place: &str, k: u64, number: u
                     format!("Two cars met{at}. {who} met the ambulance half way."),
                     Picture::Car,
                 ),
-                IncidentKind::Fire => (
-                    &[
-                        "{H} SAVES ALL FROM BLAZE",
-                        "OUT OF THE FLAMES{AT}",
-                        "INFERNO{AT}: NOBODY HURT",
-                    ],
-                    format!("{who} went in through the smoke and came out with everyone."),
-                    Picture::Flame,
-                ),
                 IncidentKind::Colossus => (
                     &[
                         "COLOSSUS FALLS!",
@@ -506,7 +497,7 @@ mod tests {
     #[test]
     fn an_edition_comes_back_from_the_hero_file() {
         let e = write(
-            &Deed::Incident(IncidentKind::Fire),
+            &Deed::Incident(IncidentKind::Collapse),
             Fame::Favourite,
             "Nova",
             "Maple Lane",

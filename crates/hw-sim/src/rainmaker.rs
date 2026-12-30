@@ -14,10 +14,6 @@
 //! | 200 | the rainbow, while the last of the cloud drifts apart |
 //! | 260 | fair again |
 
-use glam::DVec2;
-use hw_gen::urban::landmarks::Landmark;
-use hw_gen::urban::weather_tower::{rain_centre, WX_RAIN_R};
-
 /// Seconds in one round of the tower's weather.
 pub const CYCLE: f64 = 300.0;
 const BREW: f64 = 60.0;
@@ -62,13 +58,6 @@ pub fn shower(seconds: f64) -> Shower {
         spray: (BREW..RAIN + 5.0).contains(&t),
         at: t,
     }
-}
-
-/// How hard it rains at `p` (0..1): the tower's shower, softening over
-/// its last few metres.
-pub fn rain_at(tower: &Landmark, p: DVec2, seconds: f64) -> f64 {
-    let d = p.distance(rain_centre(tower));
-    shower(seconds).rain * (1.0 - hw_core::ease::smoothstep(WX_RAIN_R - 10.0, WX_RAIN_R, d))
 }
 
 #[cfg(test)]
