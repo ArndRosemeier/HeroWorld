@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.382 (2026-12-30)
+
+- The game needs far less memory: about 1.4 GB less in a small town, and more in a big one. The animals, the robots' parts, the people and the house walls each kept their pictures unpacked in memory, many of them several times over; now each picture is kept once and packed. Nothing looks different.
+
 ## 0.381 (2026-12-30)
 
 - Under the hood: the game can now say what holds its memory. A special build (`--features heapwatch`) writes who holds how much to `logs/heap-*.txt`, and the bench report names what grew from lap to lap. The long server run now also fails when the server's memory keeps growing. Nothing changes in play.

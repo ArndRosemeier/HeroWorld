@@ -54,7 +54,7 @@ fn load_models() -> EngineResult<Vec<Arc<AnimatedModel>>> {
         .iter()
         .map(|(coat, _)| {
             let file = dir.join(format!("cat_{coat}.glb"));
-            AnimatedModel::load_with(file, &dir, &EngineLimits::default()).map(Arc::new)
+            crate::packed::animated(file, &dir).map(Arc::new)
         })
         .collect()
 }

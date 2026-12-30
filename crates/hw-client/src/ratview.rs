@@ -54,8 +54,10 @@ fn load_rats() -> EngineResult<Vec<Rat>> {
         .iter()
         .map(|coat| {
             let file = dir.join(format!("rat_{coat}.glb"));
-            let model = AnimatedModel::load_with(file, &dir, &EngineLimits::default())?;
+            let mut model = AnimatedModel::load_with(file, &dir, &EngineLimits::default())?;
             let far = FarModel::simplify(&model, 0.12);
+            // After the far model is made of it (see `packed`).
+            model.pack();
             Ok((Arc::new(model), far))
         })
         .collect()

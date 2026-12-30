@@ -173,7 +173,8 @@ pub fn average(t: Tex) -> engine::prelude::Color {
     let mut sum = [0.0f64; 3];
     let mut n = 0.0f64;
     // Every 7th pixel is plenty for an average.
-    for px in tex.albedo.as_chunks::<4>().0.iter().step_by(7) {
+    // (`texels`: read like a slice, a packed map would stay unpacked.)
+    for px in tex.albedo.texels().as_chunks::<4>().0.iter().step_by(7) {
         for (k, v) in sum.iter_mut().enumerate() {
             *v += Color::rgb(px[k], 0, 0).r as f64;
         }
@@ -197,13 +198,23 @@ fn skin(s: Skin) -> Arc<TextureLayer> {
         return t.clone();
     }
     // Made outside the lock: two threads may both make one, the same.
-    let t = Arc::new(make(s, TEX_SIZE));
+    let t = Arc::new(kept(make(s, TEX_SIZE)));
     cache
         .lock()
         .expect("skins")
         .entry(s)
         .or_insert_with(|| t.clone())
         .clone()
+}
+
+/// A finished layer as the cache keeps it for the rest of the program: its
+/// maps packed (see `packed`), as Engine keeps its own layers. Every mesh it
+/// textures holds the packed copy too; read it with `texels()`.
+fn kept(mut t: TextureLayer) -> TextureLayer {
+    for map in [&mut t.albedo, &mut t.normal, &mut t.orm] {
+        map.pack();
+    }
+    t
 }
 
 /// What kind of surface a base is, for the wear it takes.
@@ -784,6 +795,10 @@ fn weather(t: &mut TextureLayer, s: Skin) {
     // Plaster that has come away shows the brick under it.
     let brick =
         (k == Kind::Render && s.wear == Wear::Grimy).then(|| texgen::layer(MedievalLayer::Brick));
+    // Engine keeps its layers packed: their texels for this reader only.
+    let brick_texels = brick
+        .as_ref()
+        .map(|b| (b.albedo.texels(), b.normal.texels()));
 
     // Every surface, even a fresh one, gets a faint large-scale
     // unevenness, so a wall is never one flat colour.
@@ -921,7 +936,7 @@ fn weather(t: &mut TextureLayer, s: Skin) {
             }
 
             // Plaster fallen off: brick shows, with a broken rim.
-            if let Some(brick) = &brick {
+            if let (Some(brick), Some((brick_albedo, brick_normal))) = (&brick, &brick_texels) {
                 let thr = 0.86;
                 let f = fbm(seed ^ 0x71, 3, 5, u, v);
                 let hole = smooth(thr, thr + 0.01, f);
@@ -935,12 +950,12 @@ fn weather(t: &mut TextureLayer, s: Skin) {
                     let bi = (by * brick.size as usize + bx) * 4;
                     // Undo the tint a little: the brick is darker than paint.
                     let bc = [
-                        brick.albedo[bi] as f32 / 255.0 * 0.85,
-                        brick.albedo[bi + 1] as f32 / 255.0 * 0.85,
-                        brick.albedo[bi + 2] as f32 / 255.0 * 0.85,
+                        brick_albedo[bi] as f32 / 255.0 * 0.85,
+                        brick_albedo[bi + 1] as f32 / 255.0 * 0.85,
+                        brick_albedo[bi + 2] as f32 / 255.0 * 0.85,
                     ];
                     mix(&mut c, bc, hole);
-                    let bh = brick.normal[bi + 3] as f32 / 255.0;
+                    let bh = brick_normal[bi + 3] as f32 / 255.0;
                     h = h * (1.0 - hole) + (0.25 + bh * 0.2) * hole;
                     r = r * (1.0 - hole) + 0.85 * hole;
                 }
@@ -1024,6 +1039,25 @@ mod tests {
         let (grimy_mean, grimy_sd) = stats(Wear::Grimy);
         assert!(grimy_mean < fresh_mean, "{grimy_mean} vs {fresh_mean}");
         assert!(grimy_sd > fresh_sd, "{grimy_sd} vs {fresh_sd}");
+    }
+
+    /// Memory: the cache keeps every skin for the whole program, so it
+    /// keeps them packed, and reading one's texels leaves it packed.
+    #[test]
+    fn a_kept_skin_stays_packed_when_it_is_read() {
+        let s = Skin::new(Base::Enamel, Wear::Worn);
+        let plain = make(s, 128);
+        let t = kept(make(s, 128));
+        let whole = plain.albedo.len();
+        let held =
+            |t: &TextureLayer| t.albedo.ram_bytes() + t.normal.ram_bytes() + t.orm.ram_bytes();
+        assert!(
+            held(&plain) >= 3 * whole,
+            "an unpacked layer holds its texels"
+        );
+        assert!(held(&t) < whole, "{} bytes held of {}", held(&t), 3 * whole);
+        assert_eq!(&*t.albedo.texels(), &*plain.albedo, "packing loses nothing");
+        assert!(held(&t) < whole, "reading it unpacked it for good");
     }
 
     #[test]

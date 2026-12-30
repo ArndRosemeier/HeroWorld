@@ -63,7 +63,9 @@ fn turf(l: Layer) -> Arc<Turf> {
     let was = layer_mean(l.into());
     let gain: [f32; 3] = std::array::from_fn(|k| TURF_MEAN[k] / was[k]);
     let mut texels = [[0usize; 256]; 3];
-    for px in layer.albedo.as_chunks::<4>().0 {
+    // Engine keeps the layer packed: its texels for this reader only.
+    let mut albedo = layer.albedo.texels().into_owned();
+    for px in albedo.as_chunks::<4>().0 {
         for k in 0..3 {
             texels[k][px[k] as usize] += 1;
         }
@@ -80,7 +82,6 @@ fn turf(l: Layer) -> Arc<Turf> {
             (engine::srgb::from_linear((lin(v) + more).min(1.0)) * 255.0).round() as u8
         })
     });
-    let mut albedo = layer.albedo.to_vec();
     let mut sum = [0.0f64; 3];
     for px in albedo.as_chunks_mut::<4>().0 {
         for k in 0..3 {
@@ -90,6 +91,7 @@ fn turf(l: Layer) -> Arc<Turf> {
     }
     let n = (albedo.len() / 4).max(1) as f64;
     layer.albedo = albedo.into();
+    layer.albedo.pack();
     let t = Arc::new(Turf {
         layer,
         mean: sum.map(|v| (v / n) as f32),

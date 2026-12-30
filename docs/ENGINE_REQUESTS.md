@@ -205,6 +205,18 @@ Not needed for the first playable city, but the design depends on them eventuall
   tile drawn rotated and offset, blended at the seams), or a second, larger-scale detail
   layer, would fix it for every textured surface without extra geometry.
 
+- **Loaders that pack, and a plain `Mesh::pack`** (added 2026-12-30, from the memory sweep,
+  0.382): `AnimatedModel::load*` and `Model::load_scene*` return every map unpacked
+  (`image_to_albedo`), and a game that holds the result for later (an animal's three LOD files, a
+  kit of robot parts until a robot shows up) keeps megabytes per picture, the same picture once
+  per file: 447 MB for HeroWorld's nine town animals, 276 MB for its robot parts. HeroWorld now
+  calls `AnimatedModel::pack` after loading and, for a `Mesh`, `limit_texture_size(u32::MAX)`,
+  the only public call that packs a mesh's maps (`hw_client::packed`). Wanted: the loaders pack
+  (or say plainly that they do not: `AnimatedModel::pack`'s doc says "Loading a model ... do
+  their part too"), and `Mesh::pack` is public. And a warning in `MapBytes`' `Deref`: reading a
+  packed layer like a slice (`layer.albedo.as_chunks()`) silently unpacks Engine's cached layer
+  for good; HeroWorld did so in three places.
+
 ## Taken from Engine 0.508 (2026-12-23, HeroWorld 0.338)
 
 HeroWorld moved from Engine 0.344 to 0.508. Measured on an RTX 5070 (2400x1350, ultra): the

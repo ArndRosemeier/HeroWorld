@@ -2419,6 +2419,9 @@ pub fn build_metahuman(
         swing_all_clips(&mut model);
     }
 
+    // Finished: its maps packed and shared by their texels (see `packed`).
+    model.pack();
+
     Ok(Built {
         who: who.clone(),
         model: Arc::new(model),

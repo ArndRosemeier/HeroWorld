@@ -89,14 +89,13 @@ pub type Loaded = (Species, u8, [Arc<AnimatedModel>; 3]);
 /// Loads every model (on the worker thread that asks).
 pub fn load_all(dir: &Path) -> EngineResult<Vec<Loaded>> {
     let dir = &dir.canonicalize()?;
-    let limits = EngineLimits::default();
     let mut out = Vec::new();
     for s in Species::ALL {
         let (name, coats) = files(s);
         for (k, coat) in coats.iter().enumerate() {
             let load = |tail: &str| {
                 let file = dir.join(format!("{name}_{coat}{tail}.glb"));
-                AnimatedModel::load_with(file, dir, &limits).map(Arc::new)
+                crate::packed::animated(file, dir).map(Arc::new)
             };
             out.push((s, k as u8, [load("")?, load("_lod1")?, load("_lod2")?]));
         }

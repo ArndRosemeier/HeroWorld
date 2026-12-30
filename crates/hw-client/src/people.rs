@@ -2499,6 +2499,8 @@ pub fn build_sharing_with(
         }
     }
     let sits = matches!(who, Who::Citizen(_)) && crate::riderview::fits_seats(&c.model);
+    // Finished: its maps packed and shared by their texels (see `packed`).
+    c.model.pack();
     Ok(Built {
         who: who.clone(),
         model: Arc::new(c.model),

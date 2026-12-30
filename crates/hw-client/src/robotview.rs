@@ -139,11 +139,17 @@ pub fn load_part_lods(base: &Path, name: &str, ends: [f32; 3]) -> Option<Vec<Vec
             .as_mut()
             .map(|v| std::mem::replace(&mut v[idx], Mesh::new()))
             .unwrap_or_else(|| m0.simplified(LOD_SHARE[1]));
-        out.push(vec![
-            LodLevel::new(m0, ends[0]),
-            LodLevel::new(m1, ends[1]),
-            LodLevel::new(m2, ends[2]),
-        ]);
+        // A kit waits here until a robot shows up, and the works load the
+        // same parts again: packed, all of them hold each picture once.
+        let mut levels = [m0, m1, m2];
+        levels.iter_mut().for_each(crate::packed::mesh);
+        out.push(
+            levels
+                .into_iter()
+                .zip(ends)
+                .map(|(m, end)| LodLevel::new(m, end))
+                .collect(),
+        );
     }
     Some(out)
 }

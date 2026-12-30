@@ -84,6 +84,12 @@ file; when they change, re-export the snapshot here.
   and the game names who holds its heap (`HW_HEAP_AT=<seconds>`, and after every lap of
   `HW_BENCH_LAPS`) in `logs/heap-*.txt`; the bench report lists what grew from lap to lap. A leak
   is fixed when the laps level off.
+- **A finished model lies packed in RAM.** Load an animated model with `hw_client::packed::animated`
+  and finish a mesh that carries maps with `packed::mesh` (or call Engine's `AnimatedModel::pack`
+  on one built in code): Engine packs what it prepares itself, not what a loader returns, and an
+  unpacked model the game holds for later keeps megabytes per picture. Read a texture layer's
+  texels with `.texels()`, never like a slice (`layer.albedo[..]`, `as_chunks`): that unpacks it
+  for the rest of the program.
 - Warnings are errors. Do not silence a lint or skip a test to get green.
 
 ## Visual quality bar
