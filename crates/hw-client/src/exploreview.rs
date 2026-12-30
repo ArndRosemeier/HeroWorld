@@ -44,7 +44,7 @@ fn v3(p: DVec3) -> Vec3 {
 }
 
 fn yaw_of(d: DVec2) -> f32 {
-    d.x.atan2(d.y).to_degrees() as f32
+    engine::flat::yaw_of(d) as f32
 }
 
 fn grey(k: f32) -> Color {
@@ -1508,7 +1508,7 @@ pub fn view(town: &TownWorld, name: &str) -> Option<(Vec3, f32, f32)> {
         .unwrap_or(0);
     let look = |eye: DVec3, at: DVec3| {
         let d = at - eye;
-        let yaw = d.x.atan2(d.z).to_degrees() as f32;
+        let yaw = engine::flat::yaw_of(d) as f32;
         let pitch = (d.y / DVec2::new(d.x, d.z).length().max(1e-6))
             .atan()
             .to_degrees() as f32;

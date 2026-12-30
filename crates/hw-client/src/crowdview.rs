@@ -530,7 +530,7 @@ impl CrowdView {
         let Some(&crowd) = self.crowds.get(&c.look) else {
             return Ok(());
         };
-        let yaw = c.facing.x.atan2(c.facing.y).to_degrees() as f32;
+        let yaw = engine::flat::yaw_of(c.facing) as f32;
         let place = Place::new(c.pos.x as f32, c.pos.y as f32, c.pos.z as f32).with_yaw_deg(yaw);
         if let Some(s) = self.shown.get_mut(&c.id) {
             if s.look == c.look {

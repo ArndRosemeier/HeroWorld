@@ -147,7 +147,7 @@ pub fn compass(ctx: &egui::Context, eye: Vec3, look: Vec3, radio: &Radio, mine: 
     // Ticks and letters stay inside the badge.
     let painter = painter.with_clip_rect(rect.shrink2(egui::vec2(height * 0.8, 3.0)));
     let x_of = |b: f32| {
-        let rel = (b - heading + PI).rem_euclid(TAU) - PI;
+        let rel = hw_core::angle::wrap_rad(b - heading);
         (rel.abs() < fov * 0.5).then(|| rect.center().x + rel / fov * width)
     };
     for k in 0..24 {
@@ -188,7 +188,7 @@ pub fn compass(ctx: &egui::Context, eye: Vec3, look: Vec3, radio: &Radio, mine: 
     // The ambulance we carry someone to: a white cross.
     if let Some(m) = radio.carrying() {
         let b = bearing(glam::Vec2::new(m.x - eye.x, m.z - eye.z));
-        let rel = (b - heading + PI).rem_euclid(TAU) - PI;
+        let rel = hw_core::angle::wrap_rad(b - heading);
         let x = x_of(b).unwrap_or(if rel < 0.0 {
             rect.left() + 8.0
         } else {
@@ -211,7 +211,7 @@ pub fn compass(ctx: &egui::Context, eye: Vec3, look: Vec3, radio: &Radio, mine: 
     // The city event: a red burst, bigger than any call's mark.
     if let Some(at) = radio.event.as_ref().and_then(|s| s.at) {
         let b = bearing(glam::Vec2::new(at.x - eye.x, at.z - eye.z));
-        let rel = (b - heading + PI).rem_euclid(TAU) - PI;
+        let rel = hw_core::angle::wrap_rad(b - heading);
         let x = x_of(b).unwrap_or(if rel < 0.0 {
             rect.left() + 10.0
         } else {
@@ -222,7 +222,7 @@ pub fn compass(ctx: &egui::Context, eye: Vec3, look: Vec3, radio: &Radio, mine: 
     // The story's objective: a gold star.
     if let Some(at) = radio.story.as_ref().and_then(|s| s.at) {
         let b = bearing(glam::Vec2::new(at.x - eye.x, at.z - eye.z));
-        let rel = (b - heading + PI).rem_euclid(TAU) - PI;
+        let rel = hw_core::angle::wrap_rad(b - heading);
         let x = x_of(b).unwrap_or(if rel < 0.0 {
             rect.left() + 8.0
         } else {
@@ -233,7 +233,7 @@ pub fn compass(ctx: &egui::Context, eye: Vec3, look: Vec3, radio: &Radio, mine: 
     // The case's objective: a teal diamond.
     if let Some(at) = radio.case.as_ref().and_then(|s| s.at) {
         let b = bearing(glam::Vec2::new(at.x - eye.x, at.z - eye.z));
-        let rel = (b - heading + PI).rem_euclid(TAU) - PI;
+        let rel = hw_core::angle::wrap_rad(b - heading);
         let x = x_of(b).unwrap_or(if rel < 0.0 {
             rect.left() + 8.0
         } else {
@@ -245,7 +245,7 @@ pub fn compass(ctx: &egui::Context, eye: Vec3, look: Vec3, radio: &Radio, mine: 
         let d = glam::Vec2::new(c.at.x - eye.x, c.at.z - eye.z);
         let b = bearing(d);
         // Off the strip: pinned to its edge, pointing the way.
-        let rel = (b - heading + PI).rem_euclid(TAU) - PI;
+        let rel = hw_core::angle::wrap_rad(b - heading);
         let x = x_of(b).unwrap_or(if rel < 0.0 {
             rect.left() + 6.0
         } else {

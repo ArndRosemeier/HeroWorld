@@ -1012,7 +1012,7 @@ impl RobotView {
             hp.y += bob as f64;
             let kn = knee(hp, foot);
             let dir = DVec3::new(foot.x - hp.x, 0.0, foot.z - hp.z).normalize_or(DVec3::X);
-            let yaw = (-dir.z).atan2(dir.x).to_degrees() as f32;
+            let yaw = engine::flat::yaw_along_x(dir) as f32;
             let flat = |v: DVec3| v.x * dir.x + v.z * dir.z;
             let thigh = kn - hp;
             let roll_t = (thigh.y.atan2(flat(thigh)) - THIGH.1.atan2(THIGH.0)).to_degrees() as f32;

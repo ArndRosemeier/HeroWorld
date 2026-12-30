@@ -374,7 +374,7 @@ impl WeatherView {
     fn spawn(world: &mut World, l: &Landmark, p: &Parts) -> EngineResult<Live> {
         let d = WxDims::of(l.height);
         let origin = Vec3::new(l.pos.x as f32, l.base as f32, l.pos.y as f32);
-        let yaw = l.dir.x.atan2(l.dir.y).to_degrees() as f32;
+        let yaw = engine::flat::yaw_of(l.dir) as f32;
         let make = |world: &mut World, mesh: &Mesh, shadow: bool| -> EngineResult<EntityId> {
             let id = world.spawn_instanced(mesh.clone());
             world.set_casts_shadow(id, shadow)?;
@@ -777,7 +777,7 @@ impl WeatherView {
             }
             let away = away.normalize();
             let p = centre2 + away * BOW_BEYOND;
-            let yaw = away.x.atan2(away.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(away) as f32;
             vec![Place::new(p.x as f32, centre.y - 14.0, p.y as f32)
                 .with_yaw_deg(yaw)
                 .with_tint(tint(1.0, 1.0, 1.0, bow))]

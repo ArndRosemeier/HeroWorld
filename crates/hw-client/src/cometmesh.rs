@@ -287,7 +287,7 @@ pub fn furniture_models(
                 hw_gen::layout::furnish::ItemKind::Chair => (it.seed % 5) as f64 * 3.0 - 6.0,
                 _ => 0.0,
             };
-            let yaw = f.x.atan2(f.y).to_degrees() + askew;
+            let yaw = engine::flat::yaw_of(f) + askew;
             places
                 .entry((lk.0 as u8, lk.1, lk.2))
                 .or_insert_with(|| (lk, Vec::new()))

@@ -88,7 +88,7 @@ fn block(town: &TownWorld, green: &Greenery, key: BlockKey) -> Block {
         for p in q.props.iter().filter(|p| inside(p.pos)) {
             if p.kind == PropKind::Bench {
                 let at = Vec3::new(p.pos.x as f32, (p.y + SEAT) as f32, p.pos.y as f32);
-                let yaw = p.dir.x.atan2(p.dir.y).to_degrees() as f32;
+                let yaw = engine::flat::yaw_of(p.dir) as f32;
                 spots.push(CatSpot::new(at).facing(yaw));
             }
         }

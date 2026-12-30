@@ -38,7 +38,7 @@ impl LandmarkView {
         let mut out = Vec::new();
         for l in &town.landmarks {
             let place = Place::new(l.pos.x as f32, l.base as f32, l.pos.y as f32)
-                .with_yaw_deg(l.dir.x.atan2(l.dir.y).to_degrees() as f32);
+                .with_yaw_deg(engine::flat::yaw_of(l.dir) as f32);
             // Near: every part with its textures. Far: the silhouette in one
             // untextured mesh, seen across the whole town.
             let mut far = Some(model(l, false).into_iter().next().expect("a mesh"));

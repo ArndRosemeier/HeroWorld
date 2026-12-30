@@ -15,13 +15,24 @@ pub trait Real:
     + Mul<Output = Self>
     + Div<Output = Self>
 {
+    /// Half a turn in radians.
+    const PI: Self;
+    /// A whole turn in radians.
+    const TAU: Self;
     /// A small whole number as this type.
     fn of(x: f32) -> Self;
+    /// The remainder that is never negative (`rem_euclid`).
+    fn rem(self, by: Self) -> Self;
     /// Clamped to 0..=1.
     fn unit(self) -> Self;
 }
 
 impl Real for f32 {
+    const PI: Self = std::f32::consts::PI;
+    const TAU: Self = std::f32::consts::TAU;
+    fn rem(self, by: Self) -> Self {
+        self.rem_euclid(by)
+    }
     fn of(x: f32) -> Self {
         x
     }
@@ -31,6 +42,11 @@ impl Real for f32 {
 }
 
 impl Real for f64 {
+    const PI: Self = std::f64::consts::PI;
+    const TAU: Self = std::f64::consts::TAU;
+    fn rem(self, by: Self) -> Self {
+        self.rem_euclid(by)
+    }
     fn of(x: f32) -> Self {
         x as f64
     }

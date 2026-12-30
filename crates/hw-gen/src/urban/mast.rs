@@ -584,7 +584,8 @@ impl MastRoute {
             let y = low + (cruise - low) * up;
             let y = land + (y - land) * down;
             let want = det::atan2(to.x, to.y);
-            let turn = wrap(want - h).clamp(-TURN_RATE * TRACK_DT, TURN_RATE * TRACK_DT);
+            let turn = hw_core::angle::wrap_rad(want - h)
+                .clamp(-TURN_RATE * TRACK_DT, TURN_RATE * TRACK_DT);
             out.push((DVec3::new(p.x, y, p.y), h, turn / TRACK_DT));
             if last && to.length() < v * TRACK_DT * 1.5 {
                 break;
@@ -675,7 +676,7 @@ impl MastRoute {
             let turn = ((u - 0.35) / 0.65).clamp(0.0, 1.0);
             let turn = hw_core::ease::s_curve(turn);
             let away = det::atan2(self.side.x, self.side.y);
-            let yaw = moored + wrap(away - moored) * turn;
+            let yaw = moored + hw_core::angle::wrap_rad(away - moored) * turn;
             let pitch = 0.035 * det::sin(PI * u);
             return pose(nose, yaw, pitch, 0.0, 0.4, Phase::CastOff, t);
         }
@@ -687,7 +688,7 @@ impl MastRoute {
             let (a, ha, ra) = self.track[i];
             let (b, hb, rb) = self.track[i + 1];
             let nose = a.lerp(b, u);
-            let yaw = ha + wrap(hb - ha) * u;
+            let yaw = ha + hw_core::angle::wrap_rad(hb - ha) * u;
             let climb = (b.y - a.y) / (a.distance(b).max(1e-6));
             let pitch = (climb * 0.8).clamp(-0.08, 0.08);
             // Banking a little into its turns.
@@ -710,7 +711,7 @@ impl MastRoute {
         let plan = flat(self.cup) + self.dir * left + self.dir.perp() * off;
         let y = self.cup.y + (entry.y - self.cup.y) * (1.0 - gone) * (1.0 - gone);
         let nose = DVec3::new(plan.x, y, plan.y);
-        let yaw = moored + wrap(entry_yaw - moored) * (1.0 - k);
+        let yaw = moored + hw_core::angle::wrap_rad(entry_yaw - moored) * (1.0 - k);
         // Nose a touch down while it sinks.
         let pitch = -0.03 * (1.0 - gone) * (1.0 - u * 0.5);
         pose(
@@ -723,11 +724,6 @@ impl MastRoute {
             t,
         )
     }
-}
-
-/// An angle wrapped into -pi..pi.
-fn wrap(a: f64) -> f64 {
-    (a + PI).rem_euclid(TAU) - PI
 }
 
 #[cfg(test)]
@@ -769,7 +765,7 @@ mod tests {
             // No jumps: the nose never moves faster than a fast airship.
             let v = p.nose.distance(last.nose) / step;
             assert!(v < CRUISE * 1.4, "{v} m/s at {g} ({:?})", p.phase);
-            let turn = wrap(p.yaw - last.yaw).abs() / step;
+            let turn = hw_core::angle::wrap_rad(p.yaw - last.yaw).abs() / step;
             assert!(turn < 0.35, "turning {turn} rad/s at {g} ({:?})", p.phase);
             // Never down among the roofs away from the mast.
             let plan = DVec2::new(p.nose.x, p.nose.z);

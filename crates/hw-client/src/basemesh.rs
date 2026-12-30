@@ -1591,7 +1591,7 @@ pub fn trophy_place(slot_k: usize) -> (DVec3, f64) {
     let face = if slot_k < WALL_SLOTS { -p } else { p };
     (
         DVec3::new(p.x, PLINTH_H + PAD, p.y),
-        face.x.atan2(face.y).to_degrees(),
+        engine::flat::yaw_of(face),
     )
 }
 

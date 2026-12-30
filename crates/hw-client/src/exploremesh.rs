@@ -221,7 +221,7 @@ pub fn crystal_place(
     let tilt = (lean.length() / c.height).atan().to_degrees() as f32;
     let long = (c.height * c.height + lean.length_squared()).sqrt() as f32;
     Place::new(at.x as f32, (s.base + c.foot) as f32, at.y as f32)
-        .with_yaw_deg(lean.x.atan2(lean.y).to_degrees() as f32)
+        .with_yaw_deg(engine::flat::yaw_of(lean) as f32)
         .with_pitch_deg(tilt)
         .with_stretch(Vec3::new(c.r as f32, long, c.r as f32))
 }

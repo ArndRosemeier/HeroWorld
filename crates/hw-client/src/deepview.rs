@@ -2883,7 +2883,7 @@ pub fn capsule_spot(town: &TownWorld, near: DVec2) -> Option<(DVec3, DVec2)> {
 pub fn view_camera(town: &TownWorld, view: &str, near: DVec2) -> Option<FlyCamera> {
     let cam = |p: DVec3, at: DVec3| {
         let d = at - p;
-        let yaw = d.x.atan2(d.z).to_degrees() as f32;
+        let yaw = engine::flat::yaw_of(d) as f32;
         let pitch = (d.y / DVec2::new(d.x, d.z).length().max(0.1))
             .atan()
             .to_degrees() as f32;

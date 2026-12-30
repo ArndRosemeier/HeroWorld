@@ -249,7 +249,7 @@ fn collar(b: &mut MeshBuilder, lod: Lod) {
     let posts = 28;
     for k in 0..posts {
         let a = TAU * k as f64 / posts as f64;
-        let off = wrap(a);
+        let off = hw_core::angle::wrap_rad(a);
         if off.abs() < gap {
             continue;
         }
@@ -265,10 +265,6 @@ fn collar(b: &mut MeshBuilder, lod: Lod) {
     tube(b, &rail, (0.05, 0.05), 6, metal(chrome));
     let mid: Vec<DVec3> = rail.iter().map(|p| *p - DVec3::Y * 0.55).collect();
     tube(b, &mid, (0.03, 0.03), 5, metal(chrome));
-}
-
-fn wrap(a: f64) -> f64 {
-    (a + PI).rem_euclid(TAU) - PI
 }
 
 /// The terminal: a glass front under a boomerang roof, cream stone ends, a

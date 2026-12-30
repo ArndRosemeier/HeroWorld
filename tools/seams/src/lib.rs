@@ -52,20 +52,49 @@ const SEAMS: &[Homed] = &[Homed {
         code: &["thread::spawn", "thread::Builder"],
         home: &["worker.rs"],
     },
+}, Homed {
+    krate: "hw-core",
+    seam: Seam {
+        what: "an angle wrapped the short way round",
+        instead: "hw_core::angle::{wrap_rad, wrap_deg, turn_deg}",
+        code: &[
+            "rem_euclid(TAU) - PI",
+            "rem_euclid(360.0) - 180.0",
+            "rem_euclid(360.0)) - 180.0",
+            "rem_euclid(std::f32::consts::TAU) - std::f32::consts::PI",
+            "rem_euclid(std::f64::consts::TAU) - std::f64::consts::PI",
+            "+ 540.0) % 360.0",
+        ],
+        home: &["angle.rs"],
+    },
 }];
+
+/// What the client takes from Engine (`engine::flat`): the heading along a
+/// direction, the direction of a heading, points turned by one. The other
+/// crates do this with `hw_core::det`, the same on every machine.
+const CLIENT: &[Seam] = &[
+    engine_seams::HEADING,
+    Seam {
+        what: "the heading along a direction on the plan",
+        instead: "engine::flat::{yaw_of, yaw_to} (a DVec2 or Vec2 is x and z)",
+        code: &[".x.atan2(_.y).to_degrees()"],
+        home: &[],
+    },
+    engine_seams::TOWARD,
+    engine_seams::TURNED,
+];
 
 /// The seams as `krate` must keep them: at home only in their own crate.
 pub fn seams_for(krate: &str) -> Vec<Seam<'static>> {
-    SEAMS
-        .iter()
-        .map(|h| {
-            if h.krate == krate {
-                h.seam
-            } else {
-                h.seam.at(&[])
-            }
-        })
-        .collect()
+    let own = SEAMS.iter().map(|h| {
+        if h.krate == krate {
+            h.seam
+        } else {
+            h.seam.at(&[])
+        }
+    });
+    let client = CLIENT.iter().copied().filter(|_| krate == "hw-client");
+    own.chain(client).collect()
 }
 
 /// For a `build.rs`: stops the build when the crate's `src/` holds a copy of

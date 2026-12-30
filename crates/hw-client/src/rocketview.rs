@@ -297,7 +297,7 @@ impl RocketView {
         now: Now,
     ) -> EngineResult<()> {
         let l = &pad.landmark;
-        let yaw = l.dir.x.atan2(l.dir.y).to_degrees() as f32;
+        let yaw = engine::flat::yaw_of(l.dir) as f32;
         let at = |local: DVec2, y: f64| pad.world_at(local, y).as_vec3();
         let foot = at(DVec2::ZERO, STAND_H + now.height);
         let eye = world.camera().eye();

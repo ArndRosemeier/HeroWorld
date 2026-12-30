@@ -141,7 +141,7 @@ impl Patrol {
         let p = pos(a);
         let ahead = pos(a + 0.05 * self.rate.signum());
         let d = ahead - p;
-        let yaw = d.x.atan2(d.y).to_degrees();
+        let yaw = engine::flat::yaw_of(d);
         let bob = (t * 0.8 + self.phase * 3.0).sin() * 1.2;
         let roll = -self.rate.signum() * 12.0;
         (

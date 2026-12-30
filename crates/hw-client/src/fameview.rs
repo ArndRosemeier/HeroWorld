@@ -120,7 +120,7 @@ impl FameView {
     pub fn signing(&self, hero: Vec3) -> Option<f32> {
         let s = self.signing?;
         let d = s.at - hero;
-        Some(d.x.atan2(d.z).to_degrees())
+        Some(engine::flat::yaw_of(d))
     }
 
     /// News from the server: deeds worth a headline are noted (`hero`:
@@ -398,8 +398,7 @@ impl FameView {
         };
         match held {
             Some((at, to)) => {
-                let place =
-                    Place::new(at.x, at.y, at.z).with_yaw_deg(to.x.atan2(to.z).to_degrees());
+                let place = Place::new(at.x, at.y, at.z).with_yaw_deg(engine::flat::yaw_of(to));
                 match self.book {
                     Some(e) => world.set_place(e, place)?,
                     None => {

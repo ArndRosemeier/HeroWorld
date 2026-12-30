@@ -938,7 +938,7 @@ fn borer(world: &mut World, live: &mut Live, age: f64, dt: f32, sounds: Option<&
     let stopped = t.won > 0;
     let out = events::borer_out(t.phase, age, stopped);
     let at = t.at.as_dvec3();
-    let yaw = t.facing.x.atan2(t.facing.y).to_degrees() as f32;
+    let yaw = engine::flat::yaw_of(t.facing) as f32;
     let pitch = -(events::BORER_PITCH.to_degrees() as f32);
     // The street breaks open as its nose comes through.
     if out > 0.02 && live.hole.is_none() {

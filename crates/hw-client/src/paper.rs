@@ -49,6 +49,7 @@ impl Lay {
     fn at(&self, x: f32, y: f32) -> Pos2 {
         let (s, c) = self.angle.sin_cos();
         let (x, y) = (x * self.scale, y * self.scale);
+        // seam-ok: a turn on the screen (y down), not a heading on the ground
         self.centre + vec2(x * c - y * s, x * s + y * c)
     }
 

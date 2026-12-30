@@ -74,7 +74,7 @@ impl SafeView {
                 world.despawn(e);
             }
             let (at, facing) = stands(s);
-            let yaw = facing.x.atan2(facing.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(facing) as f32;
             let e = world.place(
                 safe_mesh(open),
                 Place::new(at.x as f32, at.y as f32, at.z as f32).with_yaw_deg(yaw),

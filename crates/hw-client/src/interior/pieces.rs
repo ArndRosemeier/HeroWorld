@@ -365,7 +365,7 @@ pub fn kidney(w: f64, d: f64, n: usize) -> Vec<DVec2> {
         .map(|i| {
             let a = TAU * i as f64 / n as f64;
             // Dent where the angle points back (-z).
-            let da = (a - 1.5 * PI + PI).rem_euclid(TAU) - PI;
+            let da = hw_core::angle::wrap_rad(a - 1.5 * PI);
             let dent = 1.0 - 0.38 * (-(da * da) / 0.35).exp();
             let r = DVec2::new(w * 0.5 * a.cos(), d * 0.5 * a.sin() * dent);
             // A little asymmetry: one lobe fuller than the other.

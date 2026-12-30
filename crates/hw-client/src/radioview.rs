@@ -595,7 +595,7 @@ impl Radio {
         };
         let mut scene = Scene::default();
         let f = Vec3::new(c.facing.x as f32, 0.0, c.facing.y as f32);
-        let yaw = c.facing.x.atan2(c.facing.y).to_degrees() as f32;
+        let yaw = engine::flat::yaw_of(c.facing) as f32;
         match c.kind {
             IncidentKind::Surfacing => {
                 let p = c.at;
@@ -893,7 +893,7 @@ impl Radio {
             let place = match &route {
                 Some(r) => {
                     let (p, d) = r.at(0.0);
-                    Place::new(p.x, p.y, p.z).with_yaw_deg(d.x.atan2(d.z).to_degrees())
+                    Place::new(p.x, p.y, p.z).with_yaw_deg(engine::flat::yaw_of(d))
                 }
                 None => Place::new(at.x, at.y, at.z).with_yaw_deg(yaw.to_degrees()),
             };
@@ -941,7 +941,7 @@ impl Radio {
             let place = if parked {
                 Place::new(van.at.x, van.at.y, van.at.z).with_yaw_deg(van.yaw.to_degrees())
             } else {
-                Place::new(p.x, p.y, p.z).with_yaw_deg(d.x.atan2(d.z).to_degrees())
+                Place::new(p.x, p.y, p.z).with_yaw_deg(engine::flat::yaw_of(d))
             };
             let _ = world.set_lod_places(van.lod, &[place]);
             if parked {
@@ -973,7 +973,7 @@ impl Radio {
                 } else {
                     let p = from.lerp(to, k);
                     let d = to - from;
-                    let place = Place::new(p.x, p.y, p.z).with_yaw_deg(d.x.atan2(d.z).to_degrees());
+                    let place = Place::new(p.x, p.y, p.z).with_yaw_deg(engine::flat::yaw_of(d));
                     let _ = world.set_place(m.e, place);
                 }
             }
@@ -986,7 +986,7 @@ impl Radio {
                 } else {
                     let e = hw_core::ease::s_curve(k);
                     let p = from.lerp(to, e);
-                    let yaw = ahead.x.atan2(ahead.z).to_degrees() + 90.0;
+                    let yaw = engine::flat::yaw_of(ahead) + 90.0;
                     let _ = world.set_place(h.e, Place::new(p.x, p.y, p.z).with_yaw_deg(yaw));
                 }
             }
@@ -1000,7 +1000,7 @@ impl Radio {
                 r.s = (r.s + r.v * dt).min(r.len());
             }
             let (p, d) = r.at(r.s);
-            let place = Place::new(p.x, p.y, p.z).with_yaw_deg(d.x.atan2(d.z).to_degrees());
+            let place = Place::new(p.x, p.y, p.z).with_yaw_deg(engine::flat::yaw_of(d));
             let _ = world.set_lod_places(l.lod, &[place]);
             if in_sight(world, p) {
                 l.unseen = 0.0;
@@ -1028,7 +1028,7 @@ impl Radio {
                 // Facing their hero, thanking them; then off they go.
                 w.thank -= dt;
                 let to = w.hero.map_or(w.dir, |h| h - w.at);
-                let yaw = to.x.atan2(to.z).to_degrees();
+                let yaw = engine::flat::yaw_of(to);
                 let _ = world.set_place(
                     w.who.e,
                     Place::new(w.at.x, w.at.y, w.at.z).with_yaw_deg(yaw),
@@ -1057,7 +1057,7 @@ impl Radio {
                     let _ = world.play_animation(w.who.e, crate::crimeview::watch_act(pick, 0.0));
                 }
             }
-            let yaw = w.dir.x.atan2(w.dir.z).to_degrees();
+            let yaw = engine::flat::yaw_of(w.dir);
             let _ = world.set_place(
                 w.who.e,
                 Place::new(w.at.x, w.at.y, w.at.z).with_yaw_deg(yaw),
@@ -1113,7 +1113,7 @@ impl Radio {
         let mut scene = Scene::default();
         let f = Vec3::new(c.facing.x as f32, 0.0, c.facing.y as f32);
         let side = Vec3::new(f.z, 0.0, -f.x);
-        let yaw = c.facing.x.atan2(c.facing.y).to_degrees() as f32;
+        let yaw = engine::flat::yaw_of(c.facing) as f32;
         match c.kind {
             IncidentKind::CarCrash => {
                 // Two cars nose to nose, knocked askew, smoking.
@@ -1208,7 +1208,7 @@ impl Radio {
         let clip = trapped_clip(c.kind);
         // The pinned face the wreck or the rubble, their legs under it.
         let turn = if clip == "trapped" { 180.0 } else { 0.0 };
-        let yaw = c.facing.x.atan2(c.facing.y).to_degrees() as f32 + turn;
+        let yaw = engine::flat::yaw_of(c.facing) as f32 + turn;
         let mut shown = Vec::new();
         for (k, p) in victims(c.kind, c.at.as_dvec3(), c.facing, c.left)
             .into_iter()
@@ -1492,8 +1492,8 @@ impl Radio {
             else {
                 continue;
             };
-            let a = yaw.to_radians();
-            let ahead = Vec3::new(a.sin(), 0.0, a.cos());
+            let [x, z] = engine::flat::toward(yaw);
+            let ahead = Vec3::new(x, 0.0, z);
             let place = if h.real {
                 // In the hero's arms (see `poses::add_carry_clips`): the
                 // hips in front of the hero, the thighs over the left
@@ -1897,7 +1897,7 @@ fn medic_place(at: Vec3, yaw: f32, call: Option<Vec3>) -> Place {
     let left = Vec3::new(f.z, 0.0, -f.x);
     let p = at - f * 3.6 + left * 1.1;
     let to = call.map_or(-f, |c| c - p);
-    Place::new(p.x, p.y, p.z).with_yaw_deg(to.x.atan2(to.z).to_degrees())
+    Place::new(p.x, p.y, p.z).with_yaw_deg(engine::flat::yaw_of(to))
 }
 
 /// The ambulance at `scene` drives off, the hurt one lifted in at the

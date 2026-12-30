@@ -1057,7 +1057,7 @@ impl Harbour {
                 let mut p = along_poly(&via, s / TUG_HOME_S, home.yaw);
                 if s < 12.0 {
                     let k = s / 12.0;
-                    p.yaw = start.yaw + wrap(p.yaw - start.yaw) * k;
+                    p.yaw = start.yaw + hw_core::angle::wrap_rad(p.yaw - start.yaw) * k;
                 }
                 p
             }
@@ -1111,7 +1111,7 @@ fn along_poly(via: &[DVec2], u: f64, end_yaw: f64) -> ShipPose {
             if i + 2 == n {
                 // The last stretch: come round to the end heading.
                 let k = (left / l).clamp(0.0, 1.0);
-                yaw += wrap(end_yaw - yaw) * hw_core::ease::s_curve(k);
+                yaw += hw_core::angle::wrap_rad(end_yaw - yaw) * hw_core::ease::s_curve(k);
             }
             return ShipPose {
                 at: w[0] + d * left,
@@ -1126,11 +1126,6 @@ fn along_poly(via: &[DVec2], u: f64, end_yaw: f64) -> ShipPose {
         yaw: end_yaw,
         speed: 0.0,
     }
-}
-
-/// An angle brought into -π..π.
-fn wrap(a: f64) -> f64 {
-    (a + PI).rem_euclid(TAU) - PI
 }
 
 /// Local x of the root line's point `i`.
@@ -1581,7 +1576,7 @@ mod tests {
             let (p, _) = h.freighter_pose(t);
             let moved = p.at.distance(last.at);
             assert!(moved < SEA_SPEED * 0.5 + 0.2, "jump of {moved} m at {t}");
-            let turned = (p.yaw - last.yaw + PI).rem_euclid(TAU) - PI;
+            let turned = hw_core::angle::wrap_rad(p.yaw - last.yaw);
             assert!(turned.abs() < 0.05, "turned {turned} at {t}");
             last = p;
         }

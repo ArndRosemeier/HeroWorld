@@ -266,7 +266,7 @@ impl StreetView {
                 };
                 let clip = clip_of(show.act, &p, running, startled);
                 let rate = rate_of(clip, p.speed, running);
-                let yaw = p.facing.x.atan2(p.facing.y).to_degrees() as f32;
+                let yaw = engine::flat::yaw_of(p.facing) as f32;
                 let place =
                     Place::new(p.pos.x as f32, p.pos.y as f32, p.pos.z as f32).with_yaw_deg(yaw);
                 let person = match self.shown.get_mut(&p.id) {
@@ -776,8 +776,7 @@ fn rate_of(clip: &str, speed: f64, running: bool) -> f32 {
 }
 
 fn place_at(p: DVec2, y: f64, face: DVec2) -> Place {
-    Place::new(p.x as f32, y as f32, p.y as f32)
-        .with_yaw_deg(face.x.atan2(face.y).to_degrees() as f32)
+    Place::new(p.x as f32, y as f32, p.y as f32).with_yaw_deg(engine::flat::yaw_of(face) as f32)
 }
 
 /// The things standing at an act's pitch, `g` of the way set up (they
@@ -844,7 +843,7 @@ fn held_gear(
         return;
     };
     let feet = p.pos.as_vec3();
-    let yaw = p.facing.x.atan2(p.facing.y).to_degrees() as f32;
+    let yaw = engine::flat::yaw_of(p.facing) as f32;
     let fwd = Vec3::new(p.facing.x as f32, 0.0, p.facing.y as f32);
     let rig = world.get::<crate::poses::RigModel>(e);
     // A bone where it is this frame (none until the model has posed).

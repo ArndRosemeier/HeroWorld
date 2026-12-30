@@ -129,7 +129,7 @@ impl StartFlight {
         let tail = smoother(((k - 0.85) / 0.15).clamp(0.0, 1.0));
         Pose {
             eye,
-            yaw: yaw + wrap(to.yaw - yaw) * tail,
+            yaw: yaw + hw_core::angle::wrap_deg(to.yaw - yaw) * tail,
             pitch: pitch + (to.pitch - pitch) * tail,
         }
     }
@@ -149,11 +149,6 @@ fn smoother(x: f32) -> f32 {
     hw_core::ease::quintic(x.clamp(0.0, 1.0))
 }
 
-/// Degrees in -180..180.
-fn wrap(a: f32) -> f32 {
-    (a + 540.0).rem_euclid(360.0) - 180.0
-}
-
 fn dir(yaw: f32, pitch: f32) -> Vec3 {
     let (y, p) = (yaw.to_radians(), pitch.to_radians());
     Vec3::new(y.sin() * p.cos(), p.sin(), y.cos() * p.cos())
@@ -161,7 +156,7 @@ fn dir(yaw: f32, pitch: f32) -> Vec3 {
 
 fn yaw_pitch(v: Vec3) -> Option<(f32, f32)> {
     let v = v.try_normalize()?;
-    let yaw = v.x.atan2(v.z).to_degrees();
+    let yaw = engine::flat::yaw_of(v);
     let pitch = v.y.clamp(-1.0, 1.0).asin().to_degrees().clamp(-85.0, 85.0);
     Some((yaw, pitch))
 }
@@ -207,7 +202,7 @@ mod tests {
         assert!(top > from.y.max(to.eye.y) + 20.0, "top {top}");
         // It ends at the game camera, looking the game camera's way.
         assert!(last.eye.distance(to.eye) < 1.0, "ends at {:?}", last.eye);
-        assert!(wrap(last.yaw - to.yaw).abs() < 1.0);
+        assert!(hw_core::angle::wrap_deg(last.yaw - to.yaw).abs() < 1.0);
         assert!((last.pitch - to.pitch).abs() < 1.0);
         // Smooth: no frame moves much more than its neighbours.
         for w in steps.windows(2) {

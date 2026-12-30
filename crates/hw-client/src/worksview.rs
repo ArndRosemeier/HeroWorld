@@ -2681,7 +2681,7 @@ impl WorksView {
 
     fn spawn(world: &mut World, l: &Landmark, made: Pieces) -> EngineResult<Live> {
         let origin = Vec3::new(l.pos.x as f32, l.base as f32, l.pos.y as f32);
-        let yaw = l.dir.x.atan2(l.dir.y).to_degrees() as f32;
+        let yaw = engine::flat::yaw_of(l.dir) as f32;
         let mut pieces = HashMap::new();
         for (p, meshes) in made {
             let ids = meshes
@@ -3227,7 +3227,7 @@ pub fn view(town: &TownWorld, view: &str, near: DVec2) -> Option<(Vec3, f32, f32
     };
     let (e, t) = (local(eye), local(look));
     let d = t - e;
-    let yaw = d.x.atan2(d.z).to_degrees() as f32;
+    let yaw = engine::flat::yaw_of(d) as f32;
     let pitch = (d.y / DVec2::new(d.x, d.z).length()).atan().to_degrees() as f32;
     Some((e.as_vec3(), yaw, pitch))
 }

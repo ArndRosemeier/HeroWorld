@@ -900,13 +900,13 @@ fn main() -> EngineResult<()> {
     let mut hero_cam_yaw = 30.0f32;
     if portal_script.is_some() {
         // Down the street, where there is room for a portal.
-        hero_cam_yaw = spawn_dir.x.atan2(spawn_dir.y).to_degrees() as f32;
+        hero_cam_yaw = engine::flat::yaw_of(spawn_dir) as f32;
     }
     let mut fly = match view.as_str() {
         "street" | "citizen" | "alpha" | "riders" | "act" | "safe" | "wibbet" | "drakelet"
         | "driftbell" => {
             let p = spawn - spawn_dir * 8.0;
-            let yaw = spawn_dir.x.atan2(spawn_dir.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(spawn_dir) as f32;
             FlyCamera::new((p.x as f32, ground(p) as f32 + 6.0, p.y as f32), yaw, 8.0)
         }
         "prop" => {
@@ -923,7 +923,7 @@ fn main() -> EngineResult<()> {
             let (c, front) = target.map_or((spawn, spawn_dir), |t| (t.pos, t.dir));
             let p = c + (front + front.perp() * 0.45).normalize() * dist;
             let d = c - p;
-            let yaw = d.x.atan2(d.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(d) as f32;
             // `HW_PROP_PITCH` (degrees, up is positive) for tall things.
             let pitch = std::env::var("HW_PROP_PITCH")
                 .ok()
@@ -958,7 +958,7 @@ fn main() -> EngineResult<()> {
             };
             let p = c + side * back + side.perp() * back * 0.5;
             let d = c - p;
-            let yaw = d.x.atan2(d.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(d) as f32;
             let (up, pitch) = match view.as_str() {
                 "park" => (9.0, -14.0),
                 "lawn" => (1.5, -8.0),
@@ -990,7 +990,7 @@ fn main() -> EngineResult<()> {
             );
             let p = c + front * back;
             let d = c - front * 25.0 - p;
-            let yaw = d.x.atan2(d.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(d) as f32;
             let pitch = -(up / back.max(1.0)).atan().to_degrees() as f32 * 0.6;
             FlyCamera::new(
                 (p.x as f32, ground(p) as f32 + up as f32, p.y as f32),
@@ -1038,7 +1038,7 @@ fn main() -> EngineResult<()> {
                     let front = s.origin + s.along * (s.size.x * 0.5);
                     let p = front - s.inward * 13.0 + s.along * 4.0;
                     let d = front - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     let eye = base + 2.0;
                     let pitch = (4.0 / d.length()).atan().to_degrees() as f32;
                     FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, pitch)
@@ -1063,7 +1063,7 @@ fn main() -> EngineResult<()> {
                 )
             });
             let d = target - p;
-            let yaw = d.x.atan2(d.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(d) as f32;
             let eye = ground(p) + 2.6;
             let pitch = ((ground(target).max(l.map_or(0.0, |l| l.base)) + 1.5 - eye) / d.length())
                 .atan()
@@ -1110,7 +1110,7 @@ fn main() -> EngineResult<()> {
                         }
                     };
                     let d = to - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     let pitch = ((to_y - eye) / d.length()).atan().to_degrees() as f32;
                     FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, pitch)
                 }
@@ -1128,7 +1128,7 @@ fn main() -> EngineResult<()> {
                     let c = DVec2::new(top.x, top.z);
                     let p = c + face * 5.5 + face.perp() * 2.0;
                     let d = c - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     let eye = top.y - 0.2;
                     let pitch = ((top.y + 1.1 - eye) / d.length()).atan().to_degrees() as f32;
                     FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, pitch)
@@ -1147,7 +1147,7 @@ fn main() -> EngineResult<()> {
             });
             let p = c + face * 7.5 + face.perp() * 1.5;
             let d = c - p;
-            let yaw = d.x.atan2(d.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(d) as f32;
             let eye = base + 1.9;
             FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, 4.0)
         }
@@ -1175,7 +1175,7 @@ fn main() -> EngineResult<()> {
             match l.and_then(|l| hw_client::cometmesh::view(l, which)) {
                 Some((eye, at)) => {
                     let d = at - eye;
-                    let yaw = d.x.atan2(d.z).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     let pitch = (d.y / d.x.hypot(d.z)).atan().to_degrees() as f32;
                     FlyCamera::new((eye.x as f32, eye.y as f32, eye.z as f32), yaw, pitch)
                 }
@@ -1266,7 +1266,7 @@ fn main() -> EngineResult<()> {
             match pair {
                 Some((eye, at)) => {
                     let d = at - eye;
-                    let yaw = d.x.atan2(d.z).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     let pitch = (d.y / d.x.hypot(d.z)).atan().to_degrees() as f32;
                     FlyCamera::new((eye.x as f32, eye.y as f32, eye.z as f32), yaw, pitch)
                 }
@@ -1340,7 +1340,7 @@ fn main() -> EngineResult<()> {
                     );
                     let (eye, at) = (p(eye), p(at));
                     let d = at - eye;
-                    let yaw = d.x.atan2(d.z).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     let pitch = (d.y / d.x.hypot(d.z)).atan().to_degrees() as f32;
                     FlyCamera::new((eye.x as f32, eye.y as f32, eye.z as f32), yaw, pitch)
                 }
@@ -1368,7 +1368,7 @@ fn main() -> EngineResult<()> {
                     let p = l.to_plan(from);
                     let t = l.to_plan(at);
                     let d = t - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     let eye = l.base + up;
                     let pitch = ((l.base + at_y - eye) / d.length()).atan().to_degrees() as f32;
                     FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, pitch)
@@ -1402,7 +1402,7 @@ fn main() -> EngineResult<()> {
             let back = if view == "tesla" { 1.5 } else { 0.9 };
             let p = c + face * (h * back + 12.0) + face.perp() * h * 0.35;
             let d = c - p;
-            let yaw = d.x.atan2(d.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(d) as f32;
             let eye = ground(p).max(base) + h * 0.5 + 6.0;
             let pitch = ((h * 0.4 - (eye - base)) / d.length()).atan().to_degrees() as f32;
             FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, pitch)
@@ -1422,7 +1422,7 @@ fn main() -> EngineResult<()> {
                         .map_or(l.pos, |(a, b)| (a.0 + b.0) * 0.5);
                     let p = mid + l.dir * 13.0;
                     let eye = ground(p).max(l.base) + 2.2;
-                    let yaw = (-l.dir.x).atan2(-l.dir.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(-l.dir) as f32;
                     FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, -4.0)
                 }
                 None => FlyCamera::new((spawn.x as f32, 40.0, spawn.y as f32), 0.0, -20.0),
@@ -1460,7 +1460,7 @@ fn main() -> EngineResult<()> {
                 None => (spawn, ground(spawn) + 2.0, spawn + spawn_dir, ground(spawn)),
             };
             let d = look_at - p;
-            let yaw = d.x.atan2(d.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(d) as f32;
             let pitch = ((look_y - eye) / d.length()).atan().to_degrees() as f32;
             FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, pitch)
         }
@@ -1497,7 +1497,7 @@ fn main() -> EngineResult<()> {
                 (p, ground(p).max(base) + 1.8, base + d.rim_y * 0.6)
             };
             let dd = c - p;
-            let yaw = dd.x.atan2(dd.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(dd) as f32;
             let pitch = ((look - eye) / dd.length()).atan().to_degrees() as f32;
             FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, pitch)
         }
@@ -1551,7 +1551,7 @@ fn main() -> EngineResult<()> {
                         }
                     };
                     let d = look - eye;
-                    let yaw = d.x.atan2(d.z).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     let pitch = (d.y / DVec2::new(d.x, d.z).length()).atan().to_degrees() as f32;
                     FlyCamera::new((eye.x as f32, eye.y as f32, eye.z as f32), yaw, pitch)
                 }
@@ -1616,7 +1616,7 @@ fn main() -> EngineResult<()> {
                         }
                     };
                     let d = look - eye;
-                    let yaw = d.x.atan2(d.z).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     let pitch = (d.y / DVec2::new(d.x, d.z).length()).atan().to_degrees() as f32;
                     FlyCamera::new((eye.x as f32, eye.y as f32, eye.z as f32), yaw, pitch)
                 }
@@ -1661,7 +1661,7 @@ fn main() -> EngineResult<()> {
                 ),
             };
             let dd = at - p;
-            let yaw = dd.x.atan2(dd.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(dd) as f32;
             let pitch = ((look - eye) / dd.length()).atan().to_degrees() as f32;
             FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, pitch)
         }
@@ -1682,7 +1682,7 @@ fn main() -> EngineResult<()> {
                 (p, base + 4.5, base + 3.5)
             };
             let dd = c - p;
-            let yaw = dd.x.atan2(dd.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(dd) as f32;
             let pitch = ((look - eye) / dd.length()).atan().to_degrees() as f32;
             FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, pitch)
         }
@@ -1723,7 +1723,7 @@ fn main() -> EngineResult<()> {
                 }
             };
             let dd = target.0 - p;
-            let yaw = dd.x.atan2(dd.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(dd) as f32;
             let pitch = ((target.1 - eye) / dd.length()).atan().to_degrees() as f32;
             FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, pitch)
         }
@@ -1738,7 +1738,7 @@ fn main() -> EngineResult<()> {
                 st.map_or((spawn, spawn_dir, ground(spawn)), |s| (s.pos, s.out, s.top));
             let p = c + out * 9.0 + out.perp() * 14.0;
             let d = c - p;
-            let yaw = d.x.atan2(d.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(d) as f32;
             FlyCamera::new((p.x as f32, top as f32 + 4.0, p.y as f32), yaw, -14.0)
         }
         "wrecked" => {
@@ -1751,7 +1751,7 @@ fn main() -> EngineResult<()> {
                     glam::DVec3::new(spawn.x + 20.0, ground(spawn), spawn.y),
                 ));
             let d = at - eye;
-            let yaw = d.x.atan2(d.z).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(d) as f32;
             let pitch = (d.y / DVec2::new(d.x, d.z).length()).atan().to_degrees() as f32;
             FlyCamera::new((eye.x as f32, eye.y as f32, eye.z as f32), yaw, pitch)
         }
@@ -1772,7 +1772,7 @@ fn main() -> EngineResult<()> {
             let (_, c, dir) = best.unwrap_or((0.0, spawn, spawn_dir));
             // From the start of a straight stretch, along it.
             let p = c - dir * if sky { 30.0 } else { 2.0 };
-            let yaw = dir.x.atan2(dir.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(dir) as f32;
             let (up, pitch) = if sky { (30.0, 4.0) } else { (6.0, -10.0) };
             FlyCamera::new((p.x as f32, ground(p) as f32 + up, p.y as f32), yaw, pitch)
         }
@@ -1788,7 +1788,7 @@ fn main() -> EngineResult<()> {
                 Some(l) => {
                     let p = l.pos + l.dir * 5.0 - l.dir.perp() * 1.5;
                     let d = l.pos - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     FlyCamera::new((p.x as f32, l.y as f32 + 3.0, p.y as f32), yaw, 0.0)
                 }
                 None => FlyCamera::new((spawn.x as f32, 10.0, spawn.y as f32), 0.0, -10.0),
@@ -1805,7 +1805,7 @@ fn main() -> EngineResult<()> {
                     let at = DVec2::new(t.at.x, t.at.z);
                     let p = at + t.normal * 7.0 + t.normal.perp() * 2.0;
                     let d = at - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     FlyCamera::new((p.x as f32, t.at.y as f32 + 0.3, p.y as f32), yaw, -3.0)
                 }
                 None => FlyCamera::new((spawn.x as f32, 40.0, spawn.y as f32), 0.0, -20.0),
@@ -1818,7 +1818,7 @@ fn main() -> EngineResult<()> {
                 Some(b) => {
                     let p = b.at - b.along * 14.0 + b.along.perp() * (b.half + 1.0);
                     let d = b.at + b.along * 10.0 - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     FlyCamera::new((p.x as f32, ground(p) as f32 + 2.2, p.y as f32), yaw, -6.0)
                 }
                 None => FlyCamera::new((spawn.x as f32, 40.0, spawn.y as f32), 0.0, -20.0),
@@ -1836,7 +1836,7 @@ fn main() -> EngineResult<()> {
                     let (at, roof) = (glam::DVec2::new(top.x, top.z), top.y);
                     let p = at + l.facing * 13.0 + l.facing.perp() * 5.0;
                     let d = at - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     let pitch = (-2.0 / d.length()).atan().to_degrees() as f32;
                     FlyCamera::new((p.x as f32, roof as f32 + 3.0, p.y as f32), yaw, pitch)
                 }
@@ -1861,7 +1861,7 @@ fn main() -> EngineResult<()> {
                     let p = edge + dir * out;
                     let c = d.centre;
                     let dd = c - p;
-                    let yaw = dd.x.atan2(dd.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(dd) as f32;
                     let eye = ground(p) + 38.0;
                     let pitch = ((ground(c) + 25.0 - eye) / dd.length()).atan().to_degrees() as f32;
                     FlyCamera::new((p.x as f32, eye as f32, p.y as f32), yaw, pitch)
@@ -1888,7 +1888,7 @@ fn main() -> EngineResult<()> {
                 })
                 .unwrap_or(spawn);
             let d = c - p;
-            let yaw = d.x.atan2(d.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(d) as f32;
             let pitch = ((h * 0.5 - 3.0) / d.length()).atan().to_degrees() as f32;
             FlyCamera::new((p.x as f32, ground(p) as f32 + 3.0, p.y as f32), yaw, pitch)
         }
@@ -1904,7 +1904,7 @@ fn main() -> EngineResult<()> {
             let a = 0.6 + std::f64::consts::TAU / 10.0;
             let p = c.centre + DVec2::new(a.cos(), a.sin()) * 14.0;
             let d = c.centre - p;
-            let yaw = d.x.atan2(d.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(d) as f32;
             FlyCamera::new((p.x as f32, c.floor as f32 + 8.0, p.y as f32), yaw, -26.0)
         }
         "lift" | "stairs" | "stairtop" | "stairfoot" | "tunnel" | "molehaven" | "molegate"
@@ -1935,14 +1935,14 @@ fn main() -> EngineResult<()> {
                     let k = 9.min(route.len() - 1);
                     let (a, b) = (route[k], route[(k + 3).min(route.len() - 1)]);
                     let d = b - a;
-                    let yaw = d.x.atan2(d.z).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     FlyCamera::new((a.x as f32, a.y as f32 + 1.6, a.z as f32), yaw, -30.0)
                 }
                 ("stairtop", Some(e), _, _) => {
                     // At the parapet, looking down the stairwell.
                     let p = e.pos + e.door * 2.6;
                     let d = e.pos - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     FlyCamera::new((p.x as f32, e.top as f32 + 1.7, p.y as f32), yaw, -55.0)
                 }
                 ("stairfoot", Some(e), _, _) => {
@@ -1960,18 +1960,18 @@ fn main() -> EngineResult<()> {
                         })
                         .unwrap_or(e.pos + e.door * 3.5);
                     let d = e.pos - a;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     FlyCamera::new((a.x as f32, e.bottom as f32 + 1.7, a.y as f32), yaw, -18.0)
                 }
                 ("lift", Some(e), _, _) => {
                     let p = e.pos + e.door * 9.0 + e.door.perp() * 4.0;
                     let d = e.pos - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     FlyCamera::new((p.x as f32, e.top as f32 + 3.0, p.y as f32), yaw, -8.0)
                 }
                 ("tunnel", _, Some(v), _) => {
                     let p = v.world(DVec2::new(v.min.x + 2.0, 0.0)) - v.inward() * 0.8;
-                    let yaw = v.along.x.atan2(v.along.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(v.along) as f32;
                     let y = v.floor_at(p) + 1.8;
                     FlyCamera::new((p.x as f32, y as f32, p.y as f32), yaw, -4.0)
                 }
@@ -1980,7 +1980,7 @@ fn main() -> EngineResult<()> {
                     let e = u.entrances.iter().find(|e| e.molehaven).expect("gate");
                     let p = e.pos + e.door * 10.0 + e.door.perp() * 3.5;
                     let d = e.pos - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     FlyCamera::new((p.x as f32, e.top as f32 + 2.2, p.y as f32), yaw, 8.0)
                 }
                 ("molesign", _, _, _) if !u.signs.is_empty() => {
@@ -1988,7 +1988,7 @@ fn main() -> EngineResult<()> {
                     let sg = &u.signs[0];
                     let p = sg.pos - sg.point * 3.0 + sg.point.perp() * 4.0;
                     let d = sg.pos - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     let g = generated.world.ground(p);
                     FlyCamera::new((p.x as f32, g as f32 + 2.0, p.y as f32), yaw, 8.0)
                 }
@@ -1997,7 +1997,7 @@ fn main() -> EngineResult<()> {
                     let rs = c.ramp_sign.expect("sign");
                     let p = rs.at - rs.face * 7.0;
                     let d = rs.at - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     FlyCamera::new((p.x as f32, rs.bottom as f32 - 0.9, p.y as f32), yaw, 4.0)
                 }
                 ("moleroom", _, _, Some(c)) if c.chambers.len() > 1 => {
@@ -2015,7 +2015,7 @@ fn main() -> EngineResult<()> {
                     let back = if high { 4.0 } else { 11.0 };
                     let p = mid + (hall.origin - mid).normalize_or(DVec2::X) * back;
                     let d = mid - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     let (h, pitch) = if high { (7.5, -62.0) } else { (4.6, -18.0) };
                     FlyCamera::new((p.x as f32, c.floor as f32 + h, p.y as f32), yaw, pitch)
                 }
@@ -2023,7 +2023,7 @@ fn main() -> EngineResult<()> {
                     let hall = &u.voids[c.chambers[0]];
                     let p = hall.world(DVec2::new(hall.max.x - 4.0, hall.max.y * 0.5));
                     let d = c.centre - p;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     FlyCamera::new((p.x as f32, c.floor as f32 + 5.0, p.y as f32), yaw, -10.0)
                 }
                 _ => FlyCamera::new(
@@ -2070,7 +2070,7 @@ fn main() -> EngineResult<()> {
                 .map(|k| hw_core::det::dir2(k as f64 / 48.0 * std::f64::consts::TAU))
                 .max_by(|a, b| high(*a).total_cmp(&high(*b)))
                 .expect("48 directions");
-            let yaw = d.x.atan2(d.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(d) as f32;
             if view == "mountains" {
                 FlyCamera::new((0.0, ground(DVec2::ZERO) as f32 + 450.0, 0.0), yaw, -4.0)
             } else {
@@ -2100,7 +2100,7 @@ fn main() -> EngineResult<()> {
             match gorge {
                 Some((at, up, level)) if view == "canyon" => {
                     let d = up - at;
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     FlyCamera::new((at.x as f32, level as f32 + 12.0, at.y as f32), yaw, 6.0)
                 }
                 _ => {
@@ -2113,7 +2113,7 @@ fn main() -> EngineResult<()> {
                         .map(|k| hw_core::det::dir2(k as f64 / 48.0 * std::f64::consts::TAU))
                         .max_by(|a, b| tables(*a).total_cmp(&tables(*b)))
                         .expect("48 directions");
-                    let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(d) as f32;
                     // What grows out there (flora): from head height
                     // over the valley floor just beyond the town.
                     let (out, up, pitch) = if view == "flora" {
@@ -2136,7 +2136,7 @@ fn main() -> EngineResult<()> {
                             .min_by(|a, b| a.pos.distance(p).total_cmp(&b.pos.distance(p)));
                         if let Some(t) = near {
                             let from = t.pos - d * 16.0;
-                            yaw = d.x.atan2(d.y).to_degrees() as f32;
+                            yaw = engine::flat::yaw_of(d) as f32;
                             p = from;
                         }
                     }
@@ -2168,7 +2168,7 @@ fn main() -> EngineResult<()> {
                     }
                 };
                 let d = look_at - at;
-                let yaw = d.x.atan2(d.y).to_degrees() as f32;
+                let yaw = engine::flat::yaw_of(d) as f32;
                 FlyCamera::new((at.x as f32, above as f32, at.y as f32), yaw, pitch as f32)
             } else {
                 FlyCamera::new((0.0, ground(DVec2::ZERO) as f32 + 300.0, 0.0), 0.0, -20.0)
@@ -2263,7 +2263,7 @@ fn main() -> EngineResult<()> {
                 .to_city(glam::DVec3::new(c.x + back.x, y + up, c.y + back.y));
             let look = plan.site.to_city(glam::DVec3::new(c.x, y, c.y));
             let d = look - eye;
-            let yaw = d.x.atan2(d.z).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(d) as f32;
             let pitch = (d.y.atan2(DVec2::new(d.x, d.z).length())).to_degrees() as f32;
             fly = FlyCamera::new((eye.x as f32, eye.y as f32, eye.z as f32), yaw, pitch);
             flying = true;
@@ -2335,7 +2335,7 @@ fn main() -> EngineResult<()> {
                 .to_city(glam::DVec3::new(eye_b.x, y + up, eye_b.y));
             let look = plan.site.to_city(glam::DVec3::new(d.at.x, y + 1.3, d.at.y));
             let dir = look - eye;
-            let yaw = dir.x.atan2(dir.z).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(dir) as f32;
             let pitch = (dir.y.atan2(DVec2::new(dir.x, dir.z).length())).to_degrees() as f32;
             fly = FlyCamera::new((eye.x as f32, eye.y as f32, eye.z as f32), yaw, pitch);
             flying = true;
@@ -2384,7 +2384,7 @@ fn main() -> EngineResult<()> {
                 look_b.y,
             ));
             let dir = look - eye;
-            let yaw = dir.x.atan2(dir.z).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(dir) as f32;
             let pitch = (dir.y.atan2(DVec2::new(dir.x, dir.z).length())).to_degrees() as f32;
             fly = FlyCamera::new((eye.x as f32, eye.y as f32, eye.z as f32), yaw, pitch);
             flying = true;
@@ -2415,7 +2415,7 @@ fn main() -> EngineResult<()> {
                 }
                 let along = plan.site.inward;
                 // Look into the building from behind the hero.
-                hero_cam_yaw = along.x.atan2(along.y).to_degrees() as f32;
+                hero_cam_yaw = engine::flat::yaw_of(along) as f32;
             }
         }
     }
@@ -2427,7 +2427,7 @@ fn main() -> EngineResult<()> {
         if let Some(s) = session.as_mut() {
             s.teleport(glam::DVec3::new(p.x, ground(p) + 0.3, p.y));
         }
-        hero_cam_yaw = way.x.atan2(way.y).to_degrees() as f32 + 18.0;
+        hero_cam_yaw = engine::flat::yaw_of(way) as f32 + 18.0;
     }
     if view == "hangout" {
         // Down the street from a Chrome Jackets corner.
@@ -2439,7 +2439,7 @@ fn main() -> EngineResult<()> {
                 s.teleport(glam::DVec3::new(p.x, ground(p) + 0.3, p.y));
             }
             let ahead = (c.at - p).normalize_or(-c.facing);
-            hero_cam_yaw = ahead.x.atan2(ahead.y).to_degrees() as f32;
+            hero_cam_yaw = engine::flat::yaw_of(ahead) as f32;
         }
     }
     if view == "rooftop" {
@@ -2470,7 +2470,7 @@ fn main() -> EngineResult<()> {
             if let Some(s) = session.as_mut() {
                 s.teleport(glam::DVec3::new(p.x, ground(p) + 30.0, p.y));
             }
-            hero_cam_yaw = along.x.atan2(along.y).to_degrees() as f32;
+            hero_cam_yaw = engine::flat::yaw_of(along) as f32;
         }
     }
     if view == "sky" {
@@ -2700,7 +2700,7 @@ fn main() -> EngineResult<()> {
                             generated.world.spawn_line().0,
                         ) {
                             let place = Place::new(p.x as f32, p.y as f32, p.z as f32)
-                                .with_yaw_deg(d.x.atan2(d.y).to_degrees() as f32);
+                                .with_yaw_deg(engine::flat::yaw_of(d) as f32);
                             let e = world.place(hw_client::deepview::capsule_mesh(), place)?;
                             extras.entities.push(e);
                         }
@@ -2737,7 +2737,7 @@ fn main() -> EngineResult<()> {
                         generated.world.spawn_line().0,
                     ) {
                         let place = Place::new(p.x as f32, p.y as f32, p.z as f32)
-                            .with_yaw_deg(d.x.atan2(d.y).to_degrees() as f32);
+                            .with_yaw_deg(engine::flat::yaw_of(d) as f32);
                         let e = world.place(hw_client::deepview::capsule_mesh(), place)?;
                         extras.entities.push(e);
                     }
@@ -3226,8 +3226,8 @@ fn main() -> EngineResult<()> {
                     let ahead = num("HW_FAME_AHEAD", 3.0);
                     let at = c.pos + DVec3::new(c.facing.x, 0.0, c.facing.y) * ahead;
                     start_at = Some(at + DVec3::Y * 0.3);
-                    hero_cam.yaw = (-c.facing.x).atan2(-c.facing.y).to_degrees() as f32
-                        + num("HW_FAME_TURN", 0.0) as f32;
+                    hero_cam.yaw =
+                        engine::flat::yaw_of(-c.facing) as f32 + num("HW_FAME_TURN", 0.0) as f32;
                 }
             }
             if let Some(p) = start_at.take() {
@@ -3367,7 +3367,7 @@ fn main() -> EngineResult<()> {
                         session.teleport(p);
                         world.reset_eye_adaptation();
                         flying = false;
-                        hero_cam.yaw = facing.x.atan2(facing.y).to_degrees() as f32;
+                        hero_cam.yaw = engine::flat::yaw_of(facing) as f32;
                         hero_cam.pitch = -12.0;
                     };
                     match a {
@@ -3725,7 +3725,7 @@ fn main() -> EngineResult<()> {
                     eprintln!("lifted {lifted:?}");
                     if let Some((_, aim)) = lifted {
                         // Looking at the house it will be thrown at.
-                        hero_cam.yaw = aim.x.atan2(aim.z).to_degrees() as f32;
+                        hero_cam.yaw = engine::flat::yaw_of(aim) as f32;
                         world.reset_eye_adaptation();
                     }
                     heave_demo = None;
@@ -4144,7 +4144,7 @@ fn main() -> EngineResult<()> {
                             .max(hw_gen::urban::world::WATER_LEVEL);
                         session.teleport(DVec3::new(at.x, floor + height, at.y));
                         world.reset_eye_adaptation();
-                        hero_cam.yaw = dir.x.atan2(dir.y).to_degrees() as f32;
+                        hero_cam.yaw = engine::flat::yaw_of(dir) as f32;
                         hero_cam.pitch = if b.route == Route::Flight {
                             -22.0
                         } else {
@@ -4494,7 +4494,7 @@ fn main() -> EngineResult<()> {
                             .unwrap_or(a0);
                         let p = c + Vec3::new(a.sin(), 0.0, a.cos()) * 9.0 + Vec3::Y * 3.5;
                         let d = c - p;
-                        let yaw = d.x.atan2(d.z).to_degrees();
+                        let yaw = engine::flat::yaw_of(d);
                         let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                             .atan()
                             .to_degrees();
@@ -4513,7 +4513,7 @@ fn main() -> EngineResult<()> {
                         let (out, up) = if close { (18.0, 9.0) } else { (16.0, 52.0) };
                         let p = c + Vec3::new(a.sin(), 0.0, a.cos()) * out + Vec3::Y * up;
                         let d = c + Vec3::Y * 4.0 - p;
-                        let yaw = d.x.atan2(d.z).to_degrees();
+                        let yaw = engine::flat::yaw_of(d);
                         let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                             .atan()
                             .to_degrees();
@@ -4528,7 +4528,7 @@ fn main() -> EngineResult<()> {
                             + Vec3::new(a.sin(), 0.0, a.cos()) * 260.0
                             + Vec3::Y * 40.0;
                         let d = c - p;
-                        let yaw = d.x.atan2(d.z).to_degrees();
+                        let yaw = engine::flat::yaw_of(d);
                         let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                             .atan()
                             .to_degrees();
@@ -4548,7 +4548,7 @@ fn main() -> EngineResult<()> {
                         let a = hw_sim::props::byte_to_yaw(*yaw) as f32 + 0.7;
                         let p = c + Vec3::new(a.sin(), 0.0, a.cos()) * 12.0 + Vec3::Y * 5.0;
                         let d = c - p;
-                        fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), -20.0);
+                        fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), -20.0);
                     }
                     false
                 }
@@ -4918,7 +4918,7 @@ fn main() -> EngineResult<()> {
                         );
                         place = if flat.length() > 4.0 {
                             place
-                                .with_yaw_deg(flat.x.atan2(flat.y).to_degrees())
+                                .with_yaw_deg(engine::flat::yaw_of(flat))
                                 .with_pitch_deg((flat.length() * 0.4).min(14.0))
                         } else {
                             place.with_yaw_deg(t * 40.0)
@@ -4997,7 +4997,7 @@ fn main() -> EngineResult<()> {
                 if let (Some(f), true) = (foe, action.is_some() || (villain && slow)) {
                     let to = f - feet;
                     if to.length() > 0.2 {
-                        anim.face(to.x.atan2(to.z).to_degrees(), frame.dt);
+                        anim.face(engine::flat::yaw_of(to), frame.dt);
                         d.yaw = anim.yaw();
                     }
                 }
@@ -5021,7 +5021,7 @@ fn main() -> EngineResult<()> {
                     if let (true, Some(o)) = (idle, owner) {
                         let to = o - feet;
                         if to.length() > 0.3 {
-                            anim.turn_to(to.x.atan2(to.z).to_degrees(), 2.5, frame.dt);
+                            anim.turn_to(engine::flat::yaw_of(to), 2.5, frame.dt);
                             d.yaw = anim.yaw();
                         }
                     }
@@ -5499,7 +5499,7 @@ fn main() -> EngineResult<()> {
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             // `HW_VIEW=getaway` (with `HW_CASE=heist` or `chase`): the gang's
@@ -5523,7 +5523,7 @@ fn main() -> EngineResult<()> {
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             // `HW_VIEW=police` (with `HW_POLICE=<s>`): the cruiser called to
@@ -5568,7 +5568,7 @@ fn main() -> EngineResult<()> {
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((eye.x, eye.y, eye.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((eye.x, eye.y, eye.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             // `HW_VIEW=safe`: a hideout's safe shut and broken open (the
@@ -5599,7 +5599,7 @@ fn main() -> EngineResult<()> {
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((eye.x, eye.y, eye.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((eye.x, eye.y, eye.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             // `HW_VIEW=alpha` (with HW_INCIDENT=rampage): a close-up of the
@@ -5612,7 +5612,7 @@ fn main() -> EngineResult<()> {
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             // `HW_VIEW=villain HW_VILLAIN=<kind>` (with an incident of theirs):
@@ -5633,7 +5633,7 @@ fn main() -> EngineResult<()> {
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             // `HW_VIEW=airship` (with HW_INCIDENT=pirates): the raiders'
@@ -5646,7 +5646,7 @@ fn main() -> EngineResult<()> {
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             // `HW_VIEW=mothership|borer|event` (with `HW_EVENT=<kind>`): the
@@ -5689,7 +5689,7 @@ fn main() -> EngineResult<()> {
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             // `HW_VIEW=saucer` (with HW_INCIDENT=saucer): the Zorrak saucer and
@@ -5709,7 +5709,7 @@ fn main() -> EngineResult<()> {
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             // `HW_VIEW=call` (with HW_INCIDENT=<kind>): the first call on the
@@ -5721,7 +5721,7 @@ fn main() -> EngineResult<()> {
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             let me_state = mine.and_then(|id| heroes.iter().find(|e| e.id == id));
@@ -6082,7 +6082,7 @@ fn main() -> EngineResult<()> {
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             // `HW_VIEW=crime HW_CRIME=<snatch|hassle|shakedown|protection|
@@ -6132,7 +6132,7 @@ fn main() -> EngineResult<()> {
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             // `HW_VIEW=getaway HW_INCIDENT=robbery HW_TIMEOUT=<s>`: the crooks
@@ -6143,20 +6143,20 @@ fn main() -> EngineResult<()> {
                 let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                     .atan()
                     .to_degrees();
-                fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
             }
             // `HW_VIEW=citizen`: a close-up of the nearest passer-by.
             if view == "citizen" {
                 if let Some(at) = crowd.nearest(world, eye) {
-                    let yaw = at.yaw_degrees.to_radians();
-                    let ahead = Vec3::new(yaw.sin(), 0.0, yaw.cos());
+                    let [x, z] = engine::flat::toward(at.yaw_degrees);
+                    let ahead = Vec3::new(x, 0.0, z);
                     let side = Vec3::new(ahead.z, 0.0, -ahead.x);
                     let p = at.position + ahead * 2.2 + side * 0.6 + Vec3::Y * 1.6;
                     let d = at.position + Vec3::Y * 1.3 - p;
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             // `HW_VIEW=wibbet|drakelet|driftbell`: a close-up of the nearest one.
@@ -6183,13 +6183,13 @@ fn main() -> EngineResult<()> {
                     .atan()
                     .to_degrees();
                 let p = at + off;
-                fly = FlyCamera::new((p.x, p.y, p.z), look.x.atan2(look.z).to_degrees(), pitch);
+                fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(look), pitch);
             }
             // (`HW_WIBBET=cling`: one up a lamp post.)
             let cling = std::env::var("HW_WIBBET").is_ok_and(|v| v == "cling");
             if let Some((at, yaw, _)) = species.and_then(|s| critters.nearest(s, eye, cling)) {
-                let yaw = yaw.to_radians();
-                let ahead = Vec3::new(yaw.sin(), 0.0, yaw.cos());
+                let [x, z] = engine::flat::toward(yaw);
+                let ahead = Vec3::new(x, 0.0, z);
                 let side = Vec3::new(ahead.z, 0.0, -ahead.x);
                 // A wibbet from in front; a drakelet from beside it, with its
                 // owner; a driftbell from below. One on a post from behind.
@@ -6207,7 +6207,7 @@ fn main() -> EngineResult<()> {
                 let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                     .atan()
                     .to_degrees();
-                fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
             }
             hw_client::hitch::mark("traffic view");
             // Joined a friend: our own hero bumps into the cars and airships
@@ -6272,8 +6272,8 @@ fn main() -> EngineResult<()> {
                     want.is_empty() || name.eq_ignore_ascii_case(&want)
                 });
                 if let Some(at) = near.and_then(|v| hw_client::riderview::seat_place(v, 0)) {
-                    let yaw = at.yaw_degrees.to_radians();
-                    let ahead = Vec3::new(yaw.sin(), 0.0, yaw.cos());
+                    let [x, z] = engine::flat::toward(at.yaw_degrees);
+                    let ahead = Vec3::new(x, 0.0, z);
                     let left = Vec3::new(ahead.z, 0.0, -ahead.x);
                     // `HW_RIDER_CAM=front` looks in through the windscreen.
                     let p = if std::env::var("HW_RIDER_CAM").is_ok_and(|c| c == "front") {
@@ -6285,7 +6285,7 @@ fn main() -> EngineResult<()> {
                     let pitch = (d.y / glam::Vec2::new(d.x, d.z).length())
                         .atan()
                         .to_degrees();
-                    fly = FlyCamera::new((p.x, p.y, p.z), d.x.atan2(d.z).to_degrees(), pitch);
+                    fly = FlyCamera::new((p.x, p.y, p.z), engine::flat::yaw_of(d), pitch);
                 }
             }
             // K knocks the people around the hero over (a test of ragdolls).
@@ -6324,7 +6324,7 @@ fn main() -> EngineResult<()> {
                 (false, Some(p)) => {
                     if let Some(y) = ride_yaw {
                         if !frame.input.mouse_down(MouseButton::Right) {
-                            let turn = (y - hero_cam.yaw + 540.0).rem_euclid(360.0) - 180.0;
+                            let turn = hw_core::angle::turn_deg(hero_cam.yaw, y);
                             hero_cam.yaw += turn * (1.0 - 0.3f32.powf(frame.dt));
                         }
                         // Behind the taxi, well back; close behind a
@@ -6404,7 +6404,7 @@ fn main() -> EngineResult<()> {
                 let d = (look_at - to_eye).normalize_or_zero();
                 let to = Pose {
                     eye: to_eye,
-                    yaw: d.x.atan2(d.z).to_degrees(),
+                    yaw: engine::flat::yaw_of(d),
                     pitch: d.y.clamp(-1.0, 1.0).asin().to_degrees(),
                 };
                 let hero = me.map(|p| p.as_vec3());

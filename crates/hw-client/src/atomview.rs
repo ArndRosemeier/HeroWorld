@@ -1257,7 +1257,7 @@ impl AtomView {
 
     fn spawn(world: &mut World, l: &Landmark) -> EngineResult<Live> {
         let origin = Vec3::new(l.pos.x as f32, l.base as f32, l.pos.y as f32);
-        let yaw = l.dir.x.atan2(l.dir.y).to_degrees() as f32;
+        let yaw = engine::flat::yaw_of(l.dir) as f32;
         let make = |world: &mut World, f: &dyn Fn(&mut MeshBuilder)| -> EngineResult<EntityId> {
             let mut b = MeshBuilder::new();
             b.surf = Surf::Glow;

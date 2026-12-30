@@ -83,7 +83,7 @@ impl SignalView {
             }
             let light = old.remove(&id.0).unwrap_or_else(|| {
                 let place = Place::new(p.pos.x as f32, p.y as f32, p.pos.y as f32)
-                    .with_yaw_deg(p.dir.x.atan2(p.dir.y).to_degrees() as f32)
+                    .with_yaw_deg(engine::flat::yaw_of(p.dir) as f32)
                     .with_scale(p.scale as f32);
                 let yaw = (place.yaw_degrees as f64).to_radians();
                 let facing = DVec2::new(yaw.sin(), yaw.cos());

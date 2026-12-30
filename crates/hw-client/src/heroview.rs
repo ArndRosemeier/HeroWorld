@@ -93,21 +93,26 @@ fn ease(from: f32, to: f32, k: f32, dt: f32) -> f32 {
     from + (to - from) * (1.0 - (-k * dt).exp())
 }
 
-/// Shortest signed difference of two angles in degrees.
-fn angle_delta(from: f32, to: f32) -> f32 {
-    (to - from + 540.0).rem_euclid(360.0) - 180.0
-}
-
 impl HeroAnim {
     /// Turns the body towards `yaw` (degrees), quickly: to face a foe.
     pub fn face(&mut self, yaw: f32, dt: f32) {
-        self.yaw = ease(self.yaw, self.yaw + angle_delta(self.yaw, yaw), 16.0, dt);
+        self.yaw = ease(
+            self.yaw,
+            self.yaw + hw_core::angle::turn_deg(self.yaw, yaw),
+            16.0,
+            dt,
+        );
     }
 
     /// Turns the body towards `yaw` (degrees) at `k` per second: slowly,
     /// to look at someone.
     pub fn turn_to(&mut self, yaw: f32, k: f32, dt: f32) {
-        self.yaw = ease(self.yaw, self.yaw + angle_delta(self.yaw, yaw), k, dt);
+        self.yaw = ease(
+            self.yaw,
+            self.yaw + hw_core::angle::turn_deg(self.yaw, yaw),
+            k,
+            dt,
+        );
     }
 
     /// The way the body faces now (degrees).
@@ -138,11 +143,11 @@ impl HeroAnim {
         let speed = flat.length();
         let old_yaw = self.yaw;
         if speed > 0.3 {
-            let want = vel.x.atan2(vel.z).to_degrees();
+            let want = engine::flat::yaw_of(vel);
             let k = if fly_now { 5.0 } else { 14.0 };
-            self.yaw = old_yaw + angle_delta(old_yaw, want) * (1.0 - (-k * dt).exp());
+            self.yaw = old_yaw + hw_core::angle::turn_deg(old_yaw, want) * (1.0 - (-k * dt).exp());
         }
-        let turn_rate = angle_delta(old_yaw, self.yaw) / dt;
+        let turn_rate = hw_core::angle::turn_deg(old_yaw, self.yaw) / dt;
 
         let (clip, rate, once, pitch, bank) = if fly_now {
             self.air = 0.0;

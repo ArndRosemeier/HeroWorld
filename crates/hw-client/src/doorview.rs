@@ -565,7 +565,7 @@ pub fn door_spots(
         let w = site.along * d.x + site.inward * d.y;
         Vec2::new(w.x as f32, w.y as f32)
     };
-    let yaw_of = |d: Vec2| (-d.y).atan2(d.x).to_degrees();
+    let yaw_of = |d: Vec2| engine::flat::yaw_along_x(d);
     let old = crate::interior::old_fashioned(plan);
     let (flush, wood) = crate::interior::inner_door(plan);
     let paint = (plan.site.seed.0 >> 9) as usize;
@@ -634,7 +634,7 @@ pub fn door_spots(
         let vestibule = (d.outside && !drawn_open && plan.layout.is_none()).then(|| {
             let p = city(d.point(0.0, 0.0), floor + 0.004);
             // Its +z into the building.
-            Place::new(p.x, p.y, p.z).with_yaw_deg(into.x.atan2(into.y).to_degrees())
+            Place::new(p.x, p.y, p.z).with_yaw_deg(engine::flat::yaw_of(into))
         });
         doors.push(DoorSpot {
             building: id,
@@ -654,7 +654,7 @@ fn leaf_place(l: &LeafSpot, a: f32) -> Place {
     let t = a * std::f32::consts::FRAC_PI_2;
     let d = l.shut * t.cos() + l.open * t.sin();
     Place::new(l.hinge.x, l.hinge.y, l.hinge.z)
-        .with_yaw_deg((-d.y).atan2(d.x).to_degrees())
+        .with_yaw_deg(engine::flat::yaw_along_x(d))
         .with_stretch(l.stretch)
 }
 
@@ -888,6 +888,7 @@ mod tests {
         // The model's +x (its free edge) points along the leaf.
         for (a, want) in [(0.0, Vec3::X), (1.0, Vec3::Z)] {
             let p = leaf_place(&l, a);
+            // seam-ok: the test spells the model's +x out, to check the place
             let yaw = p.yaw_degrees.to_radians();
             let x = Vec3::new(yaw.cos(), 0.0, -yaw.sin());
             assert!((x - want).length() < 1e-5, "{a}: {x}");

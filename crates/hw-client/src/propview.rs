@@ -389,9 +389,9 @@ impl PropView {
             if k < 1.0 {
                 self.falling.push((id, since));
             } else {
-                let yaw = down.yaw_degrees.to_radians();
                 let reach = hw_gen::urban::props::WATER_TOWER.2 as f32 + 2.0;
-                landed.push(whole.position + Vec3::new(yaw.sin(), 0.0, yaw.cos()) * reach);
+                let at = engine::flat::ahead(whole.position.to_array(), down.yaw_degrees, reach);
+                landed.push(Vec3::from(at));
             }
         }
         landed
@@ -581,7 +581,7 @@ fn broken_place(p: &Prop, whole: Place, (_, hi): (Vec3, Vec3), fell: u8) -> Plac
 
 /// Where a prop stands, as Engine places it.
 pub fn prop_place(p: &Prop) -> Place {
-    let yaw = p.dir.x.atan2(p.dir.y).to_degrees();
+    let yaw = engine::flat::yaw_of(p.dir);
     let at = Place::new(p.pos.x as f32, p.y as f32, p.pos.y as f32)
         .with_yaw_deg(yaw as f32)
         .with_scale(p.scale as f32);

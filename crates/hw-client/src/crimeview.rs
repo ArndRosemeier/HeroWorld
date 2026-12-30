@@ -180,7 +180,7 @@ impl CrimeView {
                 };
                 let clip = clip_of(p);
                 let rate = rate_of(clip, p.speed);
-                let yaw = p.facing.x.atan2(p.facing.y).to_degrees() as f32;
+                let yaw = engine::flat::yaw_of(p.facing) as f32;
                 let place =
                     Place::new(p.pos.x as f32, p.pos.y as f32, p.pos.z as f32).with_yaw_deg(yaw);
                 let person = match self.shown.get_mut(&p.id) {

@@ -200,9 +200,7 @@ impl GetawayView {
             };
             let wreck = wrecked(c);
             // Leaning into the turn, nose down with its speed.
-            let mut turn = yaw - s.yaw;
-            turn = (turn + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU)
-                - std::f32::consts::PI;
+            let turn = hw_core::angle::wrap_rad(yaw - s.yaw);
             s.yaw = yaw;
             let rate = if dt > 1e-4 { turn / dt } else { 0.0 };
             let flying = !c.grounded;

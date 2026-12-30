@@ -72,7 +72,8 @@ file; when they change, re-export the snapshot here.
 - **One home for the small things; the build refuses a second copy.** `tools/seams/src/lib.rs`
   lists what has one home and where (easing curves: `hw_core::ease`; random numbers that need
   no seed, small hashes and FNV: `hw_core::seed`; starting a thread: `engine::parallel::spawn_background`
-  or `Job` for one that builds or loads, `hw_core::worker::service` for one that must keep its priority). Every crate's `build.rs`
+  or `Job` for one that builds or loads, `hw_core::worker::service` for one that must keep its priority;
+  wrapping an angle: `hw_core::angle`; in the client, the heading of a direction and back: `engine::flat`). Every crate's `build.rs`
   runs it: writing one of them out elsewhere stops the build and names what to use. When you
   centralize something no type or private field can guard, add a seam there. Where a second place
   is right, say why on the line: `// seam-ok: <why>`. A change that must not alter generation:

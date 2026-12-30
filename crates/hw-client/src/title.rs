@@ -483,7 +483,7 @@ impl Title {
         let middle = eye + fwd * d + right * (x_ndc * th * aspect * d) + up * (y_ndc * th * d);
         let feet = middle - Vec3::Y * (0.9 + lower);
         let to_eye = eye - feet;
-        let yaw = to_eye.x.atan2(to_eye.z).to_degrees() + spin;
+        let yaw = engine::flat::yaw_of(to_eye) + spin;
         world.set_place(
             h.entity,
             Place::new(feet.x, feet.y, feet.z).with_yaw_deg(yaw),
@@ -567,7 +567,7 @@ impl Title {
             y += 6.0;
         }
         let d = c - p;
-        let yaw_to = d.x.atan2(d.y).to_degrees() as f32;
+        let yaw_to = engine::flat::yaw_of(d) as f32;
         let pitch_to = ((base + h * 0.42 - y) / d.length()).atan().to_degrees() as f32;
         // The spire stands right of centre; the buttons get the left.
         let shake = self.fun.jitter(self.clock, 1.2);
@@ -605,7 +605,7 @@ impl Title {
             let s = (t * taxi.speed + taxi.phase).rem_euclid(span) - span * 0.5;
             let p = c + taxi.dir * s + taxi.dir.perp() * taxi.side;
             let bob = (t * 1.3 + taxi.phase).sin() * 0.6;
-            let yaw = taxi.dir.x.atan2(taxi.dir.y).to_degrees() as f32;
+            let yaw = engine::flat::yaw_of(taxi.dir) as f32;
             let place = Place::new(p.x as f32, (base + taxi.height + bob) as f32, p.y as f32)
                 .with_yaw_deg(yaw)
                 .with_roll_deg((t * 0.9 + taxi.phase).sin() as f32 * 4.0);

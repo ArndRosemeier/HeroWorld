@@ -312,7 +312,7 @@ impl TeslaView {
     fn spawn(world: &mut World, l: &Landmark, made: Made) -> EngineResult<Live> {
         let d = made.dims;
         let origin = Vec3::new(l.pos.x as f32, l.base as f32, l.pos.y as f32);
-        let yaw = l.dir.x.atan2(l.dir.y).to_degrees() as f32;
+        let yaw = engine::flat::yaw_of(l.dir) as f32;
         let ids = |world: &mut World, v: Vec<Mesh>| -> EngineResult<Vec<EntityId>> {
             v.into_iter()
                 .map(|mesh| {
@@ -580,7 +580,7 @@ impl TeslaView {
             let p: Vec<Place> = match stroke {
                 Some((rod, shape, f)) if shape == k && active => {
                     let tip = tesla_rods()[rod];
-                    let yaw = tip.x.atan2(tip.y).to_degrees() as f32;
+                    let yaw = engine::flat::yaw_of(tip) as f32;
                     vec![at(yaw).with_tint(tint(1.4 + f))]
                 }
                 _ => Vec::new(),

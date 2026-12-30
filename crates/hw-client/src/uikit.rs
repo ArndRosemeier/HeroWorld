@@ -442,6 +442,7 @@ fn key_disc(painter: &egui::Painter, r: Rect, key: &str, text: Color32, fill: Co
 /// A four-pointed Googie star.
 pub fn star(painter: &egui::Painter, p: Pos2, size: f32, turn: f32, col: Color32) {
     let (s, c) = turn.sin_cos();
+    // seam-ok: a turn on the screen (y down), not a heading on the ground
     let at = |dx: f32, dy: f32| p + vec2(dx * c - dy * s, dx * s + dy * c);
     let thin = size * 0.22;
     for (a, b) in [((size, 0.0), (0.0, thin)), ((0.0, size), (thin, 0.0))] {

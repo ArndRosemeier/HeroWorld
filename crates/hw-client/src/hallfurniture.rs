@@ -146,7 +146,7 @@ fn work(town: &TownWorld, ch: &Change, before: Option<&[bool]>, eye: DVec2) -> O
             .clone();
         let p = s.to_city(DVec3::new(it.at.x, wb.base + it.y, it.at.y));
         let f = s.along * it.face.x + s.inward * it.face.y;
-        let yaw = f.x.atan2(f.y).to_degrees();
+        let yaw = engine::flat::yaw_of(f);
         // A little shove outwards from the middle, so pieces do not stack.
         let h = (it.seed % 360) as f32 * std::f32::consts::PI / 180.0;
         falls.push(Fall {
@@ -206,7 +206,7 @@ fn list(
                     ItemKind::Chair => (it.seed % 5) as f64 * 3.0 - 6.0,
                     _ => 0.0,
                 };
-                let yaw = f.x.atan2(f.y).to_degrees() + askew;
+                let yaw = engine::flat::yaw_of(f) + askew;
                 places
                     .entry((scheme_key(plan.scheme), lk.0 as u8, lk.1, lk.2))
                     .or_insert_with(|| (plan.scheme, lk, Vec::new()))

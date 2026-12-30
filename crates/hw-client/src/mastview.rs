@@ -416,7 +416,7 @@ impl MastView {
         // The head follows the moored ship's swing; free, it rests.
         let moored = (-mast.dir.x).atan2(-mast.dir.y);
         let swing = if pose.phase == Phase::Docked {
-            wrap(pose.yaw - moored)
+            hw_core::angle::wrap_rad(pose.yaw - moored)
         } else {
             0.0
         };
@@ -517,11 +517,6 @@ impl MastView {
         self.heard.winch = (w.winch && pose.phase == Phase::Docked).then_some(hatch);
         Ok(())
     }
-}
-
-fn wrap(a: f64) -> f64 {
-    use std::f64::consts::{PI, TAU};
-    (a + PI).rem_euclid(TAU) - PI
 }
 
 #[cfg(test)]

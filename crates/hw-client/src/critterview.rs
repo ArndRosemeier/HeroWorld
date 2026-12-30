@@ -202,12 +202,12 @@ fn lead_mesh() -> Mesh {
 }
 
 fn yaw_of(facing: DVec2) -> f32 {
-    facing.x.atan2(facing.y).to_degrees() as f32
+    engine::flat::yaw_of(facing) as f32
 }
 
 /// `from` turned towards `to` (degrees) by at most `step`.
 fn turned(from: f32, to: f32, step: f32) -> f32 {
-    let d = (to - from + 540.0).rem_euclid(360.0) - 180.0;
+    let d = hw_core::angle::turn_deg(from, to);
     from + d.clamp(-step, step)
 }
 
@@ -606,7 +606,7 @@ impl CritterView {
                         let flat_len = glam::Vec2::new(d.x, d.z).length();
                         leads.push(
                             Place::new(hand.x, hand.y, hand.z)
-                                .with_yaw_deg(d.x.atan2(d.z).to_degrees())
+                                .with_yaw_deg(engine::flat::yaw_of(d))
                                 .with_pitch_deg(-d.y.atan2(flat_len).to_degrees())
                                 .with_stretch(Vec3::new(1.0, len, len)),
                         );

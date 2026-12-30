@@ -317,7 +317,7 @@ fn find_door(town: &TownWorld, at: Vec3) -> Option<DoorMark> {
     let (_, door, width) = best?;
     let n = (c - DVec2::new(door.x, door.z)).normalize_or_zero();
     let place = engine::prelude::Place::new(door.x as f32, door.y as f32, door.z as f32)
-        .with_yaw_deg(n.x.atan2(n.y).to_degrees() as f32);
+        .with_yaw_deg(engine::flat::yaw_of(n) as f32);
     Some((door_mark_mesh(width), place))
 }
 
@@ -600,7 +600,7 @@ impl MissionView {
             // the door; anywhere else it lies on the ground, bigger.
             let place = match self.safe_at(at) {
                 Some(facing) => engine::prelude::Place::new(at.x, at.y + 0.21, at.z)
-                    .with_yaw_deg(facing.x.atan2(facing.y).to_degrees())
+                    .with_yaw_deg(engine::flat::yaw_of(facing))
                     .with_scale(0.95),
                 None => engine::prelude::Place::new(at.x, at.y + 0.02, at.z)
                     .with_yaw_deg((key.0 as f32 * 71.0 + key.1 as f32 * 40.0) % 360.0)

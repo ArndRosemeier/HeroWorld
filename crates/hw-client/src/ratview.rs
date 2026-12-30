@@ -217,7 +217,7 @@ fn rats_near(town: &TownWorld, eye: DVec2, game_s: f64) -> Vec<Seen> {
             } else {
                 (t * 1.3 + k as f64).sin() * 14.0
             };
-            let yaw = heading.x.atan2(heading.y).to_degrees() + sway;
+            let yaw = engine::flat::yaw_of(heading) + sway;
             // Some are bigger than others.
             let size = 0.8 + ((h >> 24) % 8) as f32 * 0.05;
             found.push(Seen {

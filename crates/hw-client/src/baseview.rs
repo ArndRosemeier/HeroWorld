@@ -93,7 +93,7 @@ impl BaseView {
             .iter()
             .find(|l| l.kind == LandmarkKind::HeroBase)
             .and_then(|l| {
-                let yaw = l.dir.x.atan2(l.dir.y).to_degrees() as f32;
+                let yaw = engine::flat::yaw_of(l.dir) as f32;
                 Some((l.clone(), herobase::base(l)?, yaw))
             });
     }

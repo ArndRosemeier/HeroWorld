@@ -194,7 +194,7 @@ impl StoryView {
         let e = world.spawn_animated_shared(
             model.clone(),
             Place::new(top.x as f32, top.y as f32, top.z as f32)
-                .with_yaw_deg(facing.x.atan2(facing.y).to_degrees() as f32),
+                .with_yaw_deg(engine::flat::yaw_of(facing) as f32),
         )?;
         world.play_animation(e, "heroic")?;
         // Cast in bronze: it holds still.
