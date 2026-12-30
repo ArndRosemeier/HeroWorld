@@ -219,7 +219,7 @@ impl Growth {
                     let road = if on_road[k] {
                         // Even an old town stretches a little along its
                         // main road.
-                        let r = super::land::smooth(core_r, core_r * 2.5, q.length()) as f32;
+                        let r = hw_core::ease::smoothstep(core_r, core_r * 2.5, q.length()) as f32;
                         0.8 + (road_speed - 0.8) * r
                     } else {
                         1.0

@@ -984,7 +984,7 @@ impl Radio {
                     world.despawn(h.e);
                     l.hurt = None;
                 } else {
-                    let e = k * k * (3.0 - 2.0 * k);
+                    let e = hw_core::ease::s_curve(k);
                     let p = from.lerp(to, e);
                     let yaw = ahead.x.atan2(ahead.z).to_degrees() + 90.0;
                     let _ = world.set_place(h.e, Place::new(p.x, p.y, p.z).with_yaw_deg(yaw));

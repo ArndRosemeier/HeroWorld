@@ -499,7 +499,7 @@ impl Traffic {
         // Busy at the core, quiet at the edge (smoothly).
         let busy = |p: DVec2| {
             let t = (p.distance(core) / reach).clamp(0.0, 1.0);
-            1.0 - t * t * (3.0 - 2.0 * t)
+            1.0 - hw_core::ease::s_curve(t)
         };
         // Cars keep to their lane on the right, clear of parked cars; the
         // narrowest streets have no traffic, and none passes a barricade.

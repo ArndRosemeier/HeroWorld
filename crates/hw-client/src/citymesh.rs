@@ -130,7 +130,7 @@ fn ground_noise(x: f64, z: f64, cell: f64, salt: u64) -> f64 {
         h ^= h >> 29;
         (h % 10_000) as f64 / 10_000.0
     };
-    let s = |t: f64| t * t * (3.0 - 2.0 * t);
+    let s = hw_core::ease::s_curve::<f64>;
     let (sx, sz) = (s(fx), s(fz));
     let a = corner(0.0, 0.0) + (corner(1.0, 0.0) - corner(0.0, 0.0)) * sx;
     let b = corner(0.0, 1.0) + (corner(1.0, 1.0) - corner(0.0, 1.0)) * sx;

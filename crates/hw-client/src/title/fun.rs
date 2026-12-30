@@ -4,12 +4,13 @@
 //! saucer, a hero streaking past). All of it comic art drawn with egui over
 //! the live town, with its own sounds. Nothing here touches the game.
 
-use super::{ease_out_back, hash01, logo_family, mix, smoothstep, star, with_alpha, NAVY};
+use super::{hash01, logo_family, mix, star, with_alpha, NAVY};
 use engine::prelude::*;
 use engine::ui::egui::{
     self, epaint::Vertex, pos2, vec2, Align2, Color32, FontId, Mesh, Pos2, Rect, Sense, Stroke,
     TextureHandle, Vec2,
 };
+use hw_core::ease::{ease, out_back};
 use std::f32::consts::{PI, TAU};
 use std::sync::mpsc::{channel, Receiver};
 
@@ -454,7 +455,7 @@ impl Fun {
             return (Vec2::ZERO, 0.0, 1.0);
         }
         let jump = (k * PI).sin() * em * 0.55;
-        let spin = if i.is_multiple_of(2) { TAU } else { -TAU } * smoothstep(k);
+        let spin = if i.is_multiple_of(2) { TAU } else { -TAU } * ease(k);
         let squash = 1.0 + 0.25 * (k * TAU * 1.5).sin() * (1.0 - k);
         (vec2(0.0, -jump), spin, squash)
     }
@@ -562,11 +563,11 @@ impl Fun {
         let (w, h) = (screen.width(), screen.height());
         let u = t - v.start;
         let len = v.kind.length();
-        let out = smoothstep((u - (len - 0.6)) / 0.6);
+        let out = ease((u - (len - 0.6)) / 0.6);
         let (mut c, size, mut rot, mut alpha) = match v.kind {
             VisitKind::Robot => {
                 let s = h * 0.95;
-                let rise = ease_out_back((u / 0.55).clamp(0.0, 1.0));
+                let rise = out_back((u / 0.55).clamp(0.0, 1.0));
                 // Right of the button column, so the menu stays usable.
                 let x = w * (0.7 + 0.08 * v.side);
                 let y = h + s * 0.5 - s * 0.82 * rise + s * 0.9 * out;
@@ -577,7 +578,7 @@ impl Fun {
                 // From far away straight at the glass, then sliding down it.
                 let k = (u / 0.2).clamp(0.0, 1.0);
                 let s = h * (0.08 + 1.05 * k * k);
-                let slide = smoothstep((u - 1.4) / (len - 1.4)) * h * 1.2;
+                let slide = ease((u - 1.4) / (len - 1.4)) * h * 1.2;
                 let x = w * (0.5 + 0.12 * v.side);
                 (
                     pos2(x, h * 0.5 + slide),
@@ -595,7 +596,7 @@ impl Fun {
             }
             VisitKind::Octo => {
                 let s = h * 0.75;
-                let rise = ease_out_back((u / 0.7).clamp(0.0, 1.0));
+                let rise = out_back((u / 0.7).clamp(0.0, 1.0));
                 let x = if v.side > 0.0 { w * 0.84 } else { w * 0.58 };
                 let y = h + s * 0.5 - s * 0.7 * rise + s * 0.8 * out;
                 let wave = (u * 3.0).sin() * 0.08;
@@ -625,7 +626,7 @@ impl Fun {
             let k = ((t - at) / 0.9).clamp(0.0, 1.0);
             c += vec2(dir * w * 0.9 * k, -h * 0.6 * k + h * 1.4 * k * k);
             rot += dir * TAU * 1.5 * k;
-            alpha *= 1.0 - smoothstep((k - 0.6) / 0.4);
+            alpha *= 1.0 - ease((k - 0.6) / 0.4);
         }
         (c, size, rot, alpha)
     }
@@ -759,8 +760,8 @@ fn speed_lines(painter: &egui::Painter, c: Pos2, size: Vec2, dir: f32, alpha: f3
 /// A spiky starburst with a word on it, popping in and fading.
 fn comic_word(painter: &egui::Painter, w: &Word, t: f32) {
     let u = t - w.born;
-    let pop = ease_out_back((u / 0.25).clamp(0.0, 1.0));
-    let fade = 1.0 - smoothstep((u - 0.9) / 0.4);
+    let pop = out_back((u / 0.25).clamp(0.0, 1.0));
+    let fade = 1.0 - ease((u - 0.9) / 0.4);
     if pop <= 0.0 || fade <= 0.0 {
         return;
     }
@@ -819,7 +820,7 @@ pub fn cover(painter: &egui::Painter, screen: Rect, t: f32, open: f32, still: bo
     }
     let c = screen.center() + vec2(0.0, -screen.height() * 0.08);
     let far = screen.size().length();
-    let hole = far * smoothstep(open) * 0.75;
+    let hole = far * ease(open) * 0.75;
     let spin = if still { 0.0 } else { t * 0.12 };
     let n = 28;
     let mut m = Mesh::default();

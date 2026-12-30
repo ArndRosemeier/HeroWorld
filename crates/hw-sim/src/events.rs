@@ -978,10 +978,7 @@ pub const BORER_CREW_BACK: f64 = 11.0;
 /// `age` seconds into `phase`; `stopped` is whether heroes won a site
 /// (then its wreck stays where it is).
 pub fn borer_out(phase: Phase, age: f64, stopped: bool) -> f64 {
-    let ease = |s: f64| {
-        let s = s.clamp(0.0, 1.0);
-        s * s * (3.0 - 2.0 * s)
-    };
+    let ease = hw_core::ease::ease::<f64>;
     match phase {
         Phase::Alarm => ease((age - (ALARM_SECONDS - BORER_RISE)) / BORER_RISE),
         Phase::Underway | Phase::Won => 1.0,

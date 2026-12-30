@@ -8,6 +8,7 @@ members = [
     "crates/hw-client",
     "crates/hw-launcher",
     "tools/dupcheck",
+    "tools/seams",
 ]
 # The client pulls in Engine (wgpu, winit): leave it out of plain `cargo test`
 # runs on machines without the system libraries; `cargo test --workspace` builds it.
@@ -36,7 +37,10 @@ hw-core = { path = "crates/hw-core" }
 hw-gen = { path = "crates/hw-gen" }
 hw-sim = { path = "crates/hw-sim" }
 hw-net = { path = "crates/hw-net" }
+hw-seams = { path = "tools/seams" }
 engine = { git = "https://github.com/ArndRosemeier/Engine", branch = "main" }
+# The build guard of tools/seams (no dependencies of its own).
+engine_seams = { git = "https://github.com/ArndRosemeier/Engine", branch = "main" }
 bevy_ecs = { version = "0.20", default-features = false, features = ["std"] }
 # Characters: the Rust port of Actors (pinned; bump the rev to follow it).
 # actors-engine follows Engine main, so both resolve to the one Engine above.

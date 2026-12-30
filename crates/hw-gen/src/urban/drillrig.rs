@@ -248,7 +248,7 @@ fn hash01(x: u64) -> f64 {
 
 /// How high the bit's tip is over the plinth at a phase.
 pub fn bit_tip(p: Phase) -> f64 {
-    let ease = |x: f64| x * x * (3.0 - 2.0 * x);
+    let ease = hw_core::ease::s_curve::<f64>;
     BIT_TIP_Y
         + BIT_LIFT
             * match p {

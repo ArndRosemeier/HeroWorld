@@ -11,3 +11,6 @@ workspace = true
 [dependencies]
 hw-core = { workspace = true }
 glam = { workspace = true }
+
+[build-dependencies]
+hw-seams = { workspace = true }

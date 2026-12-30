@@ -167,10 +167,7 @@ pub fn apply_quality(world: &mut World, q: Quality) {
 /// dawn, blending through the golden and blue hours.
 pub fn night(hour: f32) -> f32 {
     let h = hour.rem_euclid(24.0);
-    let smooth = |a: f32, b: f32, x: f32| {
-        let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-        t * t * (3.0 - 2.0 * t)
-    };
+    let smooth = hw_core::ease::smoothstep::<f32>;
     // Dusk 17.5 -> 19.5, dawn 4.5 -> 6.5.
     smooth(17.5, 19.5, h).max(1.0 - smooth(4.5, 6.5, h))
 }

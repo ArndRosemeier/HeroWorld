@@ -1872,6 +1872,7 @@ dependencies = [
  "hw-core",
  "hw-gen",
  "hw-net",
+ "hw-seams",
  "hw-sim",
  "image",
  "opus",
@@ -1885,6 +1886,7 @@ name = "hw-core"
 version = "0.1.0"
 dependencies = [
  "glam 0.33.12",
+ "hw-seams",
  "libm",
 ]
 
@@ -1894,6 +1896,7 @@ version = "0.1.0"
 dependencies = [
  "glam 0.33.12",
  "hw-core",
+ "hw-seams",
 ]
 
 [[package]]
@@ -1916,9 +1919,17 @@ name = "hw-net"
 version = "0.1.0"
 dependencies = [
  "hw-core",
+ "hw-seams",
  "rustls",
  "serde_json",
  "tungstenite",
+]
+
+[[package]]
+name = "hw-seams"
+version = "0.1.0"
+dependencies = [
+ "engine_seams",
 ]
 
 [[package]]
@@ -1931,6 +1942,7 @@ dependencies = [
  "hw-core",
  "hw-gen",
  "hw-net",
+ "hw-seams",
  "serde_json",
  "tungstenite",
 ]

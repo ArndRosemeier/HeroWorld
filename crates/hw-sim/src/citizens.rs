@@ -247,7 +247,7 @@ impl Walk {
             let t = ((s - (b.s0 - EASE)) / EASE)
                 .min(((b.s1 + EASE) - s) / EASE)
                 .clamp(0.0, 1.0);
-            let d = b.by * t * t * (3.0 - 2.0 * t);
+            let d = b.by * hw_core::ease::s_curve(t);
             if d.abs() > out.abs() {
                 out = d;
             }
@@ -927,7 +927,7 @@ impl Citizens {
                     let (p, d) = self.leg_at(leg, a);
                     let shift = d.perp() * room.0 - d * room.1;
                     let ramp = ((now - t).min(start - now) / KERB_STEP).clamp(0.0, 1.0);
-                    let ease = ramp * ramp * (3.0 - 2.0 * ramp);
+                    let ease = hw_core::ease::s_curve(ramp);
                     let stepping = ramp < 1.0 && shift.length_squared() > 0.01;
                     let v = if stepping {
                         shift.length() / KERB_STEP

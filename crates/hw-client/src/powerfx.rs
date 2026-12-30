@@ -868,7 +868,7 @@ impl Bubbles {
             let to = f.to.unwrap_or(f.from + Vec3::Y * 0.5);
             let t = (f.age / FLOAT_SECONDS).clamp(0.0, 1.0);
             // Ease in and out, rising in an arc, and a gentle bob.
-            let s = t * t * (3.0 - 2.0 * t);
+            let s = hw_core::ease::s_curve(t);
             let feet = f.from.lerp(to, s)
                 + Vec3::Y
                     * (FLOAT_HEIGHT * (std::f32::consts::PI * t).sin()

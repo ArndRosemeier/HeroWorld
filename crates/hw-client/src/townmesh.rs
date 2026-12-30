@@ -81,8 +81,7 @@ impl TownGround {
         if clear < 0.35 {
             0.0
         } else if clear < 0.85 {
-            let t = ((clear - 0.35) / 0.5) as f32;
-            t * t * (3.0 - 2.0 * t)
+            hw_core::ease::s_curve(((clear - 0.35) / 0.5) as f32)
         } else {
             1.0
         }

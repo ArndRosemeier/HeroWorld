@@ -31,8 +31,7 @@ pub enum WheelOf {
 pub fn doors_open(standing: f64) -> f64 {
     let opening = ((standing - 0.6) / 1.0).clamp(0.0, 1.0);
     let shutting = ((DWELL - 1.0 - standing) / 1.0).clamp(0.0, 1.0);
-    let t = opening.min(shutting);
-    t * t * (3.0 - 2.0 * t)
+    hw_core::ease::s_curve(opening.min(shutting))
 }
 
 /// A wrecked car's doors: each one's LOD levels, hinge, axis and how far

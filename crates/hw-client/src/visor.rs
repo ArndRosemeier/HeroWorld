@@ -825,9 +825,7 @@ impl Opening {
     }
 }
 
-fn ease(t: f32) -> f32 {
-    t * t * (3.0 - 2.0 * t)
-}
+use hw_core::ease::s_curve as ease;
 
 /// A jumpy 0..1 value, new 30 times a second.
 fn flicker(time: f32) -> f32 {

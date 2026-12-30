@@ -382,7 +382,7 @@ impl Gates {
                     }
                     world.set_place(s.back_opening, place_of(&s.side.back(), size, s.open))?;
                 }
-                let o = smooth(s.open);
+                let o = hw_core::ease::ease(s.open);
                 // Wisps crawl round the rim, just outside it.
                 let right = right(&s.side);
                 let base = s.side.at.as_vec3() + Vec3::Y * cy as f32;
@@ -762,11 +762,6 @@ fn remove(world: &mut World, s: Shown) {
     }
 }
 
-fn smooth(x: f32) -> f32 {
-    let x = x.clamp(0.0, 1.0);
-    x * x * (3.0 - 2.0 * x)
-}
-
 fn normal(s: &Side) -> Vec3 {
     s.normal().as_vec3()
 }
@@ -785,7 +780,7 @@ fn place_of(s: &Side, size: f64, open: f32) -> Place {
     let m = middle(s, size);
     Place::new(m.x, m.y, m.z)
         .with_yaw_deg(s.yaw.to_degrees() as f32)
-        .with_scale(smooth(open).max(0.02))
+        .with_scale(hw_core::ease::ease(open).max(0.02))
 }
 
 /// The opening: an ellipse in the XY plane facing +Z, its middle at the

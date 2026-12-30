@@ -137,7 +137,7 @@ pub fn add_power_pose_clip(model: &mut AnimatedModel) -> Result<(), String> {
     let clip = make_clip(model, "power pose", 2.4, |t| {
         // The punch goes up in the first fifth, then holds, breathing.
         let k = (t / 0.2).clamp(0.0, 1.0);
-        let k = k * k * (3.0 - 2.0 * k);
+        let k = hw_core::ease::s_curve(k);
         let up = |from: Vec3, to: Vec3| from.lerp(to, k);
         let b = (t * std::f32::consts::TAU * 1.5).sin();
         // Out to the side of the head, so the arm reads from every side.
@@ -196,7 +196,7 @@ pub fn add_visor_tap_clips(model: &mut AnimatedModel) -> Result<(), String> {
         } else {
             1.0 - (t - 0.6) / 0.4
         };
-        let k = k * k * (3.0 - 2.0 * k);
+        let k = hw_core::ease::s_curve(k);
         let press = if (0.3..0.6).contains(&t) {
             (((t - 0.3) / 0.3) * std::f32::consts::PI).sin()
         } else {
@@ -251,11 +251,7 @@ fn stand(aims: Vec<Aim>, turns: Vec<(&'static str, Vec3, f32)>) -> Pose {
     }
 }
 
-/// Smoothstep of `k` (0..1).
-fn ease(k: f32) -> f32 {
-    let k = k.clamp(0.0, 1.0);
-    k * k * (3.0 - 2.0 * k)
-}
+use hw_core::ease::ease;
 
 /// The street crooks' clips (see `crimeview`), for every villain:
 /// "threaten" (a finger jabbing at someone's face, the other fist on the
@@ -497,8 +493,7 @@ pub fn add_victim_clips(model: &mut AnimatedModel) -> Result<(), String> {
 /// Smooth in over the first `rise` and out over the last `fall` of a
 /// clip's 0..1 time: 0 at the ends, 1 in between.
 fn envelope(t: f32, rise: f32, fall: f32) -> f32 {
-    let k = (t / rise).min((1.0 - t) / fall).clamp(0.0, 1.0);
-    k * k * (3.0 - 2.0 * k)
+    ease((t / rise).min((1.0 - t) / fall))
 }
 
 /// The sidekick's idle tricks (see [`crate::tricks`]), each laid over its
@@ -1543,7 +1538,7 @@ pub fn add_street_clips(model: &mut AnimatedModel) -> Result<(), String> {
         } else {
             (1.0 - (t - 0.12) / 0.88).max(0.0)
         };
-        let k = k * k * (3.0 - 2.0 * k);
+        let k = hw_core::ease::s_curve(k);
         let mix = |a: Vec3, b: Vec3| a.lerp(b, k);
         let ru = mix(Vec3::new(-0.35, 0.8, 0.5), Vec3::new(-0.5, 0.45, 0.75));
         let rl = mix(Vec3::new(-0.25, 0.75, 0.6), Vec3::new(-0.1, 0.6, 0.8));

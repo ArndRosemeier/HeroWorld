@@ -108,11 +108,6 @@ pub struct Schedule {
     scrubbed: BTreeMap<u64, f64>,
 }
 
-fn smooth(t: f64) -> f64 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
 impl Schedule {
     pub fn new(seed: Seed) -> Self {
         let u = seed.child("rocket launches").unit();
@@ -150,7 +145,7 @@ impl Schedule {
                 let back = (s - at) / SCRUB_ARMS;
                 return Now {
                     phase: Phase::Scrubbed,
-                    arms: was * (1.0 - smooth(back)),
+                    arms: was * (1.0 - hw_core::ease::ease(back)),
                     to_launch: to_next,
                     ..rest(to_next, cycle, s)
                 };
@@ -179,7 +174,7 @@ impl Schedule {
             // The engine comes up to full on the stand.
             return Now {
                 phase: Phase::Ignition,
-                thrust: smooth((s - IGNITION) / 1.2),
+                thrust: hw_core::ease::ease((s - IGNITION) / 1.2),
                 ..base
             };
         }
@@ -210,7 +205,7 @@ impl Schedule {
                 height: RETURN_FROM * k * k,
                 speed: -2.0 * RETURN_FROM * k / span,
                 // Lighter as it slows, never quite out.
-                thrust: 0.55 + 0.45 * smooth(1.0 - k * 1.5),
+                thrust: 0.55 + 0.45 * hw_core::ease::ease(1.0 - k * 1.5),
                 ..base
             };
         }
@@ -227,9 +222,9 @@ impl Schedule {
     /// The arms' swing at `s` seconds into a cycle (no scrub).
     fn arms_at(&self, s: f64) -> f64 {
         if s < ARMS_IN.0 {
-            smooth((s - ARMS_OUT.0) / (ARMS_OUT.1 - ARMS_OUT.0))
+            hw_core::ease::ease((s - ARMS_OUT.0) / (ARMS_OUT.1 - ARMS_OUT.0))
         } else {
-            1.0 - smooth((s - ARMS_IN.0) / (ARMS_IN.1 - ARMS_IN.0))
+            1.0 - hw_core::ease::ease((s - ARMS_IN.0) / (ARMS_IN.1 - ARMS_IN.0))
         }
     }
 

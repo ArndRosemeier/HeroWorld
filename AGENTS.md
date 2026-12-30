@@ -21,6 +21,7 @@ file; when they change, re-export the snapshot here.
 | `hw-client` | Engine client: rendering, input, camera, UI, prediction; binary `heroworld` | all of the above, engine |
 | `hw-launcher` | the launcher (`HeroWorldLauncher.exe`, eframe): installs and updates the game from the `windows-latest` release via `manifest.json` and bundles (`scripts/release-bundles.py`), what's new, Play/Host/Join; own version in its Cargo.toml, bump it when it changes | std, eframe, ureq (no Engine, no hw-*) |
 | `dupcheck` (`tools/`) | a dev tool: finds duplicated code (`scripts/dupcheck.sh`) | std only |
+| `hw-seams` (`tools/seams`) | the build guard: the list of things with one home; every crate's `build.rs` runs it | engine_seams (build time only) |
 
 ## Rules
 
@@ -68,6 +69,12 @@ file; when they change, re-export the snapshot here.
   the client decrypts entries strictly in memory on a worker thread via Engine's
   `load_bytes_with` (`hw_client::hwpack`) — with graceful fallback when absent so open-source
   builds and CI stay 100% green.
+- **One home for the small things; the build refuses a second copy.** `tools/seams/src/lib.rs`
+  lists what has one home and where (easing curves: `hw_core::ease`). Every crate's `build.rs`
+  runs it: writing one of them out elsewhere stops the build and names what to use. When you
+  centralize something no type or private field can guard, add a seam there. Where a second place
+  is right, say why on the line: `// seam-ok: <why>`. A change that must not alter generation:
+  compare `cargo run --release -p hw-gen --example world_print` before and after.
 - Measure before and after a speed change: `scripts/bench.sh` (or `bench.bat`; `HW_BENCH=street|flight`,
   see `crates/hw-client/src/bench.rs`) writes frame times and the update's sections to `logs/bench-*.txt`.
 - Warnings are errors. Do not silence a lint or skip a test to get green.

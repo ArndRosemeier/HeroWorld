@@ -146,8 +146,7 @@ fn horizontal(a: Vec3, b: Vec3) -> f32 {
 
 /// Ease in and out with no jerk at either end.
 fn smoother(x: f32) -> f32 {
-    let x = x.clamp(0.0, 1.0);
-    x * x * x * (x * (x * 6.0 - 15.0) + 10.0)
+    hw_core::ease::quintic(x.clamp(0.0, 1.0))
 }
 
 /// Degrees in -180..180.

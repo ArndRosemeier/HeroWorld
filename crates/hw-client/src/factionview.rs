@@ -171,10 +171,7 @@ const HULL_DEPTH: f64 = 2.4;
 fn hull_at(u: f64, a: f64) -> DVec3 {
     let deck_y = -GONDOLA_DECK;
     let z = HULL_LEN * 0.5 - u * HULL_LEN;
-    let smooth = |e0: f64, e1: f64, x: f64| {
-        let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
-        t * t * (3.0 - 2.0 * t)
-    };
+    let smooth = hw_core::ease::smoothstep::<f64>;
     // Width: from the stem out to full beam, held, then in a little to
     // the transom.
     let bow = (u / 0.38).min(1.0);

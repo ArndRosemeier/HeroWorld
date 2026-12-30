@@ -84,7 +84,7 @@ pub fn car_at(stops: &[f64], phase: f64, now: f64) -> LiftAt {
         if t < ride {
             // Ease out of one floor and into the next.
             let u = t / ride;
-            let s = u * u * (3.0 - 2.0 * u);
+            let s = hw_core::ease::s_curve(u);
             return LiftAt {
                 y: stops[a] + (stops[b] - stops[a]) * s,
                 open: None,

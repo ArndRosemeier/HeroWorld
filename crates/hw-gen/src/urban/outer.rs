@@ -10,9 +10,10 @@
 //! Inside the town (and wherever the river has not yet left sea level) the
 //! water stands at the sea's level as before.
 
-use super::land::{smooth, River};
+use super::land::River;
 use crate::water::segment_distance;
 use glam::DVec2;
+use hw_core::ease::smoothstep;
 use hw_core::{det, Seed};
 use std::collections::BTreeMap;
 
@@ -266,12 +267,12 @@ impl OuterRivers {
                 // that grows with the fall; further off they follow the
                 // river's even slope, so the valley sides are not terraced.
                 let even = hi + (lo - hi) * t;
-                let far = smooth(0.0, 60.0, edge);
+                let far = smoothstep(0.0, 60.0, edge);
                 if past < 0.0 {
                     (hi, hi + (even - hi) * far, (-past <= SILL).then_some(-past))
                 } else {
                     let ease = ((hi - lo) * 0.6).clamp(6.0, 40.0);
-                    let stepped = hi + (lo - hi) * smooth(0.0, ease, past);
+                    let stepped = hi + (lo - hi) * smoothstep(0.0, ease, past);
                     (lo, stepped + (even - stepped) * far, None)
                 }
             };
@@ -293,7 +294,7 @@ impl OuterRivers {
     /// river runs through it in a canyon.
     pub fn canyon(&self, p: DVec2) -> f64 {
         self.near(p)
-            .map_or(1.0, |n| smooth(CANYON_FLOOR, CANYON_RIM, n.edge))
+            .map_or(1.0, |n| smoothstep(CANYON_FLOOR, CANYON_RIM, n.edge))
     }
 
     /// The planet's `ground` at `p` with the rivers' beds and banks cut into it.
@@ -313,8 +314,9 @@ impl OuterRivers {
             // Banks a little above the water, rising to the land's own height.
             // The sides are no steeper than 1 in 3.
             let reach = self.rise.max(3.0 * ground);
-            return ground
-                .min(1.0 + 2.0 * smooth(0.0, 40.0, n.edge) + ground * smooth(0.0, reach, n.edge));
+            return ground.min(
+                1.0 + 2.0 * smoothstep(0.0, 40.0, n.edge) + ground * smoothstep(0.0, reach, n.edge),
+            );
         }
         if n.edge <= 0.0 {
             if n.sill.is_some() {
@@ -338,14 +340,17 @@ impl OuterRivers {
         let cut = if above > 0.0 {
             let reach = self.rise.max(3.0 * above).min(FAR_BANK);
             ground.min(
-                n.bank + 0.3 + 2.7 * smooth(0.0, 40.0, n.edge) + above * smooth(0.0, reach, n.edge),
+                n.bank
+                    + 0.3
+                    + 2.7 * smoothstep(0.0, 40.0, n.edge)
+                    + above * smoothstep(0.0, reach, n.edge),
             )
         } else {
             ground
         };
         // Where the land lies lower than the water, a levee holds the river.
-        let levee = n.level + 0.3 + 1.2 * smooth(0.0, 8.0, n.edge);
-        cut + (levee - cut).max(0.0) * (1.0 - smooth(30.0, 60.0, n.edge))
+        let levee = n.level + 0.3 + 1.2 * smoothstep(0.0, 8.0, n.edge);
+        cut + (levee - cut).max(0.0) * (1.0 - smoothstep(30.0, 60.0, n.edge))
     }
 
     /// The level the water stands at around `p`: a river's pool where one

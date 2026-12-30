@@ -36,9 +36,7 @@ pub struct Noise {
     seed: u64,
 }
 
-fn fade(t: f64) -> f64 {
-    t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
-}
+use crate::ease::quintic;
 
 impl Noise {
     pub fn new(seed: Seed) -> Self {
@@ -63,7 +61,7 @@ impl Noise {
         let n10 = dot(ix + 1, iy, tx - 1.0, ty);
         let n01 = dot(ix, iy + 1, tx, ty - 1.0);
         let n11 = dot(ix + 1, iy + 1, tx - 1.0, ty - 1.0);
-        let (u, v) = (fade(tx), fade(ty));
+        let (u, v) = (quintic(tx), quintic(ty));
         let a = n00 + (n10 - n00) * u;
         let b = n01 + (n11 - n01) * u;
         ((a + (b - a) * v) * 1.4).clamp(-1.0, 1.0)
@@ -144,7 +142,7 @@ impl Noise3 {
             let g = self.grad(ix + gx, iy + gy, iz + gz);
             g.0 * dx + g.1 * dy + g.2 * dz
         };
-        let (u, v, w) = (fade(tx), fade(ty), fade(tz));
+        let (u, v, w) = (quintic(tx), quintic(ty), quintic(tz));
         let lerp = |a: f64, b: f64, t: f64| a + (b - a) * t;
         let x00 = lerp(dot(0, 0, 0, tx, ty, tz), dot(1, 0, 0, tx - 1.0, ty, tz), u);
         let x10 = lerp(

@@ -24,3 +24,6 @@ serde_json = { workspace = true }
 
 [dev-dependencies]
 tungstenite = { workspace = true }
+
+[build-dependencies]
+hw-seams = { workspace = true }

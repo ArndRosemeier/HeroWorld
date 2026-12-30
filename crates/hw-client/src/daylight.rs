@@ -44,7 +44,7 @@ pub const STREET: u8 = 2 * HABITS as u8;
 /// the sun goes down, full by the time they light the street
 /// ([`crate::nightlights::dark_at`]).
 pub fn street_on(hour: f32) -> f32 {
-    1.0 - smooth(0.12, 0.2, engine::sky::sky_path(hour).y)
+    1.0 - hw_core::ease::smoothstep(0.12, 0.2, engine::sky::sky_path(hour).y)
 }
 
 /// The surface of a window pane on `channel`: glass, glowing when its room
@@ -67,11 +67,6 @@ fn tone_color(t: Tone) -> Color {
     }
 }
 
-fn smooth(a: f32, b: f32, x: f32) -> f32 {
-    let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
 /// How brightly a household with `habit` has its lights on at `hour`
 /// (0 off .. 1 on). Evenings: on between about 17:30 and 19:15, off between
 /// 22:00 and 1:30. The two earliest habits are up again before dawn.
@@ -82,11 +77,11 @@ pub fn lights_on(habit: usize, hour: f32) -> f32 {
     let bed = 22.0 + 0.9 * g;
     // Hours since noon, so an evening that runs past midnight is one span.
     let since_noon = (h - 12.0).rem_euclid(24.0);
-    let evening = smooth(dusk - 12.0, dusk - 11.7, since_noon)
-        * (1.0 - smooth(bed - 12.0, bed - 11.7, since_noon));
+    let evening = hw_core::ease::smoothstep(dusk - 12.0, dusk - 11.7, since_noon)
+        * (1.0 - hw_core::ease::smoothstep(bed - 12.0, bed - 11.7, since_noon));
     let morning = if habit < 2 {
         let up = 5.4 + 0.4 * g;
-        smooth(up, up + 0.3, h) * (1.0 - smooth(7.2, 7.6, h))
+        hw_core::ease::smoothstep(up, up + 0.3, h) * (1.0 - hw_core::ease::smoothstep(7.2, 7.6, h))
     } else {
         0.0
     };

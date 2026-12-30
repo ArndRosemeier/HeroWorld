@@ -11,8 +11,8 @@
 //! arcs and trenches at sea); where they pull apart, rifts. Sea level is
 //! calibrated per seed so that about [`LAND_SHARE`] of the surface is land.
 
-use crate::urban::land::smooth;
 use glam::DVec3;
+use hw_core::ease::smoothstep;
 use hw_core::{det, Noise3, Rng, Seed};
 
 /// Fraction of the surface that is land.
@@ -212,13 +212,13 @@ impl Globe {
     /// How much the land at `u` is mesa country, 0 (none) to 1: tablelands
     /// that rise in stacked tiers over a valley floor.
     pub fn mesa(&self, u: DVec3) -> f64 {
-        let own = smooth(
+        let own = smoothstep(
             -0.02,
             0.3,
             self.n_drama.fbm(u.x * 4.2, u.y * 4.2, u.z * 4.2, 3),
         );
         let home = self.home_mesas.map_or(0.0, |h| {
-            1.0 - smooth(HOME_MESAS, HOME_MESAS * 1.8, (u - h).length() * self.radius)
+            1.0 - smoothstep(HOME_MESAS, HOME_MESAS * 1.8, (u - h).length() * self.radius)
         });
         own.max(home)
     }
@@ -242,18 +242,18 @@ impl Globe {
         };
 
         let mut h = if s >= 0.0 {
-            900.0 * smooth(0.0, 0.4, s)
+            900.0 * smoothstep(0.0, 0.4, s)
         } else {
-            -(250.0 * smooth(0.0, 0.1, -s) + 3900.0 * smooth(0.05, 0.5, -s))
+            -(250.0 * smoothstep(0.0, 0.1, -s) + 3900.0 * smoothstep(0.05, 0.5, -s))
         };
-        let land_gate = smooth(-0.02, 0.2, s);
-        let shore_gate = smooth(-0.03, 0.12, s);
+        let land_gate = smoothstep(-0.02, 0.2, s);
+        let shore_gate = smoothstep(-0.03, 0.12, s);
 
         // Rolling hills, bigger inland.
         let hills = self
             .n_hill
             .fbm(u.x * 38.0, u.y * 38.0, u.z * 38.0, octaves(168_000.0));
-        h += (250.0 + 900.0 * smooth(0.1, 0.8, s)) * hills * shore_gate;
+        h += (250.0 + 900.0 * smoothstep(0.1, 0.8, s)) * hills * shore_gate;
 
         // Hills and valleys at the scale of a walk: ridges a few km apart.
         let lumps = self.n_hill.ridged(
@@ -262,11 +262,11 @@ impl Globe {
             u.z * 700.0,
             octaves(9_100.0),
         );
-        h += (60.0 + 260.0 * smooth(0.05, 0.5, s)) * (lumps - 0.35) * shore_gate;
+        h += (60.0 + 260.0 * smoothstep(0.05, 0.5, s)) * (lumps - 0.35) * shore_gate;
 
         // Highlands: in rugged country, crags and peaks a day's walk across
         // stand right behind the coast, far taller than the hills.
-        let rugged = smooth(
+        let rugged = smoothstep(
             -0.05,
             0.3,
             self.n_drama
@@ -279,7 +279,7 @@ impl Globe {
                 u.z * 230.0 + 2.0,
                 octaves(27_700.0),
             );
-            h += 3200.0 * rugged * crags * crags * smooth(0.004, 0.035, s);
+            h += 3200.0 * rugged * crags * crags * smoothstep(0.004, 0.035, s);
         }
 
         // Mountain belts where plates close.
@@ -290,11 +290,11 @@ impl Globe {
         let belt = det::exp(-(t.edge / 550_000.0).powi(2));
         h += conv_pos * belt * (0.15 + 0.85 * ridge) * 9000.0 * land_gate;
         // (Both fade in from the shore, so the coast has no step in it.)
-        let sea_gate = smooth(0.0, 0.04, -s);
+        let sea_gate = smoothstep(0.0, 0.04, -s);
         // Island arcs where two sea plates close; a trench beside a coast range.
         if t.both_sea && s < 0.0 {
             let arc = det::exp(-(t.edge / 180_000.0).powi(2));
-            h += conv_pos * arc * smooth(0.5, 0.85, ridge) * 5200.0 * sea_gate;
+            h += conv_pos * arc * smoothstep(0.5, 0.85, ridge) * 5200.0 * sea_gate;
         }
         if !t.both_land && !t.both_sea && s < 0.0 {
             h -=
@@ -312,17 +312,17 @@ impl Globe {
         let chain =
             self.n_ridge
                 .ridged(wv.x * 9.0 + 5.0, wv.y * 9.0, wv.z * 9.0, octaves(710_000.0));
-        let chain = smooth(0.38, 0.92, chain);
+        let chain = smoothstep(0.38, 0.92, chain);
         let massif = 0.65 + 0.35 * self.n_old.fbm(u.x * 2.5, u.y * 2.5, u.z * 2.5, 2);
-        h += 8200.0 * chain * chain * massif * smooth(0.12, 0.5, s);
+        h += 8200.0 * chain * chain * massif * smoothstep(0.12, 0.5, s);
         // Old worn ranges inland.
         let old = self
             .n_old
             .ridged(u.x * 5.0, u.y * 5.0, u.z * 5.0, octaves(1_270_000.0));
-        h += 1600.0 * smooth(0.1, 0.5, s) * old * old;
+        h += 1600.0 * smoothstep(0.1, 0.5, s) * old * old;
         // Drama: canyons that cut deep.
         if h > 150.0 {
-            let zone = smooth(
+            let zone = smoothstep(
                 -0.1,
                 0.45,
                 self.n_drama
@@ -333,7 +333,7 @@ impl Globe {
                     .n_drama
                     .fbm(u.x * 7.0 - 1.0, u.y * 7.0 + 6.0, u.z * 7.0, 3)
                     .abs();
-            h -= 800.0 * smooth(0.9, 0.99, line) * zone * smooth(0.1, 0.4, s);
+            h -= 800.0 * smoothstep(0.9, 0.99, line) * zone * smoothstep(0.1, 0.4, s);
         }
         let low = h.clamp(-11_000.0, MAX_HEIGHT);
         // Drama: mesa country. Tablelands stand over the valley floor in
@@ -353,9 +353,9 @@ impl Globe {
             let spread = self
                 .n_hill
                 .fbm(u.x * 210.0, u.y * 210.0 + 7.0, u.z * 210.0, 3);
-            let x =
-                ((shape + 0.15 * spread + 0.08) * 14.0).clamp(0.0, 5.0) * smooth(4.0, 16.0, low);
-            let tier = x.floor() + smooth(0.93, 1.0, x.fract());
+            let x = ((shape + 0.15 * spread + 0.08) * 14.0).clamp(0.0, 5.0)
+                * smoothstep(4.0, 16.0, low);
+            let tier = x.floor() + smoothstep(0.93, 1.0, x.fract());
             if tier > 0.0 {
                 // Each tier stands taller than the one below: 77, 198, 363,
                 // 572, 825 m above the sea, as level beds of rock do, plus a
@@ -383,10 +383,10 @@ impl Globe {
         let mut d = 0.0;
         // Floating rock: islands 60 to 700 m up, strongest in the middle of the band.
         if aether > 0.5 && (60.0..700.0).contains(&above_ground) {
-            let band =
-                smooth(60.0, 200.0, above_ground) * (1.0 - smooth(450.0, 700.0, above_ground));
+            let band = smoothstep(60.0, 200.0, above_ground)
+                * (1.0 - smoothstep(450.0, 700.0, above_ground));
             let n = self.n_drama.fbm(p.x / 260.0, p.y / 260.0, p.z / 260.0, 3);
-            d += band * smooth(0.5, 0.9, aether) * (n - 0.28) * 4.0;
+            d += band * smoothstep(0.5, 0.9, aether) * (n - 0.28) * 4.0;
         }
         // Caves and overhangs below and just above the surface.
         if (-400.0..40.0).contains(&above_ground) {
@@ -395,14 +395,14 @@ impl Globe {
                     .n_ridge
                     .fbm(p.x / 140.0 + 3.0, p.y / 140.0, p.z / 140.0, 2)
                     .abs();
-            let depth =
-                smooth(-400.0, -10.0, above_ground) * (1.0 - smooth(-10.0, 40.0, above_ground));
-            let rocky = smooth(
+            let depth = smoothstep(-400.0, -10.0, above_ground)
+                * (1.0 - smoothstep(-10.0, 40.0, above_ground));
+            let rocky = smoothstep(
                 0.0,
                 0.5,
                 self.n_drama.fbm(u.x * 5.0, u.y * 5.0, u.z * 5.0, 2) + 0.2,
             );
-            d -= depth * rocky * smooth(0.93, 0.99, cave) * 2.0;
+            d -= depth * rocky * smoothstep(0.93, 0.99, cave) * 2.0;
         }
         d
     }
@@ -426,7 +426,7 @@ impl Globe {
                 .n_aether
                 .fbm(p.x * 6.0 + 2.0, p.y * 6.0 - 3.0, p.z * 6.0, 2)
                 .abs();
-        (base + 0.55 * smooth(0.9, 0.99, line)).clamp(0.0, 1.0)
+        (base + 0.55 * smoothstep(0.9, 0.99, line)).clamp(0.0, 1.0)
     }
 }
 

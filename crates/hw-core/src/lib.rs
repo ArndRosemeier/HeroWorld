@@ -5,6 +5,7 @@ pub mod act;
 pub mod cancel;
 pub mod coords;
 pub mod det;
+pub mod ease;
 pub mod ids;
 pub mod noise;
 pub mod seed;

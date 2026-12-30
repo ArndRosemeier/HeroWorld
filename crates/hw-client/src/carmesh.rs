@@ -360,10 +360,7 @@ pub(crate) fn slab(b: &mut MeshBuilder, c: DVec3, axes: [DVec3; 2], half: DVec3,
     b.hexa(q(-1.0), q(1.0), col);
 }
 
-fn smooth(e0: f64, e1: f64, x: f64) -> f64 {
-    let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
+use hw_core::ease::smoothstep as smooth;
 
 // ------------------------------------------------------------ bodies
 

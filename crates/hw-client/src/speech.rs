@@ -230,7 +230,7 @@ impl SpeechBubbles {
             let fade_out = ((b.life - b.age) / 0.5).clamp(0.0, 1.0);
             let far = ((s.range() - dist) / (s.range() * 0.2)).clamp(0.0, 1.0);
             let alpha = fade_in * fade_out * far * if edge { 0.92 } else { 1.0 };
-            let pop = 0.82 + 0.18 * ease_out_back(fade_in);
+            let pop = 0.82 + 0.18 * hw_core::ease::out_back(fade_in);
             drawn.push((rect, tip, galley, s.shout, s.voice, alpha, pop, b.age));
         }
         // Far ones under near ones.
@@ -497,12 +497,6 @@ fn family(ctx: &egui::Context, name: &str) -> egui::FontFamily {
     } else {
         egui::FontFamily::Proportional
     }
-}
-
-fn ease_out_back(x: f32) -> f32 {
-    let c1 = 1.70158;
-    let c3 = c1 + 1.0;
-    1.0 + c3 * (x - 1.0).powi(3) + c1 * (x - 1.0).powi(2)
 }
 
 #[cfg(test)]

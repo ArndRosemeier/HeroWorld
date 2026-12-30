@@ -3,6 +3,10 @@
 Newest first. Every build pushed to `main` adds 0.001 to the version (in
 `VERSION`) and a few lines here, in plain words for players.
 
+## 0.370 (2026-12-30)
+
+- Nothing new to see: tidying inside. The curves that make things start and stop smoothly now come from one place instead of 55 copies.
+
 ## 0.369 (2026-12-30)
 
 - Housekeeping under the hood: about 230 lines of code nothing used any more are gone. Nothing changes in the game.

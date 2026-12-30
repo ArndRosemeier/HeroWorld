@@ -280,7 +280,7 @@ fn value(seed: u64, period: i64, u: f32, v: f32) -> f32 {
     let (x, y) = (u * period as f32, v * period as f32);
     let (x0, y0) = (x.floor(), y.floor());
     let (fx, fy) = (x - x0, y - y0);
-    let s = |t: f32| t * t * (3.0 - 2.0 * t);
+    let s = hw_core::ease::s_curve::<f32>;
     let (sx, sy) = (s(fx), s(fy));
     let w = |i: i64| i.rem_euclid(period);
     let (i0, j0) = (x0 as i64, y0 as i64);
@@ -307,7 +307,7 @@ fn value2(seed: u64, px: i64, py: i64, u: f32, v: f32) -> f32 {
     let (x, y) = (u * px as f32, v * py as f32);
     let (x0, y0) = (x.floor(), y.floor());
     let (fx, fy) = (x - x0, y - y0);
-    let s = |t: f32| t * t * (3.0 - 2.0 * t);
+    let s = hw_core::ease::s_curve::<f32>;
     let (sx, sy) = (s(fx), s(fy));
     let (i0, j0) = (x0 as i64, y0 as i64);
     let h = |i: i64, j: i64| hash(seed, i.rem_euclid(px), j.rem_euclid(py));
@@ -323,10 +323,7 @@ fn mix(c: &mut [f32; 3], to: [f32; 3], t: f32) {
     }
 }
 
-fn smooth(e0: f32, e1: f32, x: f32) -> f32 {
-    let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
+use hw_core::ease::smoothstep as smooth;
 
 // ---------------------------------------------------------------- maps
 

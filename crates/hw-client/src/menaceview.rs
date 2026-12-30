@@ -62,10 +62,7 @@ fn beam_seen(eye: Vec3, dir: Vec3, len: f32, half_deg: f32) -> f32 {
     if along <= 0.0 {
         return 1.0;
     }
-    let smooth = |a: f32, b: f32, x: f32| {
-        let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-        t * t * (3.0 - 2.0 * t)
-    };
+    let smooth = hw_core::ease::smoothstep::<f32>;
     // (Half a metre wide where it starts.)
     let radius = 0.5 + along.min(len) * half_deg.to_radians().tan();
     let beside = (eye - dir * along).length();

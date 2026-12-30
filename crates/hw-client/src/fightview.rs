@@ -3224,7 +3224,7 @@ impl FightView {
             if p.age < PICKUP_FLIGHT {
                 let t = p.age / PICKUP_FLIGHT;
                 // Up out of the villain, then into the hero.
-                let ease = t * t * (3.0 - 2.0 * t);
+                let ease = hw_core::ease::s_curve(t);
                 let Some(to) = chest else { continue };
                 let at = p.from.lerp(to, ease) + Vec3::Y * (1.4 * (t * std::f32::consts::PI).sin());
                 let Some(c) = project(at) else { continue };

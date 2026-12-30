@@ -111,14 +111,9 @@ fn path_len(path: &[DVec2]) -> f64 {
     path.windows(2).map(|w| w[0].distance(w[1])).sum()
 }
 
-fn smooth(u: f64) -> f64 {
-    let u = u.clamp(0.0, 1.0);
-    u * u * (3.0 - 2.0 * u)
-}
-
 /// How far between `a` and `b` (seconds) `t` is, eased.
 fn ease(t: f64, (a, b): (f64, f64)) -> f64 {
-    smooth((t - a) / (b - a))
+    hw_core::ease::ease((t - a) / (b - a))
 }
 
 /// What the mast's parts are doing `t` seconds into the cycle (0 moored).
@@ -492,7 +487,7 @@ impl MastView {
         let hang = |k: usize, u: f64| -> Vec3 {
             let below = slot(k);
             let top = hatch - Vec3::Y * (mm::CRATE.1 as f32 + 1.0);
-            let u = smooth(u) as f32;
+            let u = hw_core::ease::ease(u) as f32;
             top.lerp(below, u)
         };
         let mut crates = Vec::new();

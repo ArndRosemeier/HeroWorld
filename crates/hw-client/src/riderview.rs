@@ -443,7 +443,7 @@ fn runner_at(r: &Runner, citizens: &Citizens) -> (Place, f64, Option<&'static st
     if climb < 1.0 {
         // Still seated, sliding out over the sill and up onto its feet:
         // the hips go from the seat to standing height outside the door.
-        let e = climb * climb * (3.0 - 2.0 * climb);
+        let e = hw_core::ease::s_curve(climb);
         let p = seat.lerp(r.door, e);
         let yaw = r.seat.yaw_degrees as f64 + 90.0 * e * side_of(r.seat, face);
         let place = Place::new(p.x as f32, p.y as f32, p.z as f32).with_yaw_deg(yaw as f32);

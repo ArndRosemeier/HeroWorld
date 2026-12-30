@@ -13,7 +13,6 @@
 
 use super::deep::StreetHole;
 use super::growth::Era;
-use super::land::smooth;
 use super::props::{Blossom, Prop, PropKind, Species};
 use super::streets::StreetStyle;
 use super::world::{Bridge, TownWorld, WorldBuilding, WorldRoad, DECK};
@@ -21,6 +20,7 @@ use super::{contains, Town};
 use crate::style::Region;
 use crate::water::segment_distance;
 use glam::DVec2;
+use hw_core::ease::smoothstep;
 use hw_core::Noise;
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -810,7 +810,7 @@ impl Greenery {
                     if roll > take {
                         // Flowering bushes in the open, in drifts of one colour.
                         let drift = noise.fbm(p.x * 0.011 + 40.0, p.y * 0.011 - 7.0, 2);
-                        if roll < take + 0.035 * cover.green * smooth(0.0, 0.25, drift) {
+                        if roll < take + 0.035 * cover.green * smoothstep(0.0, 0.25, drift) {
                             let color = noise.fbm(p.x * 0.0031 - 90.0, p.y * 0.0031 + 13.0, 2);
                             out.push(wild_bush(color, p, h, &mut rng));
                         }
@@ -832,7 +832,7 @@ impl Greenery {
                 // country round it: bushes in drifts between the trees.
                 let bush = planet.is_some() && roll > take && {
                     let drift = noise.fbm(p.x * 0.011 + 40.0, p.y * 0.011 - 7.0, 2);
-                    roll < take + 0.03 * smooth(0.0, 0.25, drift)
+                    roll < take + 0.03 * smoothstep(0.0, 0.25, drift)
                 };
                 if (roll > take && !bush) || built(&w.town, p) {
                     continue;

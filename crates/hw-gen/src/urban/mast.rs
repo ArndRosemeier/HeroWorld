@@ -578,9 +578,9 @@ impl MastRoute {
             // height does not jump as it turns for the next.)
             let left = to.length() + rest[k];
             let up = (flown / 700.0).min(1.0);
-            let up = up * up * (3.0 - 2.0 * up);
+            let up = hw_core::ease::s_curve(up);
             let down = (left / 1400.0).min(1.0);
-            let down = down * down * (3.0 - 2.0 * down);
+            let down = hw_core::ease::s_curve(down);
             let y = low + (cruise - low) * up;
             let y = land + (y - land) * down;
             let want = det::atan2(to.x, to.y);
@@ -669,11 +669,11 @@ impl MastRoute {
             // Backing off along the axis, rising, the nose swinging round
             // to turn away.
             let u = t / CASTOFF_S;
-            let e = u * u * (3.0 - 2.0 * u);
+            let e = hw_core::ease::s_curve(u);
             let nose = self.cup + axis * (BACK_OFF * e) + DVec3::Y * (BACK_UP * e);
             // The turn comes in the second half.
             let turn = ((u - 0.35) / 0.65).clamp(0.0, 1.0);
-            let turn = turn * turn * (3.0 - 2.0 * turn);
+            let turn = hw_core::ease::s_curve(turn);
             let away = det::atan2(self.side.x, self.side.y);
             let yaw = moored + wrap(away - moored) * turn;
             let pitch = 0.035 * det::sin(PI * u);

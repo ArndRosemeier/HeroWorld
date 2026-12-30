@@ -182,7 +182,7 @@ fn fly(legs: &[Leg], t: f64) -> (DVec3, DVec3) {
         for l in legs {
             if left <= l.secs {
                 let u = left / l.secs;
-                let e = u * u * (3.0 - 2.0 * u);
+                let e = hw_core::ease::s_curve(u);
                 return l.a.lerp(l.b, e);
             }
             left -= l.secs;

@@ -10,6 +10,7 @@
 use super::params::{Site, TownParams};
 use crate::water::segment_distance;
 use glam::DVec2;
+use hw_core::ease::smoothstep;
 use hw_core::{det, Noise, Rng, Seed};
 
 /// A square raster centred on the town's founding point.
@@ -376,8 +377,8 @@ impl Land {
                 if let Some((axis, vw)) = valley_axis {
                     // Valley sides climbing away from the axis.
                     let d = axis.perp_dot(q).abs();
-                    h = h * smooth(vw * 0.5, vw * 1.8, d)
-                        + (amp * 0.8 + 40.0) * smooth(vw * 0.7, vw * 2.5, d);
+                    h = h * smoothstep(vw * 0.5, vw * 1.8, d)
+                        + (amp * 0.8 + 40.0) * smoothstep(vw * 0.7, vw * 2.5, d);
                 }
                 if let Some((c, top, r)) = hill {
                     // A broad, flat-topped hill the old town sits on, its
@@ -395,8 +396,8 @@ impl Land {
                 } else {
                     0.0
                 });
-                let rise = smooth(0.0, reach, d);
-                h = 1.0 + 2.0 * smooth(0.0, 40.0, d) + h * rise;
+                let rise = smoothstep(0.0, reach, d);
+                h = 1.0 + 2.0 * smoothstep(0.0, 40.0, d) + h * rise;
                 height.set(i, j, h as f32);
             }
         }
@@ -419,12 +420,6 @@ impl Land {
     pub fn height_at(&self, p: DVec2) -> f64 {
         self.height.sample(p)
     }
-}
-
-/// Smoothstep from `a` to `b`.
-pub fn smooth(a: f64, b: f64, x: f64) -> f64 {
-    let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
 }
 
 fn centroid(pts: &[DVec2]) -> DVec2 {

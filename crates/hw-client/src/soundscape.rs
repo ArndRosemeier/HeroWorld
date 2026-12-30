@@ -1588,10 +1588,7 @@ pub fn daylight(hour: f32) -> f32 {
     smoothstep(5.0, 7.0, hour) * (1.0 - smoothstep(19.0, 21.0, hour))
 }
 
-fn smoothstep(a: f32, b: f32, x: f32) -> f32 {
-    let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
+use hw_core::ease::smoothstep;
 
 /// What the music should fit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

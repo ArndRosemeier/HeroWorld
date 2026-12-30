@@ -13,3 +13,6 @@ hw-core = { workspace = true }
 tungstenite = { workspace = true }
 rustls = { workspace = true }
 serde_json = { workspace = true }
+
+[build-dependencies]
+hw-seams = { workspace = true }

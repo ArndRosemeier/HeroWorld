@@ -1,0 +1,13 @@
+[package]
+name = "hw-seams"
+description = "Build guard: things with one home in HeroWorld do not compile when written out a second time."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+engine_seams = { workspace = true }

@@ -1788,11 +1788,7 @@ fn gate(b: &mut MeshBuilder, near: bool) {
 
 // ------------------------------------------------------------ the clock
 
-/// Smooth start and stop for a move from 0 to 1.
-fn ease(t: f64) -> f64 {
-    let t = t.clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
+use hw_core::ease::ease;
 
 /// What a pallet carries and where it is at a moment, by its serial.
 #[derive(Clone, Copy, Debug, PartialEq)]

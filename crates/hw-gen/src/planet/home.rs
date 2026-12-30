@@ -9,9 +9,9 @@
 
 use super::globe::Globe;
 use super::map::PlanetMap;
-use crate::urban::land::smooth;
 use crate::urban::params::Site;
 use glam::{DVec2, DVec3};
+use hw_core::ease::smoothstep;
 use hw_core::{det, LatLon, LocalFrame, Planet, PlanetPos};
 
 /// Detail of the ground around the home (m): finer than a tile's vertices.
@@ -272,14 +272,10 @@ impl PlanetPatch {
         let temp = sea_temp - LAPSE * real.max(0.0);
         // Snow lies where the year's mean is below -1 °C.
         let snow_real = (sea_temp + 1.0) / LAPSE;
-        let step = |a: f64, b: f64, x: f64| {
-            let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-            t * t * (3.0 - 2.0 * t)
-        };
-        let wet = step(180.0, 520.0, rain);
-        let below_scree = 1.0 - step(snow_real - 900.0, snow_real - 250.0, real);
+        let wet = smoothstep(180.0, 520.0, rain);
+        let below_scree = 1.0 - smoothstep(snow_real - 900.0, snow_real - 250.0, real);
         let biome = super::biome::classify(temp, rain, real);
-        let below_trees = 1.0 - step(snow_real - 1500.0, snow_real - 1000.0, real);
+        let below_trees = 1.0 - smoothstep(snow_real - 1500.0, snow_real - 1000.0, real);
         Cover {
             green: wet * below_scree,
             snow_line: snow_real,
@@ -393,7 +389,7 @@ impl PlanetPatch {
     /// the share of land within 12 km (an islet scores badly), and the share
     /// of that land that stands on tables, the higher tiers counted again.
     fn country(&self, p: DVec2) -> f64 {
-        let (mut land, mut tables) = (0.0, 0.0);
+        let (mut land, mut tables) = (0.0_f64, 0.0_f64);
         for i in 0..12 {
             for j in 0..12 {
                 let q = p + DVec2::new(i as f64 - 5.5, j as f64 - 5.5) * 2000.0;
@@ -402,12 +398,12 @@ impl PlanetPatch {
                 if low > 2.0 {
                     land += 1.0;
                     let rise = full - low;
-                    tables += smooth(20.0, 60.0, rise) + smooth(120.0, 200.0, rise);
+                    tables += smoothstep(20.0, 60.0, rise) + smoothstep(120.0, 200.0, rise);
                 }
             }
         }
         let share = land / 144.0;
-        4.0 * smooth(0.1, 0.45, share) + 6.0 * (tables / land.max(1.0)).min(0.6)
+        4.0 * smoothstep(0.1, 0.45, share) + 6.0 * (tables / land.max(1.0)).min(0.6)
     }
 
     fn describe(&self, map: &PlanetMap, at: DVec3) -> PatchSite {

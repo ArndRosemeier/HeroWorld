@@ -524,7 +524,8 @@ impl WeatherView {
         let cloud_y = live.origin.y + d.cloud_y() as f32;
         // How far the camera is in under the shower.
         let flat = DVec2::new(eye.x as f64, eye.z as f64).distance(centre2);
-        let inside = 1.0 - smooth(WX_RAIN_R * 0.75, WX_RAIN_R * 1.25, flat) as f32;
+        let inside =
+            1.0 - hw_core::ease::smoothstep(WX_RAIN_R * 0.75, WX_RAIN_R * 1.25, flat) as f32;
         self.wet = inside * (s.dark * s.cloud) as f32;
 
         // The anemometer: idle in fair weather, racing in the rain.
@@ -855,11 +856,6 @@ fn rain_drops(at: Vec3, r: f32, rate: f32, life: f32) -> ParticleEmitter {
         .with_lighting(0.8)
         .with_turbulence(0.0)
         .with_drag(0.0)
-}
-
-fn smooth(a: f64, b: f64, x: f64) -> f64 {
-    let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
 }
 
 /// A bright hue round the colour wheel (`h` 0..6).

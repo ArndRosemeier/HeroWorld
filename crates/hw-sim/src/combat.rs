@@ -1107,7 +1107,7 @@ pub fn level_scale(level: u8) -> f32 {
 /// Their health grows by all of it, their blows by half.
 pub fn villain_growth(level: u8) -> f32 {
     let t = ((level.max(1) as f32 - 4.0) / 16.0).clamp(0.0, 1.0);
-    VILLAIN_GROWTH * t * t * (3.0 - 2.0 * t)
+    VILLAIN_GROWTH * hw_core::ease::s_curve(t)
 }
 pub const VILLAIN_GROWTH: f32 = 0.4;
 

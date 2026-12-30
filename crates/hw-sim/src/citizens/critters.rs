@@ -319,12 +319,6 @@ pub(super) struct Plan {
     blooms: BTreeMap<u32, Bloom>,
 }
 
-/// Smooth step from 0 at `a` to 1 at `b`.
-fn ease(a: f64, b: f64, x: f64) -> f64 {
-    let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
 impl Citizens {
     fn critter_plan(&self) -> &Plan {
         self.critters.get_or_init(|| self.plan_critters())
@@ -430,7 +424,7 @@ impl Citizens {
         let off = LANE.min(room).max(0.0);
         let kerbward = -dir.perp() * side;
         let q = p + kerbward * off;
-        let f = ease(0.3, 0.9, props.clearance(q));
+        let f = hw_core::ease::smoothstep(0.3, 0.9, props.clearance(q));
         (p + kerbward * off * f, dir, f * off / LANE)
     }
 
@@ -795,7 +789,7 @@ impl Citizens {
         // Standing: round and round its owner's head.
         let a = time * 1.15 + p3;
         let circle = at + DVec2::new(det::cos(a), det::sin(a)) * 0.5;
-        let going = ease(0.25, 0.9, ahead.distance(at));
+        let going = hw_core::ease::smoothstep(0.25, 0.9, ahead.distance(at));
         let p = circle.lerp(ahead + side, going);
         let p = plan.props.pushed_clear(p, WING_ROOM);
         // Never further off than the lead lets it.

@@ -941,7 +941,7 @@ impl Harbour {
         let ease = |u: f64| {
             (
                 2.0 * ramp * (u * u * u - 0.5 * u * u * u * u),
-                SEA_SPEED * u * u * (3.0 - 2.0 * u),
+                SEA_SPEED * hw_core::ease::s_curve(u),
             )
         };
         if t < tr {
@@ -964,7 +964,7 @@ impl Harbour {
             Phase::Docked => berth,
             Phase::Backing => {
                 let u = s / BACKING_S;
-                let e = u * u * (3.0 - 2.0 * u);
+                let e = hw_core::ease::s_curve(u);
                 let v = BACK_OUT * 6.0 * u * (1.0 - u) / BACKING_S;
                 ShipPose {
                     at: berth.at + out * (BACK_OUT * e),
@@ -974,7 +974,7 @@ impl Harbour {
             }
             Phase::Turning => {
                 let u = s / TURNING_S;
-                let e = u * u * (3.0 - 2.0 * u);
+                let e = hw_core::ease::s_curve(u);
                 // From bow-in to bow-out, swinging the bow round through
                 // the cargo side.
                 ShipPose {
@@ -1099,7 +1099,7 @@ impl Harbour {
 /// heading along it, turning to `end_yaw` over the last stretch.
 fn along_poly(via: &[DVec2], u: f64, end_yaw: f64) -> ShipPose {
     let u = u.clamp(0.0, 1.0);
-    let e = u * u * (3.0 - 2.0 * u);
+    let e = hw_core::ease::s_curve(u);
     let total: f64 = via.windows(2).map(|w| w[0].distance(w[1])).sum();
     let mut left = total * e;
     let n = via.len();
@@ -1111,7 +1111,7 @@ fn along_poly(via: &[DVec2], u: f64, end_yaw: f64) -> ShipPose {
             if i + 2 == n {
                 // The last stretch: come round to the end heading.
                 let k = (left / l).clamp(0.0, 1.0);
-                yaw += wrap(end_yaw - yaw) * k * k * (3.0 - 2.0 * k);
+                yaw += wrap(end_yaw - yaw) * hw_core::ease::s_curve(k);
             }
             return ShipPose {
                 at: w[0] + d * left,

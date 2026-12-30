@@ -43,18 +43,17 @@ pub struct Shower {
     pub at: f64,
 }
 
-fn smooth(a: f64, b: f64, x: f64) -> f64 {
-    let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
-    t * t * (3.0 - 2.0 * t)
-}
-
 /// The weather `seconds` into the game clock.
 pub fn shower(seconds: f64) -> Shower {
     let t = seconds.rem_euclid(CYCLE);
-    let cloud = smooth(BREW, RAIN + 5.0, t) * (1.0 - smooth(BOW - 5.0, FAIR - 20.0, t));
-    let dark = smooth(BREW + 15.0, RAIN + 10.0, t) * (1.0 - smooth(CLEAR - 5.0, BOW + 5.0, t));
-    let rain = smooth(RAIN, RAIN + 10.0, t) * (1.0 - smooth(CLEAR, BOW, t));
-    let bow = smooth(BOW - 5.0, BOW + 10.0, t) * (1.0 - smooth(FAIR - 15.0, FAIR, t));
+    let cloud = hw_core::ease::smoothstep(BREW, RAIN + 5.0, t)
+        * (1.0 - hw_core::ease::smoothstep(BOW - 5.0, FAIR - 20.0, t));
+    let dark = hw_core::ease::smoothstep(BREW + 15.0, RAIN + 10.0, t)
+        * (1.0 - hw_core::ease::smoothstep(CLEAR - 5.0, BOW + 5.0, t));
+    let rain = hw_core::ease::smoothstep(RAIN, RAIN + 10.0, t)
+        * (1.0 - hw_core::ease::smoothstep(CLEAR, BOW, t));
+    let bow = hw_core::ease::smoothstep(BOW - 5.0, BOW + 10.0, t)
+        * (1.0 - hw_core::ease::smoothstep(FAIR - 15.0, FAIR, t));
     Shower {
         cloud,
         dark,
@@ -69,7 +68,7 @@ pub fn shower(seconds: f64) -> Shower {
 /// its last few metres.
 pub fn rain_at(tower: &Landmark, p: DVec2, seconds: f64) -> f64 {
     let d = p.distance(rain_centre(tower));
-    shower(seconds).rain * (1.0 - smooth(WX_RAIN_R - 10.0, WX_RAIN_R, d))
+    shower(seconds).rain * (1.0 - hw_core::ease::smoothstep(WX_RAIN_R - 10.0, WX_RAIN_R, d))
 }
 
 #[cfg(test)]

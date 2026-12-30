@@ -217,7 +217,7 @@ fn mesa_share(half: f64, p: DVec2) -> f64 {
     let a = hw_core::det::atan2(p.y, p.x);
     let clear = MESA_CLEAR
         * (1.0 + 0.5 * hw_core::det::sin(3.0 * a + 1.3) + 0.3 * hw_core::det::sin(7.0 * a));
-    super::land::smooth(half, half + clear, edge)
+    hw_core::ease::smoothstep(half, half + clear, edge)
 }
 
 /// How far beyond a town's edge the mesas reach their full height (m), give
@@ -392,7 +392,7 @@ impl TownWorld {
         // The town's own land to 72% of the way to the edge, the planet's
         // beyond it, a smooth blend between.
         let edge = p.x.abs().max(p.y.abs()) / self.terrain.half();
-        let w = super::land::smooth(0.72, 1.0, edge);
+        let w = hw_core::ease::smoothstep(0.72, 1.0, edge);
         if w <= 0.0 {
             town
         } else {

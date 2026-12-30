@@ -4880,7 +4880,7 @@ fn main() -> EngineResult<()> {
                         let at =
                             Vec3::from_array([h.pos[0] as f32, h.pos[1] as f32, h.pos[2] as f32])
                                 + turn * hinge.as_vec3();
-                        let eased = open * open * (3.0 - 2.0 * open);
+                        let eased = hw_core::ease::s_curve(open);
                         world.set_place(
                             e,
                             Place::new(at.x, at.y, at.z)

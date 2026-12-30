@@ -213,7 +213,7 @@ impl CaseFile {
         }
         let screen = ctx.screen_rect();
         // Slides up from below as it opens.
-        let slide = 1.0 - ease_out_back((self.up / 0.35).min(1.0));
+        let slide = 1.0 - hw_core::ease::out_back((self.up / 0.35).min(1.0));
         let w = (screen.width() - 40.0).min(900.0);
         let h = (screen.height() - 120.0).min(600.0);
         let folder = Rect::from_center_size(
@@ -1231,12 +1231,6 @@ fn family(ctx: &egui::Context, name: &str) -> FontFamily {
     } else {
         FontFamily::Proportional
     }
-}
-
-fn ease_out_back(x: f32) -> f32 {
-    let c1 = 1.70158;
-    let c3 = c1 + 1.0;
-    1.0 + c3 * (x - 1.0).powi(3) + c1 * (x - 1.0).powi(2)
 }
 
 #[cfg(test)]

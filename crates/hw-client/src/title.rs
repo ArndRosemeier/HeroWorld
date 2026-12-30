@@ -781,7 +781,7 @@ impl Title {
         let em_final = (w * 0.085).min(h * 0.15).max(40.0);
         let em_big = (w * 0.11).min(h * 0.2).max(44.0);
         let ratio = logo_layout(ctx, em_final, Pos2::ZERO).rect.width() / em_final;
-        let e = smoothstep(open);
+        let e = hw_core::ease::ease(open);
         let em = em_big + (em_final - em_big) * e;
         let big_origin = pos2((w - ratio * em_big) * 0.5, h * 0.24);
         let final_origin = pos2(left, (h * 0.07).max(16.0));
@@ -859,7 +859,7 @@ impl Title {
                         FontId::new((em_big * 0.2).max(16.0), ui_family()),
                         with_alpha(
                             CREAM,
-                            smoothstep((t - fun::LANDED) / 0.4) * (1.0 - e * 4.0).max(0.0),
+                            hw_core::ease::ease((t - fun::LANDED) / 0.4) * (1.0 - e * 4.0).max(0.0),
                         ),
                     );
                 }
@@ -870,7 +870,7 @@ impl Title {
                     Align2::LEFT_TOP,
                     "A whole planet needs a hero.",
                     FontId::new((em_final * 0.24).max(16.0), ui_family()),
-                    with_alpha(CREAM, smoothstep((e - 0.7) / 0.3)),
+                    with_alpha(CREAM, hw_core::ease::ease((e - 0.7) / 0.3)),
                 );
 
                 // The buttons.
@@ -907,7 +907,9 @@ impl Title {
                     let pop = if self.still {
                         1.0
                     } else {
-                        ease_out_back(((tb - 1.3 - i as f32 * 0.08) / 0.45).clamp(0.0, 1.0))
+                        hw_core::ease::out_back(
+                            ((tb - 1.3 - i as f32 * 0.08) / 0.45).clamp(0.0, 1.0),
+                        )
                     };
                     let id = egui::Id::new(("title button", i));
                     let r = big_button(
@@ -1861,17 +1863,6 @@ pub fn install_fonts(ctx: &egui::Context) {
     ctx.set_fonts(fonts);
 }
 
-fn ease_out_back(x: f32) -> f32 {
-    let c1 = 1.70158;
-    let c3 = c1 + 1.0;
-    1.0 + c3 * (x - 1.0).powi(3) + c1 * (x - 1.0).powi(2)
-}
-
-fn smoothstep(x: f32) -> f32 {
-    let x = x.clamp(0.0, 1.0);
-    x * x * (3.0 - 2.0 * x)
-}
-
 /// A number in 0..1 from two integers (fixed sparkle patterns).
 fn hash01(a: u32, b: u32) -> f32 {
     let mut x = a.wrapping_mul(0x9E37_79B9) ^ b.wrapping_mul(0x85EB_CA6B);
@@ -2021,7 +2012,7 @@ fn sunburst(painter: &egui::Painter, logo: Rect, t: f32, still: bool) {
     let r = logo.width() * 0.75;
     let n = 22;
     let spin = if still { 0.0 } else { t * 0.05 };
-    let grow = smoothstep((t - 0.9) / 0.8);
+    let grow = hw_core::ease::ease((t - 0.9) / 0.8);
     if grow <= 0.0 {
         return;
     }
@@ -2059,7 +2050,7 @@ fn sparks(painter: &egui::Painter, logo: Rect, t: f32) {
     let c = logo.center();
     for i in 0..34u32 {
         let born = 1.1 + hash01(i, 9) * 0.8;
-        let show = smoothstep((t - born) / 0.6);
+        let show = hw_core::ease::ease((t - born) / 0.6);
         if show <= 0.0 {
             continue;
         }
@@ -2128,7 +2119,7 @@ fn letter_pose(i: usize, t: f32, still: bool, em: f32) -> (Vec2, f32, f32, f32) 
     }
     let start = 0.35 + i as f32 * 0.075;
     let k = ((t - start) / 0.6).clamp(0.0, 1.0);
-    let e = ease_out_back(k);
+    let e = hw_core::ease::out_back(k);
     let from = vec2(-em * 1.2, em * 1.8);
     let offset = from * (1.0 - e);
     let scale = 0.25 + 0.75 * e;
@@ -2138,7 +2129,12 @@ fn letter_pose(i: usize, t: f32, still: bool, em: f32) -> (Vec2, f32, f32, f32) 
     } else {
         0.0
     };
-    (offset + vec2(0.0, bob), scale, spin, smoothstep(k * 3.0))
+    (
+        offset + vec2(0.0, bob),
+        scale,
+        spin,
+        hw_core::ease::ease(k * 3.0),
+    )
 }
 
 /// `pose_t` drives the letters' flight (it restarts when the logo regroups);
@@ -2279,7 +2275,7 @@ fn alpha_stamp(painter: &egui::Painter, corner: Pos2, em: f32, slam: f32) {
         return;
     }
     let s = slam.min(1.0);
-    let a = smoothstep(s * 1.6);
+    let a = hw_core::ease::ease(s * 1.6);
     let scale = 1.0 + 1.4 * (1.0 - s).powi(2) - 0.08 * (s * std::f32::consts::PI).sin();
     let size = em * 0.34 * scale;
     let angle = -0.21_f32;
