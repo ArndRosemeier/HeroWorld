@@ -80,6 +80,10 @@ file; when they change, re-export the snapshot here.
   compare `cargo run --release -p hw-gen --example world_print` before and after.
 - Measure before and after a speed change: `scripts/bench.sh` (or `bench.bat`; `HW_BENCH=street|flight`,
   see `crates/hw-client/src/bench.rs`) writes frame times and the update's sections to `logs/bench-*.txt`.
+- Measure memory the same way: build with `--features heapwatch` (`crates/hw-client/src/heapwatch.rs`)
+  and the game names who holds its heap (`HW_HEAP_AT=<seconds>`, and after every lap of
+  `HW_BENCH_LAPS`) in `logs/heap-*.txt`; the bench report lists what grew from lap to lap. A leak
+  is fixed when the laps level off.
 - Warnings are errors. Do not silence a lint or skip a test to get green.
 
 ## Visual quality bar

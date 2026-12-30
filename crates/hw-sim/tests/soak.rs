@@ -9,7 +9,8 @@
 //! the planet, no pile-up of entities. At the end: nobody dropped, every
 //! copy of the world agrees with the server's, no client went over the
 //! bandwidth budget, the host kept up with real time, incidents came and
-//! were resolved, taxis carried fares.
+//! were resolved, taxis carried fares, and the heap levelled off (printed
+//! every game minute).
 //!
 //! `HW_SOAK_MINUTES` sets the length (default 6) and `HW_SOAK_PEOPLE` the
 //! town's size (default 20 000, half the game's, to keep the checks quick).
@@ -26,6 +27,38 @@ use hw_sim::{GeneratedTown, Sim, DEFAULT_POPULATION, TICK_HZ};
 use std::time::{Duration, Instant};
 
 const SECOND: u64 = TICK_HZ as u64;
+
+/// Counts the bytes this test program holds on the heap (the host, the town
+/// and the bots' copies of the world), so the run can show that they level
+/// off.
+struct Counting;
+static LIVE: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+// SAFETY: every call goes on to the system allocator unchanged; the count
+// beside it is an atomic.
+unsafe impl std::alloc::GlobalAlloc for Counting {
+    unsafe fn alloc(&self, l: std::alloc::Layout) -> *mut u8 {
+        LIVE.fetch_add(l.size(), std::sync::atomic::Ordering::Relaxed);
+        unsafe { std::alloc::System.alloc(l) }
+    }
+    unsafe fn dealloc(&self, p: *mut u8, l: std::alloc::Layout) {
+        LIVE.fetch_sub(l.size(), std::sync::atomic::Ordering::Relaxed);
+        unsafe { std::alloc::System.dealloc(p, l) }
+    }
+    unsafe fn realloc(&self, p: *mut u8, l: std::alloc::Layout, new: usize) -> *mut u8 {
+        LIVE.fetch_add(new, std::sync::atomic::Ordering::Relaxed);
+        LIVE.fetch_sub(l.size(), std::sync::atomic::Ordering::Relaxed);
+        unsafe { std::alloc::System.realloc(p, l, new) }
+    }
+}
+
+#[global_allocator]
+static HEAP: Counting = Counting;
+
+/// Megabytes on the heap now.
+fn heap_mb() -> f64 {
+    LIVE.load(std::sync::atomic::Ordering::Relaxed) as f64 / 1048576.0
+}
 /// The bot that leaves at two minutes and is back at three.
 const LEAVER: usize = MAX_PLAYERS - 1;
 
@@ -229,6 +262,7 @@ fn an_evening_of_co_op_play() {
     let mut late_rejoin = false;
     let events_on = std::env::var_os("HW_SOAK_EVENTS").is_some();
     let mut slow_ticks = 0u32;
+    let mut heap: Vec<f64> = Vec::new();
     let clock = Instant::now();
 
     for t in 0..ticks {
@@ -365,6 +399,10 @@ fn an_evening_of_co_op_play() {
             );
             block_start = tick_time;
         }
+        if t.is_multiple_of(60 * SECOND) {
+            heap.push(heap_mb());
+            println!("{} min: {:.0} MB on the heap", t / SECOND / 60, heap_mb());
+        }
         if t.is_multiple_of(SECOND) {
             // The world stays sane.
             let all = host.sim.snapshot();
@@ -476,6 +514,20 @@ fn an_evening_of_co_op_play() {
                 mine.pos
             );
         }
+    }
+    // Memory levels off: over the last third of the run the heap (the host,
+    // the town, ten bots' copies of the world) grows by less than a tenth,
+    // and 16 MB for the caches that fill in the first five minutes (a short
+    // run ends while they still do: 111 MB after 3 minutes, 124 after 5).
+    // Measured 0.368, 30 minutes with city events: 121 MB after 5 minutes,
+    // 130 after 20, 132 after 29 (bounded caches filling, see collision.rs).
+    if heap.len() >= 6 {
+        let (from, last) = (heap[heap.len() * 2 / 3], heap[heap.len() - 1]);
+        assert!(
+            last < from * 1.1 + 16.0,
+            "the heap keeps growing: {from:.0} MB after {} minutes, {last:.0} MB at the end ({heap:.0?})",
+            heap.len() * 2 / 3
+        );
     }
     if minutes >= 4 {
         assert!(started.len() >= 3, "only {} incidents", started.len());

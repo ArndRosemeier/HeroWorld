@@ -17,6 +17,11 @@ path = "src/main.rs"
 name = "hw-pack"
 path = "src/bin/hw_pack.rs"
 
+[features]
+# The game's own heap profile (src/heapwatch.rs): who holds the memory, and
+# what a benchmark lap leaves behind. Off in every build that is shipped.
+heapwatch = []
+
 [dependencies]
 hw-core = { workspace = true }
 hw-gen = { workspace = true }

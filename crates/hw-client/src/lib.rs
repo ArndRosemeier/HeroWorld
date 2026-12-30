@@ -57,6 +57,7 @@ pub mod hallsinside;
 pub mod harbourmesh;
 pub mod harbourview;
 pub mod headlines;
+pub mod heapwatch;
 pub mod heroslots;
 pub mod heroslotsview;
 pub mod heroview;

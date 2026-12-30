@@ -153,6 +153,12 @@ fn fixed_hour() -> Option<f32> {
 }
 
 /// Hours the debug menu moved the clock by (f32 bits).
+/// With `--features heapwatch` the game counts and samples its own heap (see
+/// `heapwatch.rs`); without it the system allocator stays.
+#[cfg(feature = "heapwatch")]
+#[global_allocator]
+static HEAP: hw_client::heapwatch::Watch = hw_client::heapwatch::Watch;
+
 static HOUR_SHIFT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 /// The hour last shown (f32 bits; `u32::MAX`: none yet).
 static HOUR_NOW: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(u32::MAX);
@@ -895,6 +901,9 @@ fn main() -> EngineResult<()> {
     let (spawn, spawn_dir) = generated.world.spawn_line();
     // `HW_BENCH=street|flight`: a measured run along the main roads (see `bench.rs`).
     let mut bench = hw_client::bench::Bench::from_env(&generated.world, spawn);
+    // `HW_HEAP_AT=60,300`: who holds the heap at those game times (a build
+    // with the heap watch only, see `heapwatch.rs`).
+    let mut heap_times = hw_client::heapwatch::asked_times();
     // Occlusion culling over the measured part: frames, meshes tested, hidden.
     let mut bench_occlusion = (0u64, 0u64, 0u64);
     let mut hero_cam_yaw = 30.0f32;
@@ -4128,6 +4137,10 @@ fn main() -> EngineResult<()> {
                 }
             }
 
+            if let Some(k) = heap_times.iter().position(|&t| frame.time >= t) {
+                let t = heap_times.remove(k);
+                hw_client::heapwatch::report(&format!("at{t:.0}"));
+            }
             // `HW_BENCH`: the hero goes the benchmark's way, then the report.
             if let Some(b) = bench.as_mut() {
                 use hw_client::bench::{Route, Step};

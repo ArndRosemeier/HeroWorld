@@ -93,6 +93,9 @@ pub struct Bench {
     /// Measured frames so far, and each finished lap.
     frames: usize,
     lap_records: Vec<Lap>,
+    /// Who held the game's heap at the end of each lap (only in a build
+    /// with the heap watch, see `heapwatch.rs`).
+    lap_heaps: Vec<crate::heapwatch::Holders>,
 }
 
 /// One finished lap of a long run.
@@ -164,6 +167,7 @@ impl Bench {
             laps,
             frames: 0,
             lap_records: Vec::new(),
+            lap_heaps: Vec::new(),
         })
     }
 
@@ -217,6 +221,9 @@ impl Bench {
                     .map_or(0.0, |m| m.resident as f64 / 1048576.0),
                 census: world.resource_census(),
             });
+            if let Some(h) = crate::heapwatch::report(&format!("lap{}", self.lap_records.len())) {
+                self.lap_heaps.push(h);
+            }
         }
         if lap >= self.laps as usize {
             return Step::Done;
@@ -400,6 +407,21 @@ impl Bench {
             let _ = writeln!(s, "  growth: none (frame time and every count level off)");
         } else {
             let _ = writeln!(s, "  growth from lap 2 to the last: {}", grew.join(", "));
+        }
+        if let (Some(a), Some(b)) = (self.lap_heaps.get(1), self.lap_heaps.last()) {
+            if self.lap_heaps.len() >= 3 {
+                let _ = writeln!(
+                    s,
+                    "  the game's own heap, from lap 2 to the last (logs/heap-lap<n>.txt has all of it):"
+                );
+                let grew = crate::heapwatch::grown(a, b, 4.0);
+                if grew.is_empty() {
+                    let _ = writeln!(s, "    no holder grew by 4 MB or more");
+                }
+                for (who, was, is) in grew.iter().take(20) {
+                    let _ = writeln!(s, "    {was:7.1} -> {is:7.1} MB  {who}");
+                }
+            }
         }
         s
     }
